@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a1120">
-<script>try{var t=localStorage.getItem("islamic-app.v2.theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}</script>
+<script>try{var t=localStorage.getItem("islamic-app.v2.theme");if(t!=="dark"){t="light";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -7463,8 +7463,6 @@ function countdown(ms) {
 
     /* ===== theme ===== */
     var THEME_KEY = STORE_KEY + '.theme';
-    var prefersLight = false;
-    try { prefersLight = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); } catch (error) { prefersLight = false; }
 
     function themeChoice() {
         var saved = '';
@@ -7472,7 +7470,7 @@ function countdown(ms) {
         return saved === 'light' || saved === 'dark' ? saved : '';
     }
 
-    function currentTheme() { return themeChoice() || (prefersLight ? 'light' : 'dark'); }
+    function currentTheme() { return themeChoice() || 'light'; }
 
     function applyTheme(name) {
         var next = name === 'light' ? 'light' : 'dark';
@@ -7570,7 +7568,7 @@ function countdown(ms) {
             quickItem('#/quran', 'quran', 'القرآن') +
             quickItem('#/adhkar', 'adhkar', 'الأذكار') +
             quickItem('#/tasbih', 'tasbih', 'تسابيح') +
-            quickItem('#/radio', 'radio', 'بث القرآن') +
+            quickItem('#/radio', 'radio', 'الإذاعة') +
             '</nav>';
 
         html += '<section class="sec"><div class="wcard is-cta">' + bookArt() +
