@@ -4,52 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0d6a5f">
+<meta name="theme-color" content="#0a1120">
 <title>لوحة تحكم المسلم</title>
+<script>try{var t=localStorage.getItem("islamic-admin.theme");if(t!=="light"&&t!=="dark"){t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark";}document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","dark");}</script>
+
 <style>
-:root{--teal:#0d6a5f;--teal2:#12907f;--ink:#1c1a19;--mut:#6b6560;--line:#e6e0da;--bg:#f6f3ef;--card:#fff;--bad:#b3261e;--warn:#9a6b00}
+:root{--ui:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;--r:18px}
+html[data-theme="dark"]{
+  --bg:#0a1120;--card:#101a2c;--card2:#0c1424;--ink:#f4ecdc;--mut:#a9a394;--line:rgba(214,190,150,.16);--line2:rgba(214,190,150,.32);
+  --gold:#dcc196;--gold2:#c9a76d;--goldink:#231b0c;--wash:rgba(220,193,150,.13);--bad:#e08b7f;--warn:#e0b96a;color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#f8f3e7;--card:#fffdf7;--card2:#fdf7ea;--ink:#241d12;--mut:#6d6250;--line:rgba(120,94,46,.18);--line2:rgba(120,94,46,.32);
+  --gold:#a2742c;--gold2:#8b6120;--goldink:#fffaf0;--wash:rgba(162,116,44,.12);--bad:#a4342a;--warn:#8a6212;color-scheme:light;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.6}
-header{position:sticky;top:0;z-index:5;background:var(--teal);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-header h1{margin:0;font-size:18px}
-main{max-width:860px;margin:0 auto;padding:14px 14px 80px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.6}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:0;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='%23dcc196' stroke-width='1'><path d='M36 2 70 36 36 70 2 36Z'/><path d='M36 2 70 36 36 70 2 36Z' transform='rotate(45 36 36)'/><circle cx='36' cy='36' r='6'/></g></svg>");background-size:72px 72px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{margin:0;font-size:16px;color:var(--gold);font-weight:700}
+header .tools{display:flex;gap:8px;align-items:center}
+main{max-width:860px;margin:0 auto;padding:14px 14px 80px;position:relative;z-index:1}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
-.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
-.tab.on{background:var(--teal);border-color:var(--teal);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
-.card h2,.card h3{margin:0 0 8px;font-size:16px}
-label{display:block;font-weight:600;margin:10px 0 4px;font-size:13.5px}
-input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid #d6cfc8;border-radius:10px;background:#fff;color:var(--ink)}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--mut);padding:9px 16px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--wash);border-color:var(--line2);color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.card h2,.card h3{margin:0 0 8px;font-size:15.5px;color:var(--ink)}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.7}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--line2);box-shadow:0 0 0 3px var(--wash)}
 textarea{min-height:90px;resize:vertical}
-input[type=checkbox]{width:auto}
+input[type=checkbox]{width:auto;accent-color:var(--gold2)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row>*{flex:0 0 auto}
 .grow{flex:1 1 140px!important}
-button.b{font:inherit;font-weight:600;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:9px 16px;border-radius:10px;cursor:pointer}
-button.b.sec{background:#fff;color:var(--teal)}
-button.b.bad{background:#fff;color:var(--bad);border-color:#e6b9b5}
-button.b.sm{padding:6px 12px;font-size:13px}
-button.b:disabled{opacity:.5}
-.mut{color:var(--mut);font-size:13px}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:#e6f3f0;color:var(--teal)}
-.pill.off{background:#eee;color:#777}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:12px;z-index:20;max-width:90vw;display:none}
-.toast.err{background:var(--bad)}
+button.b{font:inherit;font-size:13.5px;font-weight:700;border:1px solid transparent;background:linear-gradient(180deg,var(--gold),var(--gold2));color:var(--goldink);padding:9px 16px;border-radius:999px;cursor:pointer}
+button.b.sec{background:var(--card2);color:var(--ink);border-color:var(--line2)}
+button.b.bad{background:transparent;color:var(--bad);border-color:rgba(224,139,127,.5)}
+button.b.sm{padding:7px 13px;font-size:12.5px}
+button.b:disabled{opacity:.45;cursor:default}
+.mut{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;background:var(--wash);color:var(--gold);border:1px solid var(--line)}
+.pill.off{background:transparent;color:var(--mut)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ink);border:1px solid var(--line2);padding:10px 18px;border-radius:14px;z-index:20;max-width:90vw;display:none;box-shadow:0 18px 40px -26px rgba(0,0,0,.8)}
+.toast.err{color:var(--bad);border-color:rgba(224,139,127,.5)}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
-.stat b{display:block;font-size:26px;color:var(--teal)}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;font-size:12.5px;color:var(--mut)}
+.stat b{display:block;font-size:26px;color:var(--gold)}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:8px;direction:ltr}
-.bar{flex:1;background:var(--teal2);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bar{flex:1;background:linear-gradient(180deg,var(--gold),var(--gold2));border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
 table{width:100%;border-collapse:collapse}
-td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}
-.item{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 10px;background:#fcfbfa}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:13.5px}
+th{color:var(--gold);font-weight:700}
+.item{border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 10px;background:var(--card2)}
 .login{max-width:380px;margin:40px auto}
 .hide{display:none!important}
-.msg-info{border-right:4px solid var(--teal)}.msg-warning{border-right:4px solid #d9a400}.msg-important{border-right:4px solid var(--bad)}
+.msg-info{border-inline-start:3px solid var(--gold2)}
+.msg-warning{border-inline-start:3px solid var(--warn)}
+.msg-important{border-inline-start:3px solid var(--bad)}
+.icon-btn{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer;padding:0}
+.icon-btn svg{width:18px;height:18px}
 </style>
 </head>
 <body>
-<header><h1>لوحة تحكم المسلم</h1><button class="b sec sm hide" id="logout" type="button">خروج</button></header>
+<header><h1>لوحة تحكم المسلم</h1><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
@@ -311,6 +331,13 @@ document.addEventListener('click', function(ev){
   if (a === 'ann-toggle') { var an = S.anns.filter(function(x){ return String(x.id) === String(id); })[0]; return guard(rest('PATCH','announcements?id=eq.' + id, { active: !an.active })).then(loadAnn); }
   if (a === 'ann-del') { if (!window.confirm('حذف الإعلان؟')) return; return guard(rest('DELETE','announcements?id=eq.' + id)).then(loadAnn); }
 });
+document.getElementById('themeBtn').onclick = function(){
+  var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('islamic-admin.theme', next); } catch (e) {}
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', next === 'light' ? '#f8f3e7' : '#0a1120');
+};
 document.getElementById('logout').onclick = function(){ saveSession(null); S = { tab:'adhkar', cats:[], items:[], openCat:null, settings:{}, anns:[], editAnn:null, stats:null }; renderLogin(); };
 
 if (session && API && KEY) start(); else renderLogin();
