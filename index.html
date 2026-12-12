@@ -14,7 +14,7 @@
 /* ===== المسلم · dark navy + gold ===== */
 :root{
   --ui:"SF Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
-  --quran:"Amiri Quran","KFGQPC Uthmanic Script HAFS","Scheherazade New","Noto Naskh Arabic","Amiri",serif;
+  --quran:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Amiri",serif;
   --qm:"KFGQPC Hafs","Amiri Quran","Scheherazade New","Noto Naskh Arabic",serif;
   --r-lg:26px; --r-md:20px; --r-sm:14px;
 }
@@ -398,14 +398,14 @@ a.wcard{color:inherit;text-decoration:none}
 .qh-r i{font-style:normal;color:var(--ink-2);font-weight:600}
 .qh-c{color:var(--gold);font-variant-numeric:tabular-nums}
 .qh-l{white-space:nowrap}
-.qbody{flex:1;min-height:0;min-width:0;width:100%;display:flex;flex-direction:column;justify-content:space-between;padding:8px 6px 2px;--q:26px;overflow:hidden}
-.qline{display:flex;justify-content:space-between;align-items:center;gap:.1em;direction:rtl;white-space:nowrap;font-family:var(--qm);font-size:var(--q);line-height:1.04;color:var(--ink);min-height:0;min-width:0}
+.qbody{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:6px 4px;--q:26px;--lh:1.7;overflow:hidden}
+.qline{display:flex;justify-content:space-between;align-items:center;gap:.1em;direction:rtl;white-space:nowrap;font-family:var(--qm);font-size:var(--q);line-height:var(--lh);color:var(--ink);min-height:0;min-width:0}
 .qline .qv{flex:0 0 auto;display:inline-flex;align-items:center}
 .qline .qv.qvend{flex:0 0 auto}
 .qline.is-empty{display:none}
 .qline.qtitle,.qline.qbasm{justify-content:center;color:var(--gold);font-size:calc(var(--q) * 0.72)}
 .qv{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.qmed{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;vertical-align:middle;margin:0 .06em;flex:0 0 auto}
+.qmed{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.05em;height:1.05em;vertical-align:middle;margin:0 .06em;flex:0 0 auto}
 .qmed svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--gold-2);stroke-width:1.8}
 .qmed b{position:relative;font-family:var(--ui);font-size:.44em;font-weight:700;color:var(--gold);line-height:1}
 .qfootbar{position:fixed;left:0;right:0;bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;z-index:20;pointer-events:none}
@@ -1368,14 +1368,14 @@ function countdown(ms) {
             '<p class="hero-quote">«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p>' +
             '</div></section>';
 
-        html += '<div class="prayers">' +
+        html += '<a class="prayers" href="#/prayer" style="text-decoration:none;color:inherit">' +
             '<div class="pcard"><span class="pcard-label">الصلاة الآن</span>' +
             '<span class="pcard-row"><span class="pcard-name">' + esc(current.label) + '</span><span class="pcard-time">' + esc(formatTime(current.at)) + '</span></span>' +
             '<span class="pcard-note" id="now-elapsed">' + icon('clock') + 'منذ ' + esc(countdown(now.getTime() - current.at.getTime())) + '</span></div>' +
             '<div class="pcard is-next"><span class="pcard-label">الصلاة القادمة</span>' +
             '<span class="pcard-row"><span class="pcard-name">' + esc(next.entry.label) + '</span><span class="pcard-time">' + esc(formatTime(next.entry.at)) + '</span></span>' +
             '<span class="pcard-note" id="next-count">' + icon('clock') + esc(nextText(next, now)) + '</span></div>' +
-            '</div>';
+            '</a>';
 
         html += '<nav class="quick" aria-label="الأقسام">' +
             quickItem('#/', 'home', 'الرئيسية', true) +
@@ -1431,7 +1431,6 @@ function countdown(ms) {
     // ---------- mushaf reader ----------
     var QF = { small: 20, medium: 23, large: 27 };
     var LH = 1.85;
-    var QFONT = '"Amiri Quran","KFGQPC Uthmanic Script HAFS","Scheherazade New","Noto Naskh Arabic","Amiri",serif';
     var JUZ_START = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
     var wcaches = {};
     var lastWidth = 0;
@@ -1514,7 +1513,15 @@ function loadMushaf() {
     req.send();
 }
 
+function onQuranRoute() {
+    return (location.hash || '').replace(/^#/, '').indexOf('/quran') === 0;
+}
+
+var lastTurnAt = 0;
 function gotoPage(page) {
+    var nowMs = Date.now();
+    if (nowMs - lastTurnAt < 160) return;
+    lastTurnAt = nowMs;
     var total = MUSHAF ? MUSHAF.pages.length : MUSHAF_TOTAL;
     var next = Math.max(1, Math.min(total, Number(page) || 1));
     state.mushafPage = next;
@@ -1522,11 +1529,32 @@ function gotoPage(page) {
     state.lastRead = { surah: first.s, ayah: first.a };
     save();
     view.markNote = '';
-    if ((location.hash || '').indexOf('/quran') !== 0) {
+    if (!onQuranRoute()) {
         location.hash = '#/quran';
         return;
     }
-    render();
+    paintPage();
+}
+
+function paintPage() {
+    var holder = document.getElementById('mpage');
+    var total = MUSHAF ? MUSHAF.pages.length : MUSHAF_TOTAL;
+    var index = mushafPage() - 1;
+    if (!holder) { render(); return; }
+    holder.innerHTML = pageHtml(index);
+    var first = pageFirst(index);
+    var title = document.querySelector('.qbar-title b');
+    if (title) title.textContent = 'سورة ' + plainName(first.s);
+    var mid = document.querySelector('.qpill-mid span');
+    if (mid) mid.textContent = ar(index + 1);
+    var prev = document.querySelector('[data-act="page-prev"]');
+    var next = document.querySelector('[data-act="page-next"]');
+    if (prev) prev.disabled = index <= 0;
+    if (next) next.disabled = index >= total - 1;
+    var marked = state.mark && state.mark.page === index + 1;
+    var markBtn = document.querySelector('[data-act="mark-here"]');
+    if (markBtn) markBtn.className = 'qbar-b' + (marked ? ' is-on' : '');
+    fitMushaf();
 }
 
 function openReaderAt(s, a) {
@@ -1580,38 +1608,43 @@ function pageHtml(index) {
     return html;
 }
 
+var FIT_CACHE = {};
 function fitMushaf() {
     var body = document.getElementById('qbody');
     if (!body) return;
     var lines = [].slice.call(body.querySelectorAll('.qline:not(.is-empty)'));
     if (!lines.length) return;
-    var avail = Math.min(document.documentElement.clientWidth || 360, 620) - 44;
-    if (avail < 200) avail = 200;
-    function natural(line) {
-        var w = 0;
-        for (var i = 0; i < line.children.length; i++) w += line.children[i].getBoundingClientRect().width;
-        return w;
-    }
-    var lo = 9, hi = 34, best = 9;
-    for (var i = 0; i < 10; i++) {
-        var mid = (lo + hi) / 2;
-        body.style.setProperty('--q', mid + 'px');
-        var over = false;
-        for (var k = 0; k < lines.length; k++) {
-            if (natural(lines[k]) > avail) { over = true; break; }
+    var W = Math.min(document.documentElement.clientWidth || 360, 620) - 34;
+    if (W < 200) W = 200;
+    var H = body.clientHeight || 640;
+    var pitch = H / 15;
+    var K = 0.62;
+    var innerW = Math.round(W / K);
+    var key = mushafPage() + '|' + Math.round(W) + '|' + Math.round(H);
+    var font = FIT_CACHE[key];
+    body.style.width = innerW + 'px';
+    if (!font) {
+        body.style.setProperty('--q', '20px');
+        var widest = 0;
+        for (var i = 0; i < lines.length; i++) {
+            var w = 0;
+            for (var c = 0; c < lines[i].children.length; c++) w += lines[i].children[c].getBoundingClientRect().width;
+            if (w > widest) widest = w;
         }
-        if (over) hi = mid; else { best = mid; lo = mid; }
+        font = widest > 0 ? 20 * innerW / widest : 20;
+        if (font > pitch / 1.8) font = pitch / 1.8;
+        font = Math.max(8, Math.min(40, font));
+        FIT_CACHE[key] = font;
     }
-    body.style.setProperty('--q', best + 'px');
-    for (var n = 0; n < lines.length; n++) {
-        lines[n].style.justifyContent = (natural(lines[n]) >= avail * 0.86) ? 'space-between' : 'center';
+    body.style.setProperty('--q', font.toFixed(2) + 'px');
+    body.style.setProperty('--lh', (pitch / font).toFixed(3));
+    for (var li = 0; li < lines.length; li++) {
+        var lw = 0;
+        for (var c2 = 0; c2 < lines[li].children.length; c2++) lw += lines[li].children[c2].getBoundingClientRect().width;
+        lines[li].style.justifyContent = (lw >= innerW * 0.7) ? 'space-between' : 'center';
     }
-    var guard = 0;
-    while (body.scrollHeight > body.clientHeight + 1 && best > 9 && guard < 8) {
-        best = Math.max(9, best * 0.94);
-        body.style.setProperty('--q', best + 'px');
-        guard++;
-    }
+    body.style.transform = 'scaleX(' + K + ')';
+    body.style.transformOrigin = 'top right';
 }
 
 function qjumpSheet() {
@@ -1933,6 +1966,46 @@ function verseText(s, a) {
     }
 
 
+    function prayerToggleList() {
+        var here = city();
+        var times = {};
+        prayersForDate(new Date(), here.lat, here.lng).forEach(function (p) { times[p.key] = formatTime(p.at); });
+        return '<div class="set-list">' + PRAYER_KEYS.map(function (key) {
+            var on = Boolean(state.prayers[key]);
+            return '<div class="prow"><span class="sico">' + icon(PRAYER_ICON[key]) + '</span>' +
+                '<span class="pname">' + PRAYER_AR[key] + '</span>' +
+                '<span class="ptime">' + times[key] + '</span>' +
+                '<button type="button" class="sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="تنبيه ' + PRAYER_AR[key] + '" data-act="prayer-toggle" data-k="' + key + '"></button></div>';
+        }).join('') + '</div>';
+    }
+
+    function prayerView() {
+        var now = new Date();
+        var here = city();
+        var next = nextPrayer(now, here.lat, here.lng);
+        var current = prayerNow(now, here);
+        var h = hijriLabel(now, here) || { day: '', month: '', year: '' };
+        var html = appbar('أوقات الصلاة', true);
+        html += '<div class="prayers">' +
+            '<div class="pcard"><span class="pcard-label">الصلاة الآن</span>' +
+            '<span class="pcard-row"><span class="pcard-name">' + esc(current.label) + '</span><span class="pcard-time">' + esc(formatTime(current.at)) + '</span></span>' +
+            '<span class="pcard-note" id="now-elapsed">' + icon('clock') + 'منذ ' + esc(countdown(now.getTime() - current.at.getTime())) + '</span></div>' +
+            '<div class="pcard is-next"><span class="pcard-label">الصلاة القادمة</span>' +
+            '<span class="pcard-row"><span class="pcard-name">' + esc(next.entry.label) + '</span><span class="pcard-time">' + esc(formatTime(next.entry.at)) + '</span></span>' +
+            '<span class="pcard-note" id="next-count">' + icon('clock') + esc(nextText(next, now)) + '</span></div>' +
+            '</div>';
+        html += '<p class="caption">' + esc(h.day + ' ' + h.month + ' ' + h.year + ' هـ') + ' · ' + esc(here.name) + '</p>';
+        html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p>' + prayerToggleList() +
+            '<p class="note" id="adhan-notice"' + (view.notice ? '' : ' hidden') + '>' + esc(view.notice || '') + '</p>' +
+            '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p></div>';
+        html += '<div class="set-group"><p class="set-label">صوت الأذان</p><div class="set-list">' +
+            '<button type="button" class="set-row" data-act="test-adhan"><span class="sico">' + icon('play') + '</span>' +
+            '<span class="set-txt"><b>اسمع الأذان</b><small>الشيخ ناصر القطامي · دقيقتين و١٢ ثانية</small></span>' +
+            '<span class="chev">' + icon('adhan') + '</span></button></div>' +
+            '<p class="note">التسجيل من أرشيف عام على archive.org. مفيش ترخيص مكتوب لإعادة التوزيع، فبنستخدمه كملف صوت جوّه التطبيق ومش بنبيعة.</p></div>';
+        return html;
+    }
+
     function settingsView() {
         var query = normalize(view.citySearch);
         var cities = query ? CITIES.filter(function (item) {
@@ -1979,25 +2052,10 @@ function verseText(s, a) {
                 return '<button type="button" class="choice' + ((state.analytics !== false) === Boolean(pair[0]) ? ' is-on' : '') + '" data-act="analytics-set" data-v="' + pair[0] + '">' + pair[1] + '</button>';
             }).join('') + '</div><p class="note">بنبعت عدد مرات فتح التطبيق وأي الأقسام بتتفتح، بمعرّف عشوائي من غير اسم ولا موقع ولا أي بيانات شخصية.</p></div>';
 
-        var here = city();
-        var nowTimes = {};
-        prayersForDate(new Date(), here.lat, here.lng).forEach(function (p) { nowTimes[p.key] = formatTime(p.at); });
         html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p><div class="set-list">' +
-            PRAYER_KEYS.map(function (key) {
-                var on = Boolean(state.prayers[key]);
-                return '<div class="prow"><span class="sico">' + icon(PRAYER_ICON[key]) + '</span>' +
-                    '<span class="pname">' + PRAYER_AR[key] + '</span>' +
-                    '<span class="ptime">' + nowTimes[key] + '</span>' +
-                    '<button type="button" class="sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="تنبيه ' + PRAYER_AR[key] + '" data-act="prayer-toggle" data-k="' + key + '"></button></div>';
-            }).join('') + '</div>' +
-            '<p class="note" id="adhan-notice"' + (view.notice ? '' : ' hidden') + '>' + esc(view.notice || '') + '</p>' +
-            '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p></div>';
-
-        html += '<div class="set-group"><p class="set-label">صوت الأذان</p><div class="set-list">' +
-            '<button type="button" class="set-row" data-act="test-adhan"><span class="sico">' + icon('play') + '</span>' +
-            '<span class="set-txt"><b>اسمع الأذان</b><small>الشيخ ناصر القطامي · دقيقتين و١٢ ثانية</small></span>' +
-            '<span class="chev">' + icon('adhan') + '</span></button></div>' +
-            '<p class="note">التسجيل من أرشيف عام على archive.org. مفيش ترخيص مكتوب لإعادة التوزيع، فبنستخدمه كملف صوت جوّه التطبيق ومش بنبيعة.</p></div>';
+            '<a class="set-row" href="#/prayer" style="text-decoration:none"><span class="sico">' + icon('adhan') + '</span>' +
+            '<span class="set-txt"><b>أوقات الصلاة وتنبيهاتها</b><small>مفاتيح لكل صلاة وصوت الأذان</small></span>' +
+            '<span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
 
         html += '<div class="set-group"><p class="set-label">الحساب</p><div class="rows">' + row('طريقة الحساب', '', 'الهيئة المصرية العامة للمساحة') +
             row('الفجر', '', '١٩.٥ درجة') + row('العشاء', '', '١٧.٥ درجة') + row('العصر', '', 'الظل مثل الشيء') + '</div></div>';
@@ -2035,7 +2093,7 @@ function verseText(s, a) {
     function render() {
         var route = (location.hash || '#/').replace(/^#/, '').split('?')[0];
         var active = route === '' ? '#/' : '#' + route;
-        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings'].indexOf(active) < 0) active = '#/';
+        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings', '#/prayer'].indexOf(active) < 0) active = '#/';
         track('tab:' + (active === '#/' ? 'home' : active.replace('#/', '')));
         var readingNow = active === '#/quran';
         var html = routeView();
@@ -2085,6 +2143,7 @@ function verseText(s, a) {
         if (route.indexOf('/adhkar') === 0) return adhkarView();
         if (route.indexOf('/tasbih') === 0) return tasbihView();
         if (route.indexOf('/radio') === 0) return radioView();
+        if (route.indexOf('/prayer') === 0) return prayerView();
         if (route.indexOf('/settings') === 0) return settingsView();
         return homeView();
     }
@@ -2101,6 +2160,7 @@ function verseText(s, a) {
     document.addEventListener('click', function (event) {
         var target = event.target.closest ? event.target.closest('[data-act]') : null;
         if (!target) return;
+        if (swipeAt && Date.now() - swipeAt < 450) { swipeAt = 0; return; }
         var act = target.getAttribute('data-act');
         var id = target.getAttribute('data-id');
         var number = Number(target.getAttribute('data-n'));
@@ -2261,6 +2321,7 @@ function verseText(s, a) {
         if (event.target && event.target.id === 'pslider') gotoPage(Number(event.target.value) - 1, true);
     });
     var touchStart = null;
+    var swipeAt = 0;
     document.addEventListener('touchstart', function (event) {
         var inPage = event.target && event.target.closest ? event.target.closest('#mpage') : null;
         touchStart = inPage && event.touches[0] ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
@@ -2270,10 +2331,13 @@ function verseText(s, a) {
         var dx = event.changedTouches[0].clientX - touchStart.x;
         var dy = event.changedTouches[0].clientY - touchStart.y;
         touchStart = null;
-        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) gotoPage(mushafPage() + (dx > 0 ? 1 : -1));
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            swipeAt = Date.now();
+            gotoPage(mushafPage() + (dx < 0 ? 1 : -1));
+        }
     }, { passive: true });
     window.addEventListener('resize', function () {
-        if (location.hash.indexOf('/quran') === 0 && MUSHAF) { render(); setTimeout(fitMushaf, 0); }
+        if (onQuranRoute() && MUSHAF) { render(); setTimeout(fitMushaf, 0); }
     });
 
     // ---------- clock: countdown ----------
