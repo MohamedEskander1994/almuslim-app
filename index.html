@@ -166,6 +166,8 @@ button{font-family:inherit}
 .callout p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.7}
 .caption{font-size:11.5px;color:var(--ink-3);text-align:center;margin:18px 16px 0}
 .closing{font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line);margin:18px 16px 0;padding-top:14px;line-height:1.8}
+.closing .closing-line{display:block}
+.closing a.closing-line{color:inherit;text-decoration:none}
 /* ===== buttons + chips + fields ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 18px;border-radius:999px;border:1px solid var(--line-2);background:var(--raised);color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
 .btn-primary{background:linear-gradient(180deg,var(--gold),var(--gold-2));border-color:transparent;color:var(--gold-ink)}
@@ -2411,7 +2413,9 @@ function verseText(s, a) {
             var here = city();
             html += '<p class="caption">' + esc(dateLabel(new Date())) + ' · ' + esc(here.name) + '</p>';
             if (!storageOk) html += '<p class="note" style="text-align:center">المتصفح مش بيحفظ التغييرات في الصفحة دي، فهتضيع لما تقفلها.</p>';
-            html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل، والأذكار من حصن المسلم.</footer>';
+            html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل، والأذكار من حصن المسلم.' +
+                '<span class="closing-line">Mohamed Eskander</span>' +
+                '<a class="closing-line" href="tel:01013940384">01013940384</a></footer>';
             html += tabbarHtml(active);
         }
         var app = document.getElementById('app');
