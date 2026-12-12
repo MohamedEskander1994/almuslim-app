@@ -1032,6 +1032,7 @@ function countdown(ms) {
         country: DEFAULT_CITY.country,
         method: '',
         adhanOn: false,
+        remindBefore: true,
         prayers: blankPrayers(),
         lastAdhan: '',
         vibrate: true,
@@ -1155,6 +1156,7 @@ function countdown(ms) {
                     country: typeof parsed.country === 'string' && parsed.country ? parsed.country : DEFAULTS.country,
                     method: METHODS.filter(function (m) { return m.id === parsed.method; }).length ? parsed.method : '',
                     adhanOn: Boolean(parsed.adhanOn),
+                    remindBefore: parsed.remindBefore !== false,
                     prayers: (function () {
                         var base = blankPrayers();
                         if (parsed.prayers && typeof parsed.prayers === 'object') {
@@ -2306,7 +2308,10 @@ function verseText(s, a) {
         html += '<div class="set-group"><p class="set-label">صوت الأذان</p><div class="set-list">' +
             '<button type="button" class="set-row" data-act="test-adhan"><span class="sico">' + icon('play') + '</span>' +
             '<span class="set-txt"><b>اسمع الأذان</b><small>الشيخ ناصر القطامي · دقيقتين و١٢ ثانية</small></span>' +
-            '<span class="chev">' + icon('adhan') + '</span></button></div>' +
+            '<span class="chev">' + icon('adhan') + '</span></button>' +
+            '<div class="set-row"><span class="sico">' + icon('clock') + '</span>' +
+            '<span class="set-txt"><b>تنبيه قبل الأذان بعشر دقايق</b><small>يقولك اقتربت صلاة ... قبل الأذان بعشر دقايق</small></span>' +
+            '<button type="button" class="sw' + (state.remindBefore !== false ? ' on' : '') + '" role="switch" aria-checked="' + (state.remindBefore !== false) + '" aria-label="تنبيه قبل الأذان بعشر دقايق" data-act="remind-before"></button></div></div>' +
             '<p class="note">التسجيل من أرشيف عام على archive.org. مفيش ترخيص مكتوب لإعادة التوزيع، فبنستخدمه كملف صوت جوّه التطبيق ومش بنبيعة.</p></div>';
         return html;
     }
@@ -2572,6 +2577,12 @@ function verseText(s, a) {
             return;
         }
         if (act === 'test-adhan') { playAdhan(); return; }
+        if (act === 'remind-before') {
+            state.remindBefore = state.remindBefore === false;
+            save();
+            render();
+            return;
+        }
         if (act === 'toggle-radio') { toggleRadio(); return; }
         if (act === 'open-surah') { openReaderAt(number, 1); return; }
         if (act === 'toggle-panel') { view.qjump = !view.qjump; render(); return; }
