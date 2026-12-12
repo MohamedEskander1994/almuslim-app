@@ -375,6 +375,7 @@ body.reading-body{background:var(--page);overflow-x:hidden}
 }
 /* ===== polish pass ===== */
 .set-list{max-height:352px;overflow:auto}
+.set-list.tall{max-height:min(58vh,520px)}
 .hero-in{padding-bottom:118px}
 .hero-art{height:130px;opacity:1}
 html[data-theme="dark"] .hero{background:linear-gradient(180deg,#16263f 0%,#0b1322 76%)}
@@ -654,9 +655,98 @@ const CITIES = [
   { name: "ملبورن", country: "أستراليا", lat: -37.814, lng: 144.96332 }
 ];;
 const DEFAULT_CITY = CITIES[0];
+
+/* calculation methods: the names people know, with the angles each one uses */
+const METHODS = [
+  { id: "egypt", name: "الهيئة المصرية العامة للمساحة", fajr: 19.5, isha: 17.5 },
+  { id: "umm_al_qura", name: "أم القرى — مكة المكرمة", fajr: 18.5, isha: 0, ishaInterval: 90 },
+  { id: "mwl", name: "رابطة العالم الإسلامي", fajr: 18, isha: 17 },
+  { id: "karachi", name: "جامعة العلوم الإسلامية — كراتشي", fajr: 18, isha: 18 },
+  { id: "isna", name: "الجمعية الإسلامية لأمريكا الشمالية", fajr: 15, isha: 15 },
+  { id: "dubai", name: "دائرة الشؤون الإسلامية — دبي", fajr: 18.2, isha: 18.2 },
+  { id: "qatar", name: "التقويم القطري", fajr: 18, isha: 0, ishaInterval: 90 },
+  { id: "kuwait", name: "التقويم الكويتي", fajr: 18, isha: 17.5 },
+  { id: "singapore", name: "سنغافورة — MUIS", fajr: 20, isha: 18 },
+  { id: "jakim", name: "ماليزيا — جاكيم", fajr: 20, isha: 18 },
+  { id: "turkey", name: "تركيا — ديانت", fajr: 18, isha: 17 },
+  { id: "tehran", name: "إيران — طهران", fajr: 17.7, isha: 14 },
+  { id: "moonsighting", name: "لجنة رؤية الهلال", fajr: 18, isha: 18 }
+];
+
+/* Egypt: the 27 governorates, each at its capital */
+const EG_GOVERNORATES = [
+  { name: "القاهرة", capital: "القاهرة", lat: 30.0444, lng: 31.2357 },
+  { name: "الجيزة", capital: "الجيزة", lat: 30.0131, lng: 31.2089 },
+  { name: "الإسكندرية", capital: "الإسكندرية", lat: 31.2001, lng: 29.9187 },
+  { name: "الدقهلية", capital: "المنصورة", lat: 31.0409, lng: 31.3785 },
+  { name: "الشرقية", capital: "الزقازيق", lat: 30.5765, lng: 31.5041 },
+  { name: "القليوبية", capital: "بنها", lat: 30.4660, lng: 31.1848 },
+  { name: "الغربية", capital: "طنطا", lat: 30.7865, lng: 31.0004 },
+  { name: "المنوفية", capital: "شبين الكوم", lat: 30.5544, lng: 31.0090 },
+  { name: "البحيرة", capital: "دمنهور", lat: 31.0425, lng: 30.4727 },
+  { name: "كفر الشيخ", capital: "كفر الشيخ", lat: 31.1091, lng: 30.9426 },
+  { name: "دمياط", capital: "دمياط", lat: 31.4175, lng: 31.8144 },
+  { name: "بورسعيد", capital: "بورسعيد", lat: 31.2653, lng: 32.3019 },
+  { name: "الإسماعيلية", capital: "الإسماعيلية", lat: 30.5965, lng: 32.2715 },
+  { name: "السويس", capital: "السويس", lat: 29.9668, lng: 32.5498 },
+  { name: "شمال سيناء", capital: "العريش", lat: 31.1316, lng: 33.7984 },
+  { name: "جنوب سيناء", capital: "الطور", lat: 28.2410, lng: 33.6222 },
+  { name: "الفيوم", capital: "الفيوم", lat: 29.3084, lng: 30.8428 },
+  { name: "بني سويف", capital: "بني سويف", lat: 29.0661, lng: 31.0994 },
+  { name: "المنيا", capital: "المنيا", lat: 28.0871, lng: 30.7618 },
+  { name: "أسيوط", capital: "أسيوط", lat: 27.1783, lng: 31.1859 },
+  { name: "سوهاج", capital: "سوهاج", lat: 26.5591, lng: 31.6957 },
+  { name: "قنا", capital: "قنا", lat: 26.1551, lng: 32.7160 },
+  { name: "الأقصر", capital: "الأقصر", lat: 25.6872, lng: 32.6396 },
+  { name: "أسوان", capital: "أسوان", lat: 24.0889, lng: 32.8998 },
+  { name: "البحر الأحمر", capital: "الغردقة", lat: 27.2579, lng: 33.8116 },
+  { name: "الوادي الجديد", capital: "الخارجة", lat: 25.4515, lng: 30.5463 },
+  { name: "مطروح", capital: "مرسى مطروح", lat: 31.3543, lng: 27.2373 }
+];
+
+/* the clock each place keeps, so a time in London is a London time */
+const TZ_BY_COUNTRY = {
+  "مصر": "Africa/Cairo", "السعودية": "Asia/Riyadh", "الإمارات": "Asia/Dubai", "الكويت": "Asia/Kuwait",
+  "قطر": "Asia/Qatar", "البحرين": "Asia/Bahrain", "عُمان": "Asia/Muscat", "الأردن": "Asia/Amman",
+  "فلسطين": "Asia/Hebron", "لبنان": "Asia/Beirut", "سوريا": "Asia/Damascus", "العراق": "Asia/Baghdad",
+  "اليمن": "Asia/Aden", "السودان": "Africa/Khartoum", "ليبيا": "Africa/Tripoli", "تونس": "Africa/Tunis",
+  "الجزائر": "Africa/Algiers", "المغرب": "Africa/Casablanca", "موريتانيا": "Africa/Nouakchott",
+  "الصومال": "Africa/Mogadishu", "جيبوتي": "Africa/Djibouti", "جزر القمر": "Indian/Comoro",
+  "تركيا": "Europe/Istanbul", "إيران": "Asia/Tehran", "باكستان": "Asia/Karachi", "الهند": "Asia/Kolkata",
+  "بنغلاديش": "Asia/Dhaka", "إندونيسيا": "Asia/Jakarta", "ماليزيا": "Asia/Kuala_Lumpur",
+  "بروناي": "Asia/Brunei", "أفغانستان": "Asia/Kabul", "نيجيريا": "Africa/Lagos", "السنغال": "Africa/Dakar",
+  "ألبانيا": "Europe/Tirane", "البوسنة والهرسك": "Europe/Sarajevo", "كوسوفو": "Europe/Belgrade",
+  "بريطانيا": "Europe/London", "أيرلندا": "Europe/Dublin", "فرنسا": "Europe/Paris", "ألمانيا": "Europe/Berlin",
+  "هولندا": "Europe/Amsterdam", "بلجيكا": "Europe/Brussels", "السويد": "Europe/Stockholm",
+  "النرويج": "Europe/Oslo", "الدنمارك": "Europe/Copenhagen", "إسبانيا": "Europe/Madrid",
+  "إيطاليا": "Europe/Rome", "النمسا": "Europe/Vienna", "سويسرا": "Europe/Zurich",
+  "أمريكا": "America/New_York", "كندا": "America/Toronto", "أستراليا": "Australia/Sydney"
+};
+const TZ_BY_CITY = { "لوس أنجلوس": "America/Los_Angeles", "ملبورن": "Australia/Melbourne" };
+
+/* sensible default method per country, so nothing has to be chosen */
+const DEFAULT_METHOD_BY_COUNTRY = {
+  "مصر": "egypt", "السعودية": "umm_al_qura", "الإمارات": "dubai", "الكويت": "kuwait", "قطر": "qatar",
+  "تركيا": "turkey", "إيران": "tehran", "باكستان": "karachi", "الهند": "karachi", "بنغلاديش": "karachi",
+  "أفغانستان": "karachi", "ماليزيا": "jakim", "إندونيسيا": "singapore", "بروناي": "singapore",
+  "أمريكا": "isna", "كندا": "isna"
+};
+
+/* the places the app offers: Egypt by governorate, every other country by its main cities */
+const PLACES = EG_GOVERNORATES.map(function (g) {
+  return { name: g.name, country: "مصر", capital: g.capital, lat: g.lat, lng: g.lng, tz: "Africa/Cairo" };
+}).concat(CITIES.filter(function (c) { return c.country !== "مصر"; }).map(function (c) {
+  return { name: c.name, country: c.country, capital: "", lat: c.lat, lng: c.lng, tz: TZ_BY_CITY[c.name] || TZ_BY_COUNTRY[c.country] || "Africa/Cairo" };
+}));
 {
   CITIES,
-  DEFAULT_CITY
+  DEFAULT_CITY,
+  DEFAULT_METHOD_BY_COUNTRY,
+  EG_GOVERNORATES,
+  METHODS,
+  PLACES,
+  TZ_BY_CITY,
+  TZ_BY_COUNTRY
 };
 
 const SURAHS = [{"n":1,"name":"ٱلْفَاتِحَةِ","place":"مكية","c":7},{"n":2,"name":"البَقَرَةِ","place":"مدنية","c":286},{"n":3,"name":"آلِ عِمۡرَانَ","place":"مدنية","c":200},{"n":4,"name":"النِّسَاءِ","place":"مدنية","c":176},{"n":5,"name":"المَائـِدَةِ","place":"مدنية","c":120},{"n":6,"name":"الأَنۡعَامِ","place":"مكية","c":165},{"n":7,"name":"الأَعۡرَافِ","place":"مكية","c":206},{"n":8,"name":"الأَنفَالِ","place":"مدنية","c":75},{"n":9,"name":"التَّوۡبَةِ","place":"مدنية","c":129},{"n":10,"name":"يُونُسَ","place":"مكية","c":109},{"n":11,"name":"هُودٍ","place":"مكية","c":123},{"n":12,"name":"يُوسُفَ","place":"مكية","c":111},{"n":13,"name":"الرَّعۡدِ","place":"مدنية","c":43},{"n":14,"name":"إِبۡرَاهِيمَ","place":"مكية","c":52},{"n":15,"name":"الحِجۡرِ","place":"مكية","c":99},{"n":16,"name":"النَّحۡلِ","place":"مكية","c":128},{"n":17,"name":"الإِسۡرَاءِ","place":"مكية","c":111},{"n":18,"name":"الكَهۡفِ","place":"مكية","c":110},{"n":19,"name":"مَرۡيَمَ","place":"مكية","c":98},{"n":20,"name":"طه","place":"مكية","c":135},{"n":21,"name":"الأَنبِيَاءِ","place":"مكية","c":112},{"n":22,"name":"الحَجِّ","place":"مدنية","c":78},{"n":23,"name":"المُؤۡمِنُونَ","place":"مكية","c":118},{"n":24,"name":"النُّورِ","place":"مدنية","c":64},{"n":25,"name":"الفُرۡقَانِ","place":"مكية","c":77},{"n":26,"name":"الشُّعَرَاءِ","place":"مكية","c":227},{"n":27,"name":"النَّمۡلِ","place":"مكية","c":93},{"n":28,"name":"القَصَصِ","place":"مكية","c":88},{"n":29,"name":"العَنكَبُوتِ","place":"مكية","c":69},{"n":30,"name":"الرُّومِ","place":"مكية","c":60},{"n":31,"name":"لُقۡمَانَ","place":"مكية","c":34},{"n":32,"name":"السَّجۡدَةِ","place":"مكية","c":30},{"n":33,"name":"الأَحۡزَابِ","place":"مدنية","c":73},{"n":34,"name":"سَبَإٍ","place":"مكية","c":54},{"n":35,"name":"فَاطِرٍ","place":"مكية","c":45},{"n":36,"name":"يسٓ","place":"مكية","c":83},{"n":37,"name":"الصَّافَّاتِ","place":"مكية","c":182},{"n":38,"name":"صٓ","place":"مكية","c":88},{"n":39,"name":"الزُّمَرِ","place":"مكية","c":75},{"n":40,"name":"غَافِرٍ","place":"مكية","c":85},{"n":41,"name":"فُصِّلَتۡ","place":"مكية","c":54},{"n":42,"name":"الشُّورَىٰ","place":"مكية","c":53},{"n":43,"name":"الزُّخۡرُفِ","place":"مكية","c":89},{"n":44,"name":"الدُّخَانِ","place":"مكية","c":59},{"n":45,"name":"الجَاثِيَةِ","place":"مكية","c":37},{"n":46,"name":"الأَحۡقَافِ","place":"مكية","c":35},{"n":47,"name":"مُحَمَّدٍ","place":"مدنية","c":38},{"n":48,"name":"الفَتۡحِ","place":"مدنية","c":29},{"n":49,"name":"الحُجُرَاتِ","place":"مدنية","c":18},{"n":50,"name":"قٓ","place":"مكية","c":45},{"n":51,"name":"الذَّارِيَاتِ","place":"مكية","c":60},{"n":52,"name":"الطُّورِ","place":"مكية","c":49},{"n":53,"name":"النَّجۡمِ","place":"مكية","c":62},{"n":54,"name":"القَمَرِ","place":"مكية","c":55},{"n":55,"name":"الرَّحۡمَٰن","place":"مدنية","c":78},{"n":56,"name":"الوَاقِعَةِ","place":"مكية","c":96},{"n":57,"name":"الحَدِيدِ","place":"مدنية","c":29},{"n":58,"name":"المُجَادلَةِ","place":"مدنية","c":22},{"n":59,"name":"الحَشۡرِ","place":"مدنية","c":24},{"n":60,"name":"المُمۡتَحنَةِ","place":"مدنية","c":13},{"n":61,"name":"الصَّفِّ","place":"مدنية","c":14},{"n":62,"name":"الجُمُعَةِ","place":"مدنية","c":11},{"n":63,"name":"المُنَافِقُونَ","place":"مدنية","c":11},{"n":64,"name":"التَّغَابُنِ","place":"مدنية","c":18},{"n":65,"name":"الطَّلَاقِ","place":"مدنية","c":12},{"n":66,"name":"التَّحۡرِيمِ","place":"مدنية","c":12},{"n":67,"name":"المُلۡكِ","place":"مكية","c":30},{"n":68,"name":"القَلَمِ","place":"مكية","c":52},{"n":69,"name":"الحَاقَّةِ","place":"مكية","c":52},{"n":70,"name":"المَعَارِجِ","place":"مكية","c":44},{"n":71,"name":"نُوحٍ","place":"مكية","c":28},{"n":72,"name":"الجِنِّ","place":"مكية","c":28},{"n":73,"name":"المُزَّمِّلِ","place":"مكية","c":20},{"n":74,"name":"المُدَّثِّرِ","place":"مكية","c":56},{"n":75,"name":"القِيَامَةِ","place":"مكية","c":40},{"n":76,"name":"الإِنسَانِ","place":"مدنية","c":31},{"n":77,"name":"المُرۡسَلَاتِ","place":"مكية","c":50},{"n":78,"name":"النَّبَإِ","place":"مكية","c":40},{"n":79,"name":"النَّازِعَاتِ","place":"مكية","c":46},{"n":80,"name":"عَبَسَ","place":"مكية","c":42},{"n":81,"name":"التَّكۡوِيرِ","place":"مكية","c":29},{"n":82,"name":"الانفِطَارِ","place":"مكية","c":19},{"n":83,"name":"المُطَفِّفِينَ","place":"مكية","c":36},{"n":84,"name":"الانشِقَاقِ","place":"مكية","c":25},{"n":85,"name":"البُرُوجِ","place":"مكية","c":22},{"n":86,"name":"الطَّارِقِ","place":"مكية","c":17},{"n":87,"name":"الأَعۡلَىٰ","place":"مكية","c":19},{"n":88,"name":"الغَاشِيَةِ","place":"مكية","c":26},{"n":89,"name":"الفَجۡرِ","place":"مكية","c":30},{"n":90,"name":"البَلَدِ","place":"مكية","c":20},{"n":91,"name":"الشَّمۡسِ","place":"مكية","c":15},{"n":92,"name":"اللَّيۡلِ","place":"مكية","c":21},{"n":93,"name":"الضُّحَىٰ","place":"مكية","c":11},{"n":94,"name":"الشَّرۡحِ","place":"مكية","c":8},{"n":95,"name":"التِّينِ","place":"مكية","c":8},{"n":96,"name":"العَلَقِ","place":"مكية","c":19},{"n":97,"name":"القَدۡرِ","place":"مكية","c":5},{"n":98,"name":"البَيِّنَةِ","place":"مدنية","c":8},{"n":99,"name":"الزَّلۡزَلَةِ","place":"مدنية","c":8},{"n":100,"name":"العَادِيَاتِ","place":"مكية","c":11},{"n":101,"name":"القَارِعَةِ","place":"مكية","c":11},{"n":102,"name":"التَّكَاثُرِ","place":"مكية","c":8},{"n":103,"name":"العَصۡرِ","place":"مكية","c":3},{"n":104,"name":"الهُمَزَةِ","place":"مكية","c":9},{"n":105,"name":"الفِيلِ","place":"مكية","c":5},{"n":106,"name":"قُرَيۡشٍ","place":"مكية","c":4},{"n":107,"name":"المَاعُونِ","place":"مكية","c":7},{"n":108,"name":"الكَوۡثَرِ","place":"مكية","c":3},{"n":109,"name":"الكَافِرُونَ","place":"مكية","c":6},{"n":110,"name":"النَّصۡرِ","place":"مدنية","c":3},{"n":111,"name":"المَسَدِ","place":"مكية","c":5},{"n":112,"name":"الإِخۡلَاصِ","place":"مكية","c":4},{"n":113,"name":"الفَلَقِ","place":"مكية","c":5},{"n":114,"name":"النَّاسِ","place":"مكية","c":6}];;
@@ -759,6 +849,15 @@ const PRAYER_LABELS = {
   isha: "العشاء"
 };
 const PRAYER_TIME_ZONE = "Africa/Cairo";
+const PRAYER_CALC = { fajr: 19.5, isha: 17.5, ishaInterval: 0, timeZone: PRAYER_TIME_ZONE };
+function setPrayerCalc(next) {
+  if (!next) return PRAYER_CALC;
+  if (typeof next.fajr === "number" && isFinite(next.fajr)) PRAYER_CALC.fajr = next.fajr;
+  if (typeof next.isha === "number" && isFinite(next.isha)) PRAYER_CALC.isha = next.isha;
+  PRAYER_CALC.ishaInterval = Number(next.ishaInterval) > 0 ? Number(next.ishaInterval) : 0;
+  if (typeof next.timeZone === "string" && next.timeZone) PRAYER_CALC.timeZone = next.timeZone;
+  return PRAYER_CALC;
+}
 function partsInZone(date, timeZone) {
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -820,7 +919,7 @@ function sunPosition(jd) {
   const ra = fixHour(darctan2(dcos(e) * dsin(l), dcos(l)) / 15);
   return { declination: darcsin(dsin(e) * dsin(l)), equation: q / 15 - ra };
 }
-function prayerTimesForDay(date, lat, lng, timeZone = PRAYER_TIME_ZONE) {
+function prayerTimesForDay(date, lat, lng, timeZone = PRAYER_CALC.timeZone) {
   const zoned = partsInZone(date, timeZone);
   const y = zoned.year;
   const mo = zoned.month;
@@ -842,13 +941,15 @@ function prayerTimesForDay(date, lat, lng, timeZone = PRAYER_TIME_ZONE) {
     return angleTime(angle, t, false);
   };
   const horizon = 0.833;
+  const maghribTime = angleTime(horizon, 18 / 24, false);
   const raw = {
-    fajr: angleTime(19.5, 5 / 24, true),
+    fajr: angleTime(PRAYER_CALC.fajr, 5 / 24, true),
     sunrise: angleTime(horizon, 6 / 24, true),
     dhuhr: midDay(12 / 24),
     asr: asrTime(13 / 24),
-    maghrib: angleTime(horizon, 18 / 24, false),
-    isha: angleTime(17.5, 18 / 24, false)
+    maghrib: maghribTime,
+    // some methods fix Isha a number of minutes after Maghrib instead of using an angle
+    isha: PRAYER_CALC.ishaInterval > 0 ? maghribTime + PRAYER_CALC.ishaInterval / 60 : angleTime(PRAYER_CALC.isha, 18 / 24, false)
   };
   const shift = tz - lng / 15;
   const out = {};
@@ -857,7 +958,7 @@ function prayerTimesForDay(date, lat, lng, timeZone = PRAYER_TIME_ZONE) {
   if (Number.isNaN(out.isha)) out.isha = fixHour(out.maghrib + 1.5);
   return out;
 }
-function prayersForDate(date, lat, lng, timeZone = PRAYER_TIME_ZONE) {
+function prayersForDate(date, lat, lng, timeZone = PRAYER_CALC.timeZone) {
   const hours = prayerTimesForDay(date, lat, lng, timeZone);
   const zoned = partsInZone(date, timeZone);
   const offset = zoneOffsetHours(date, timeZone);
@@ -867,14 +968,14 @@ function prayersForDate(date, lat, lng, timeZone = PRAYER_TIME_ZONE) {
     return { key, label: PRAYER_LABELS[key], at: new Date(midnightUtc + minutes * 6e4) };
   });
 }
-function nextPrayer(now, lat, lng, timeZone = PRAYER_TIME_ZONE) {
+function nextPrayer(now, lat, lng, timeZone = PRAYER_CALC.timeZone) {
   const today = prayersForDate(now, lat, lng, timeZone).filter((p) => p.key !== "sunrise");
   for (const entry of today) if (entry.at.getTime() > now.getTime()) return { entry, tomorrow: false };
   const tomorrowDate = new Date(now.getTime() + 24 * 36e5);
   const tomorrow = prayersForDate(tomorrowDate, lat, lng, timeZone).filter((p) => p.key === "fajr");
   return { entry: tomorrow[0], tomorrow: true };
 }
-function formatTime(date, timeZone = PRAYER_TIME_ZONE) {
+function formatTime(date, timeZone = PRAYER_CALC.timeZone) {
   return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     timeZone,
     hour: "numeric",
@@ -895,6 +996,7 @@ function countdown(ms) {
   return secondWord(s);
 }
 {
+  PRAYER_CALC,
   PRAYER_LABELS,
   PRAYER_ORDER,
   PRAYER_TIME_ZONE,
@@ -902,7 +1004,8 @@ function countdown(ms) {
   formatTime,
   nextPrayer,
   prayerTimesForDay,
-  prayersForDate
+  prayersForDate,
+  setPrayerCalc
 };
 
 </script>
@@ -926,6 +1029,8 @@ function countdown(ms) {
     function blankPrayers() { return { fajr: false, sunrise: false, dhuhr: false, asr: false, maghrib: false, isha: false }; }
     var DEFAULTS = {
         city: DEFAULT_CITY.name,
+        country: DEFAULT_CITY.country,
+        method: '',
         adhanOn: false,
         prayers: blankPrayers(),
         lastAdhan: '',
@@ -942,7 +1047,7 @@ function countdown(ms) {
 
     var storageOk = true;
     var state = load();
-    var view = { page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33' };
+    var view = { page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', countrySearch: '', placeSearch: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33' };
     var radio = { status: 'idle', message: '', index: 0 };
     var played = {};
 
@@ -1047,6 +1152,8 @@ function countdown(ms) {
                 var parsed = JSON.parse(raw);
                 return {
                     city: typeof parsed.city === 'string' ? parsed.city : DEFAULTS.city,
+                    country: typeof parsed.country === 'string' && parsed.country ? parsed.country : DEFAULTS.country,
+                    method: METHODS.filter(function (m) { return m.id === parsed.method; }).length ? parsed.method : '',
                     adhanOn: Boolean(parsed.adhanOn),
                     prayers: (function () {
                         var base = blankPrayers();
@@ -1214,8 +1321,43 @@ function countdown(ms) {
     radioAudio.addEventListener('ended', function () { if (radio.status === 'playing') tryRadio(radio.index + 1); });
 
     // ---------- helpers ----------
+    function placeNow() {
+        var found = PLACES.filter(function (item) { return item.name === state.city; })[0];
+        if (found) return found;
+        var legacy = CITIES.filter(function (item) { return item.name === state.city; })[0];
+        if (legacy) return { name: legacy.name, country: legacy.country, capital: '', lat: legacy.lat, lng: legacy.lng, tz: TZ_BY_CITY[legacy.name] || TZ_BY_COUNTRY[legacy.country] || 'Africa/Cairo' };
+        return PLACES.filter(function (item) { return item.name === DEFAULT_CITY.name; })[0] || PLACES[0];
+    }
+    function placesOf(country) {
+        return PLACES.filter(function (item) { return item.country === country; });
+    }
+    function countryNames() {
+        var out = [];
+        PLACES.forEach(function (item) { if (out.indexOf(item.country) < 0) out.push(item.country); });
+        return out;
+    }
+    function methodById(id) {
+        return METHODS.filter(function (item) { return item.id === id; })[0] || null;
+    }
+    function countryMethodId(country) {
+        return DEFAULT_METHOD_BY_COUNTRY[country] || 'mwl';
+    }
+    function activeMethod() {
+        return methodById(state.method) || methodById(countryMethodId(placeNow().country)) || METHODS[0];
+    }
+    function angleText(value) { return ar(value) + ' درجة'; }
+    function ishaText(method) {
+        return method.ishaInterval ? ar(method.ishaInterval) + ' دقيقة بعد المغرب' : angleText(method.isha);
+    }
+    function methodLine(method) {
+        return 'الفجر ' + angleText(method.fajr) + ' · العشاء ' + ishaText(method);
+    }
+    // every prayer time in the app goes through city(), so the chosen place and method always apply
     function city() {
-        return CITIES.filter(function (item) { return item.name === state.city; })[0] || DEFAULT_CITY;
+        var place = placeNow();
+        var method = activeMethod();
+        setPrayerCalc({ fajr: method.fajr, isha: method.isha, ishaInterval: method.ishaInterval || 0, timeZone: place.tz });
+        return place;
     }
 
     function surahName(number) {
@@ -2190,20 +2332,16 @@ function verseText(s, a) {
             '<span class="chev">' + icon('arrow-left') + '</span></button>' +
             '</div></div>';
 
-        html += '<div class="set-group"><p class="set-label">المدينة</p>' +
-            '<div class="qsearch" style="margin:0 0 10px">' + icon('search') + '<input class="input" type="search" id="city-search" value="' + esc(view.citySearch) + '" placeholder="دوّر على مدينة" aria-label="دوّر على مدينة"></div>' +
-            '<div class="city-scroll">' + countryOrder.map(function (country) {
-                return '<p class="set-label country-label">' + esc(country) + '</p>' +
-                    '<div class="set-list">' + byCountry[country].map(function (item) {
-                        var on = item.name === state.city;
-                        return '<button type="button" class="set-row' + (on ? ' is-current' : '') + '" data-act="set-city" data-name="' + esc(item.name) + '">' +
-                            '<span class="sico">' + icon('pin') + '</span>' +
-                            '<span class="set-txt"><b>' + esc(item.name) + '</b>' + (on ? '<small>المدينة الحالية</small>' : '') + '</span>' +
-                            (on ? '<span class="chev">' + icon('check') + '</span>' : '') + '</button>';
-                    }).join('') + '</div>';
-            }).join('') + '</div>' +
-            (cities.length === 0 ? '<p class="note">مفيش مدينة بالاسم ده في القايمة.</p>' : '') +
-            '<p class="note">المواقيت بتتحسب لمكانك. اختار أقرب مدينة ليك، أو دوّر باسم المدينة أو البلد.</p></div>';
+        var place = placeNow();
+        var method = activeMethod();
+        html += '<div class="set-group"><p class="set-label">الموقع</p><div class="set-list">' +
+            '<button type="button" class="set-row" data-act="open-country"><span class="sico">' + icon('pin') + '</span>' +
+            '<span class="set-txt"><b>الدولة</b><small>' + esc(place.country) + '</small></span>' +
+            '<span class="chev">' + icon('arrow-left') + '</span></button>' +
+            '<button type="button" class="set-row" data-act="open-place"><span class="sico">' + icon('pin') + '</span>' +
+            '<span class="set-txt"><b>' + (place.country === 'مصر' ? 'المحافظة' : 'المدينة') + '</b><small>' + esc(place.name) + '</small></span>' +
+            '<span class="chev">' + icon('arrow-left') + '</span></button>' +
+            '</div><p class="note">المواقيت بتتحسب لمكانك. اختار الدولة، وبعدها المحافظة لو مصر أو أقرب مدينة ليك.</p></div>';
 
         html += '<div class="set-group"><p class="set-label">التاريخ الهجري</p><div class="choices">' +
             [[-1, 'يوم قبل'], [0, 'زي ما هو'], [1, 'يوم بعد']].map(function (pair) {
@@ -2220,8 +2358,13 @@ function verseText(s, a) {
             '<span class="set-txt"><b>أوقات الصلاة وتنبيهاتها</b><small>مفاتيح لكل صلاة وصوت الأذان</small></span>' +
             '<span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
 
-        html += '<div class="set-group"><p class="set-label">الحساب</p><div class="rows">' + row('طريقة الحساب', '', 'الهيئة المصرية العامة للمساحة') +
-            row('الفجر', '', '١٩.٥ درجة') + row('العشاء', '', '١٧.٥ درجة') + row('العصر', '', 'الظل مثل الشيء') + '</div></div>';
+        html += '<div class="set-group"><p class="set-label">الحساب</p><div class="rows">' +
+            '<button type="button" class="row" data-act="open-method"><span class="row-name">طريقة الحساب</span>' +
+            '<span class="row-value">' + esc(method.name) + '</span></button>' +
+            row('الفجر', '', angleText(method.fajr)) + row('العشاء', '', ishaText(method)) + row('العصر', '', 'الظل مثل الشيء') +
+            '</div><p class="note">' + (state.method
+                ? 'الطريقة دي مختارة بنفسك، وبتفضل محفوظة.'
+                : 'مختارة تلقائي حسب الدولة (' + esc(place.country) + '). دوس على طريقة الحساب تختار غيرها.') + '</p></div>';
         return html;
     }
     Object.assign(ICONS, {
@@ -2256,7 +2399,7 @@ function verseText(s, a) {
     function render() {
         var route = (location.hash || '#/').replace(/^#/, '').split('?')[0];
         var active = route === '' ? '#/' : '#' + route;
-        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings', '#/prayer'].indexOf(active) < 0) active = '#/';
+        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings', '#/prayer', '#/country', '#/place', '#/method'].indexOf(active) < 0) active = '#/';
         track('tab:' + (active === '#/' ? 'home' : active.replace('#/', '')));
         var readingNow = active === '#/quran';
         var html = routeView();
@@ -2264,7 +2407,7 @@ function verseText(s, a) {
             var here = city();
             html += '<p class="caption">' + esc(dateLabel(new Date())) + ' · ' + esc(here.name) + '</p>';
             if (!storageOk) html += '<p class="note" style="text-align:center">المتصفح مش بيحفظ التغييرات في الصفحة دي، فهتضيع لما تقفلها.</p>';
-            html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة الهيئة المصرية العامة للمساحة. نص المصحف من مصحف التنزيل، والأذكار من حصن المسلم.</footer>';
+            html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل، والأذكار من حصن المسلم.</footer>';
             html += tabbarHtml(active);
         }
         var app = document.getElementById('app');
@@ -2298,6 +2441,87 @@ function verseText(s, a) {
                 if (nextCity) { nextCity.focus(); try { nextCity.setSelectionRange(position, position); } catch (error) { /* ignore */ } }
             });
         }
+        [['country-search', 'countrySearch'], ['place-search', 'placeSearch']].forEach(function (pair) {
+            var field = document.getElementById(pair[0]);
+            if (!field) return;
+            field.addEventListener('input', function (event) {
+                view[pair[1]] = event.target.value;
+                var position = event.target.selectionStart;
+                render();
+                var next = document.getElementById(pair[0]);
+                if (next) { next.focus(); try { next.setSelectionRange(position, position); } catch (error) { /* ignore */ } }
+            });
+        });
+    }
+
+    function countryView() {
+        var query = normalize(view.countrySearch);
+        var names = countryNames();
+        var list = query ? names.filter(function (name) { return normalize(name).indexOf(query) >= 0; }) : names;
+        var here = placeNow();
+        var html = '<header class="phead"><h1>الدولة</h1><div class="appbar-tools"><a class="icon-btn" href="#/settings" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>' +
+            '<div class="qsearch">' + icon('search') + '<input class="input" type="search" id="country-search" value="' + esc(view.countrySearch) + '" placeholder="دوّر على دولة" aria-label="دوّر على دولة"></div>';
+        if (list.length) {
+            html += '<div class="set-group"><div class="set-list tall">' + list.map(function (name) {
+                var on = name === here.country;
+                var total = placesOf(name).length;
+                var small = name === 'مصر' ? ar(total) + ' محافظة' : ar(total) + ' مدن';
+                return '<button type="button" class="set-row' + (on ? ' is-current' : '') + '" data-act="set-country" data-name="' + esc(name) + '">' +
+                    '<span class="sico">' + icon('pin') + '</span>' +
+                    '<span class="set-txt"><b>' + esc(name) + '</b><small>' + small + '</small></span>' +
+                    (on ? '<span class="chev">' + icon('check') + '</span>' : '<span class="chev">' + icon('arrow-left') + '</span>') + '</button>';
+            }).join('') + '</div></div>';
+        } else {
+            html += '<p class="note" style="margin:12px 16px">مفيش دولة بالاسم ده.</p>';
+        }
+        return html;
+    }
+
+    function placeView() {
+        var here = placeNow();
+        var country = here.country;
+        var isEgypt = country === 'مصر';
+        var query = normalize(view.placeSearch);
+        var list = placesOf(country).filter(function (item) {
+            return !query || normalize(item.name).indexOf(query) >= 0 || normalize(item.capital || '').indexOf(query) >= 0;
+        });
+        var html = '<header class="phead"><h1>' + (isEgypt ? 'المحافظة' : 'المدينة') + '</h1><div class="appbar-tools"><a class="icon-btn" href="#/settings" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>' +
+            '<div class="qsearch">' + icon('search') + '<input class="input" type="search" id="place-search" value="' + esc(view.placeSearch) + '" placeholder="' + (isEgypt ? 'دوّر على محافظة' : 'دوّر على مدينة') + '" aria-label="دوّر"></div>' +
+            '<div class="set-group"><p class="set-label">' + esc(country) + '</p>';
+        if (list.length) {
+            html += '<div class="set-list tall">' + list.map(function (item) {
+                var on = item.name === here.name;
+                var sub = isEgypt && item.capital && item.capital !== item.name ? 'عاصمتها ' + item.capital : '';
+                return '<button type="button" class="set-row' + (on ? ' is-current' : '') + '" data-act="set-place" data-name="' + esc(item.name) + '">' +
+                    '<span class="sico">' + icon('pin') + '</span>' +
+                    '<span class="set-txt"><b>' + esc(item.name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+                    (on ? '<span class="chev">' + icon('check') + '</span>' : '') + '</button>';
+            }).join('') + '</div>';
+        } else {
+            html += '<p class="note">مفيش نتايج بالاسم ده.</p>';
+        }
+        html += '<p class="note">المواقيت بتتحسب على إحداثيات المكان اللي بتختاره، وبساعة البلد اللي هو فيه.</p></div>';
+        return html;
+    }
+
+    function methodView() {
+        var here = placeNow();
+        var auto = methodById(countryMethodId(here.country)) || METHODS[0];
+        var html = '<header class="phead"><h1>طريقة الحساب</h1><div class="appbar-tools"><a class="icon-btn" href="#/settings" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>' +
+            '<div class="set-group"><div class="set-list tall">' +
+            '<button type="button" class="set-row' + (state.method ? '' : ' is-current') + '" data-act="set-method" data-id="">' +
+            '<span class="sico">' + icon('layers') + '</span>' +
+            '<span class="set-txt"><b>تلقائي حسب الدولة</b><small>' + esc(auto.name) + '</small></span>' +
+            (state.method ? '' : '<span class="chev">' + icon('check') + '</span>') + '</button>' +
+            METHODS.map(function (item) {
+                var on = state.method === item.id;
+                return '<button type="button" class="set-row' + (on ? ' is-current' : '') + '" data-act="set-method" data-id="' + esc(item.id) + '">' +
+                    '<span class="sico">' + icon('layers') + '</span>' +
+                    '<span class="set-txt"><b>' + esc(item.name) + '</b><small>' + esc(methodLine(item)) + '</small></span>' +
+                    (on ? '<span class="chev">' + icon('check') + '</span>' : '') + '</button>';
+            }).join('') + '</div>' +
+            '<p class="note">الفرق بين الطرق في زاوية الفجر والعشاء، وده اللي بيحرّك المواقيت دقايق. العصر عندنا على مذهب الجمهور: ظل الشيء مثله.</p></div>';
+        return html;
     }
 
     function routeView() {
@@ -2308,6 +2532,9 @@ function verseText(s, a) {
         if (route.indexOf('/radio') === 0) return radioView();
         if (route.indexOf('/prayer') === 0) return prayerView();
         if (route.indexOf('/settings') === 0) return settingsView();
+        if (route.indexOf('/country') === 0) return countryView();
+        if (route.indexOf('/place') === 0) return placeView();
+        if (route.indexOf('/method') === 0) return methodView();
         return homeView();
     }
 
@@ -2471,6 +2698,34 @@ function verseText(s, a) {
             view.citySearch = '';
             save(); render(); return;
         }
+        if (act === 'open-country') { view.countrySearch = ''; location.hash = '#/country'; return; }
+        if (act === 'open-place') { view.placeSearch = ''; location.hash = '#/place'; return; }
+        if (act === 'open-method') { location.hash = '#/method'; return; }
+        if (act === 'set-country') {
+            var country = target.getAttribute('data-name');
+            state.country = country;
+            var first = placesOf(country)[0];
+            if (first) state.city = first.name;
+            view.placeSearch = '';
+            save();
+            location.hash = '#/place';
+            return;
+        }
+        if (act === 'set-place') {
+            var chosen = PLACES.filter(function (item) { return item.name === target.getAttribute('data-name'); })[0];
+            if (chosen) { state.city = chosen.name; state.country = chosen.country; }
+            view.placeSearch = '';
+            save();
+            location.hash = '#/settings';
+            return;
+        }
+        if (act === 'set-method') {
+            var wanted = target.getAttribute('data-id') || '';
+            state.method = methodById(wanted) ? wanted : '';
+            save();
+            location.hash = '#/settings';
+            return;
+        }
     });
 
     // keep typed values in the tasbih form across re-renders
@@ -2565,6 +2820,18 @@ function verseText(s, a) {
 })();
 
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>
+if('serviceWorker' in navigator){
+  var swHadController = !!navigator.serviceWorker.controller, swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!swHadController || swReloading) return;
+    swReloading = true;
+    location.reload();
+  });
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){ reg.update(); }).catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
