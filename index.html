@@ -8010,7 +8010,7 @@ function buildPages(SURAHS, opt) {
             '<span class="ar-page">' + ar(index + 1) + '</span>' +
             '<button type="button" class="ar-nav" data-act="dhikr-next"' + (index === total - 1 ? ' disabled' : '') + ' aria-label="الذكر التالي">' + icon('arrow-left') + '</button>' +
             '</div></div>';
-        html += '<p class="note" style="text-align:center;margin:12px 16px 0">' + esc(complete ? 'تم الذكر، اضغط التالي.' : 'اضغط على النص أو العداد لعدّ الذكر.') + '</p>';
+        html += '<p class="note" style="text-align:center;margin:12px 16px 0">' + esc(complete ? (index === total - 1 ? 'تم الذكر، ده آخر ذكر في القسم.' : 'تم الذكر، اضغط على الذكر للانتقال للي بعده.') : 'اضغط على النص أو العداد لعدّ الذكر.') + '</p>';
         return html;
     }
     var BASE_PRESETS = [
@@ -8282,6 +8282,16 @@ function buildPages(SURAHS, opt) {
             var category = ADHKAR.filter(function (c) { return c.id === view.openAdhkar; })[0];
             if (!category) return;
             var counts = (state.counters[category.id] || category.items.map(function () { return 0; })).slice();
+            var here = category.items[index] || category.items[0];
+            if ((counts[index] || 0) >= here.count) {
+                // already finished: tapping it moves on to the next dhikr instead of counting
+                if (index < category.items.length - 1) {
+                    view.adhkarIndex = index + 1;
+                    render(); window.scrollTo(0, 0);
+                    try { if (navigator.vibrate && state.vibrate !== false) navigator.vibrate(15); } catch (error) { /* ignore */ }
+                }
+                return;
+            }
             counts[index] = Math.min(category.items[index].count, (counts[index] || 0) + 1);
             state.counters[category.id] = counts;
             save(); render();
