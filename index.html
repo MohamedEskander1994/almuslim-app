@@ -415,6 +415,12 @@ a.wcard{color:inherit;text-decoration:none}
 .qline .qv.qvend{flex:0 0 auto}
 .qline.is-empty{display:none}
 .qline.qtitle,.qline.qbasm{justify-content:center;color:var(--gold);font-size:calc(var(--q) * 0.72)}
+.qline.qtitle{align-items:center}
+.qline.qtitle .stitle{position:relative;display:flex;align-items:center;justify-content:center;flex:1 1 auto;box-sizing:border-box;width:100%;min-width:0;max-width:100%;line-height:1.3;padding:.14em 1.9em;border:1px solid var(--frame-1);border-radius:5px;box-shadow:inset 0 0 0 2px var(--page),inset 0 0 0 3px var(--frame-2)}
+.qline.qtitle .sname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.qline.qtitle .scap{position:absolute;top:50%;width:.42em;height:.42em;background:var(--gold-2);transform:translateY(-50%) rotate(45deg);opacity:.9}
+.qline.qtitle .scl{left:.55em}
+.qline.qtitle .scr{right:.55em}
 .qv{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .qmed{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--med,1.05em);height:var(--med,1.05em);vertical-align:middle;margin:0 .06em;flex:0 0 auto;transform-origin:center}
 .qv .qmed{margin:0;margin-inline-start:.16em;margin-inline-end:0}
@@ -1693,7 +1699,12 @@ function pageHtml(index) {
     items.forEach(function (item) {
         if (!item) return;
         if (item.t === 'empty') { html += '<div class="qline is-empty"></div>'; return; }
-        if (item.t === 'title') { html += '<div class="qline qtitle"><span>سُورَةُ ' + esc(surahName(item.s)) + '</span></div>'; return; }
+        if (item.t === 'title') {
+            html += '<div class="qline qtitle"><span class="stitle">' +
+                '<i class="scap scl"></i><span class="sname">سُورَةُ ' + esc(surahName(item.s)) + '</span><i class="scap scr"></i>' +
+                '</span></div>';
+            return;
+        }
         if (item.t === 'basmala') { html += '<div class="qline qbasm"><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>'; return; }
         var cells = [];
         item.atoms.forEach(function (at) {
@@ -1723,6 +1734,7 @@ function measureLines(body, lines) {
     body.style.setProperty('--lh', '2');
     var widths = [], i, c, kids, sum;
     for (i = 0; i < lines.length; i++) {
+        if (lines[i].classList.contains('qtitle') || lines[i].classList.contains('qbasm')) { widths.push(0); continue; }  // full-width bands: never drive the column width
         kids = lines[i].children;
         sum = 0;
         for (c = 0; c < kids.length; c++) sum += kids[c].getBoundingClientRect().width;
