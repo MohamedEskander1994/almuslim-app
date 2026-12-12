@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "Mohamed.Eskander",
+    "sha256_cert_fingerprints": ["85:E9:F0:A5:76:69:7C:2D:D9:C1:D1:78:92:16:CC:D4:CE:0A:7C:5D:08:76:CB:C0:8B:6C:B7:30:7B:49:AB:30"]
+  }
+}]

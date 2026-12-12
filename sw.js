@@ -1,0 +1,21 @@
+const CACHE = 'islamic-app-v8';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;            // never touch calls to the database
+  if (url.pathname.endsWith('/admin.html') || url.pathname.endsWith('/default-adhkar.json')) return;
+  if (url.pathname.endsWith('/config.js')) {              // settings: network first, cache as fallback
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+    return;
+  }
+  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./index.html'))));
+});
