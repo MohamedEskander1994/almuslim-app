@@ -2361,10 +2361,6 @@ function verseText(s, a) {
                 return '<button type="button" class="choice' + ((state.analytics !== false) === Boolean(pair[0]) ? ' is-on' : '') + '" data-act="analytics-set" data-v="' + pair[0] + '">' + pair[1] + '</button>';
             }).join('') + '</div><p class="note">بنبعت عدد مرات فتح التطبيق وأي الأقسام بتتفتح، بمعرّف عشوائي من غير اسم ولا موقع ولا أي بيانات شخصية.</p></div>';
 
-        html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p><div class="set-list">' +
-            '<a class="set-row" href="#/prayer" style="text-decoration:none"><span class="sico">' + icon('adhan') + '</span>' +
-            '<span class="set-txt"><b>أوقات الصلاة وتنبيهاتها</b><small>مفاتيح لكل صلاة وصوت الأذان</small></span>' +
-            '<span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
 
         html += '<div class="set-group"><p class="set-label">الحساب</p><div class="rows">' +
             '<button type="button" class="row" data-act="open-method"><span class="row-name">طريقة الحساب</span>' +
