@@ -1,5 +1,5 @@
-const CACHE = 'islamic-app-v12';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js'];
+const CACHE = 'islamic-app-v14';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-pages.json', './fonts/AmiriQuran.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
@@ -13,6 +13,10 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;            // never touch calls to the database
   if (url.pathname.endsWith('/admin.html') || url.pathname.endsWith('/default-adhkar.json')) return;
+  if (url.pathname.indexOf('/tafsir/') >= 0) {             // tafsir chunks: cache first, fill on first read
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(resp => { const c = resp.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return resp; }).catch(() => r)));
+    return;
+  }
   if (url.pathname.endsWith('/config.js')) {              // settings: network first, cache as fallback
     e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
     return;
