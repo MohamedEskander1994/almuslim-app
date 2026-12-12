@@ -417,6 +417,7 @@ a.wcard{color:inherit;text-decoration:none}
 .qline.qtitle,.qline.qbasm{justify-content:center;color:var(--gold);font-size:calc(var(--q) * 0.72)}
 .qv{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .qmed{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--med,1.05em);height:var(--med,1.05em);vertical-align:middle;margin:0 .06em;flex:0 0 auto;transform-origin:center}
+.qv .qmed{margin:0;margin-inline-start:.16em;margin-inline-end:0}
 .qmed svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--gold-2);stroke-width:1.8}
 .qmed b{position:relative;font-family:var(--ui);font-size:.44em;font-weight:700;color:var(--gold);line-height:1}
 .qfootbar{position:fixed;left:0;right:0;bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;z-index:20;pointer-events:none}
@@ -1628,7 +1629,13 @@ function pageHtml(index) {
         } else if (head) {
             lastSurah = head[0];
         }
-        items.push({ t: 'text', row: row });
+        var atoms = [];
+        row.forEach(function (run) {
+            var ws = run[2] || [];
+            if (!ws.length) { atoms.push({ b: run[1], s: run[0], a: run[1] }); return; }
+            ws.forEach(function (w) { atoms.push({ w: w, s: run[0], a: run[1] }); });
+        });
+        items.push({ t: 'text', row: row, atoms: atoms });
     }
 
     // ---- pass 2: put the missing banner (and basmala) into the empty line slots
@@ -1652,6 +1659,29 @@ function pageHtml(index) {
         }
     }
 
+    // ---- pass 1.5: glue every badge to the last word of its ayah
+    var textItems = [];
+    items.forEach(function (it) { if (it && it.t === 'text') textItems.push(it); });
+    textItems.forEach(function (it, idx) {
+        var atoms = it.atoms;
+        while (atoms.length && atoms[0].b !== undefined) {          // a badge must never open a line
+            var host = null, prev = idx > 0 ? textItems[idx - 1].atoms : null;
+            if (prev) for (var q = prev.length - 1; q >= 0; q--) { if (prev[q].w !== undefined) { host = prev[q]; break; } }
+            if (!host) break;
+            host.badge = atoms[0].b;
+            atoms.shift();
+        }
+        var lastWord = null, carry = [];
+        atoms.forEach(function (at) {
+            if (at.b !== undefined) { if (lastWord) lastWord.badge = at.b; else carry.push(at); return; }
+            lastWord = at;
+        });
+        if (carry.length && atoms.length) {
+            for (var c2 = 0; c2 < atoms.length; c2++) { if (atoms[c2].w !== undefined) { atoms[c2].badge = carry[0].b; break; } }
+        }
+        it.atoms = atoms.filter(function (at) { return at.w !== undefined; });
+    });
+
     var html = '<div class="qmast"><div class="qh">' +
         '<span class="qh-r">' + ar(first.s) + ' ' + esc(plainName(first.s)) + ' <i>(' + ar(surahAyahCount(first.s)) + ')</i></span>' +
         '<span class="qh-c">' + ar(index + 1) + '</span>' +
@@ -1666,11 +1696,11 @@ function pageHtml(index) {
         if (item.t === 'title') { html += '<div class="qline qtitle"><span>سُورَةُ ' + esc(surahName(item.s)) + '</span></div>'; return; }
         if (item.t === 'basmala') { html += '<div class="qline qbasm"><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>'; return; }
         var cells = [];
-        item.row.forEach(function (run) {
-            var s = run[0], a = run[1], words = run[2] || [];
-            var attrs = ' data-act="tafsir" data-s="' + s + '" data-a="' + a + '"';
-            if (!words.length) { cells.push('<span class="qv qvend"' + attrs + '>' + medallion(a) + '</span>'); return; }
-            words.forEach(function (w) { cells.push('<span class="qv"' + attrs + '>' + esc(w) + '</span>'); });
+        item.atoms.forEach(function (at) {
+            var attrs = ' data-act="tafsir" data-s="' + at.s + '" data-a="' + at.a + '"';
+            var inner = esc(at.w);
+            if (at.badge !== undefined) inner += medallion(at.badge);
+            cells.push('<span class="qv"' + attrs + '>' + inner + '</span>');
         });
         html += '<div class="qline">' + cells.join('') + '</div>';
     });
@@ -1709,6 +1739,7 @@ function fitMushaf() {
     if (!lines.length) return;
     body.style.transform = 'none';
     body.style.width = '';
+    body.style.alignSelf = 'stretch';    // must be a stretched item before measuring, or the width is content-sized
     var W = body.clientWidth;
     if (W < 160) return;
     var H = body.clientHeight || 640;
@@ -1746,6 +1777,7 @@ function fitMushaf() {
     body.style.setProperty('--q', fit.font.toFixed(2) + 'px');
     body.style.setProperty('--lh', (pitch / fit.font).toFixed(3));
     body.style.setProperty('--med', Math.round(fit.font * 1.05) + 'px');
+    body.style.alignSelf = (fit.k >= 0.999) ? 'center' : 'flex-start';   // short pages sit centred, not pushed to one side
     body.style.transform = 'scaleX(' + fit.k.toFixed(4) + ')';
     body.style.transformOrigin = 'top right';
     for (var j = 0; j < lines.length; j++) {
