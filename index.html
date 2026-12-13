@@ -425,7 +425,8 @@ a.wcard{color:inherit;text-decoration:none}
 .qline.qtitle .scl{left:.55em}
 .qline.qtitle .scr{right:.55em}
 .qv{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.qv.is-playing{color:var(--gold);background:var(--wash);border-radius:7px}
+.qv.is-playing{color:var(--gold);background:rgba(198,158,74,.18);border-radius:7px}
+.qv.is-selected{background:rgba(198,158,74,.10);border-radius:7px}
 .qmed[data-act]{cursor:pointer}
 .qtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line-2);padding:9px 16px;border-radius:14px;font-family:var(--ui);font-size:13px;box-shadow:var(--shadow);max-width:86vw;text-align:center}
 .qmed{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--med,1.05em);height:var(--med,1.05em);vertical-align:middle;margin:0 .06em;flex:0 0 auto;transform-origin:center}
@@ -1239,14 +1240,18 @@ function countdown(ms) {
 
     var radioAudio = document.getElementById('radio-audio');
 
-    // ---------- ayah recitation ----------
+    // ---------- recitation ----------
     var ayahAudio = document.getElementById('ayah-audio');
-    var playingAyah = null;
+    var playing = null;          // { s, a, w }  w = 0 means the whole ayah
+    var selectedAyah = null;     // the ayah the reader touched last
     var ayahToastTimer = null;
     function pad3(n) { n = String(n); while (n.length < 3) { n = '0' + n; } return n; }
     function ayahUrl(s, a) {
         var r = (remote.reciter || DEFAULT_RECITER);
         return 'https://everyayah.com/data/' + r + '/' + pad3(s) + pad3(a) + '.mp3';
+    }
+    function wordUrl(s, a, w) {
+        return 'https://audio.qurancdn.com/wbw/' + pad3(s) + '_' + pad3(a) + '_' + pad3(w) + '.mp3';
     }
     function ayahToast(message) {
         var el = document.getElementById('ayah-toast');
@@ -1261,34 +1266,61 @@ function countdown(ms) {
         clearTimeout(ayahToastTimer);
         ayahToastTimer = setTimeout(function () { el.style.display = 'none'; }, 4200);
     }
-    function markPlaying(s, a, on) {
+    function clearMarks() {
+        var on = document.querySelectorAll('.qv.is-playing');
+        for (var i = 0; i < on.length; i++) { on[i].classList.remove('is-playing'); }
+    }
+    function markAyah(s, a) {
         var all = document.querySelectorAll('.qv[data-s="' + s + '"][data-a="' + a + '"]');
-        for (var i = 0; i < all.length; i++) {
-            if (on) { all[i].classList.add('is-playing'); } else { all[i].classList.remove('is-playing'); }
-        }
+        for (var i = 0; i < all.length; i++) { all[i].classList.add('is-playing'); }
+    }
+    function markWord(s, a, w) {
+        var el = document.querySelector('.qv[data-s="' + s + '"][data-a="' + a + '"][data-w="' + w + '"]');
+        if (el) el.classList.add('is-playing');
+    }
+    function paintSelection() {
+        var old = document.querySelectorAll('.qv.is-selected');
+        for (var i = 0; i < old.length; i++) { old[i].classList.remove('is-selected'); }
+        if (!selectedAyah) return;
+        var all = document.querySelectorAll('.qv[data-s="' + selectedAyah.s + '"][data-a="' + selectedAyah.a + '"]');
+        for (var j = 0; j < all.length; j++) { all[j].classList.add('is-selected'); }
     }
     function stopAyah() {
-        if (playingAyah) { markPlaying(playingAyah.s, playingAyah.a, false); playingAyah = null; }
+        clearMarks();
+        playing = null;
         if (ayahAudio) { try { ayahAudio.pause(); } catch (error) { /* ignore */ } }
+    }
+    function startPlayback(url, mark) {
+        stopAyah();
+        if (radioAudio && !radioAudio.paused) { try { radioAudio.pause(); } catch (error) { /* ignore */ } }
+        ayahAudio.src = url;
+        mark();
+        var attempt = ayahAudio.play();
+        if (attempt && attempt.catch) {
+            attempt.catch(function () { clearMarks(); playing = null; ayahToast('مش قادر يشغّل التلاوة. اتأكد من النت وجرّب تاني.'); });
+        }
+    }
+    function playWord(s, a, w) {
+        if (!ayahAudio || !s || !a || !w) return;
+        if (playing && playing.s === s && playing.a === a && playing.w === w && !ayahAudio.paused) { stopAyah(); return; }
+        selectedAyah = { s: s, a: a };
+        paintSelection();
+        playing = { s: s, a: a, w: w };
+        startPlayback(wordUrl(s, a, w), function () { markWord(s, a, w); });
     }
     function playAyah(s, a) {
         if (!ayahAudio || !s || !a) return;
-        if (playingAyah && playingAyah.s === s && playingAyah.a === a && !ayahAudio.paused) { stopAyah(); return; }
-        stopAyah();
-        if (radioAudio && !radioAudio.paused) { try { radioAudio.pause(); } catch (error) { /* ignore */ } }
-        playingAyah = { s: s, a: a };
-        ayahAudio.src = ayahUrl(s, a);
-        markPlaying(s, a, true);
-        var attempt = ayahAudio.play();
-        if (attempt && attempt.catch) {
-            attempt.catch(function () { markPlaying(s, a, false); playingAyah = null; ayahToast('مش قادر يشغّل التلاوة. اتأكد من النت وجرّب تاني.'); });
-        }
+        if (playing && playing.s === s && playing.a === a && playing.w === 0 && !ayahAudio.paused) { stopAyah(); return; }
+        selectedAyah = { s: s, a: a };
+        paintSelection();
+        playing = { s: s, a: a, w: 0 };
+        startPlayback(ayahUrl(s, a), function () { markAyah(s, a); });
     }
-    ayahAudio.addEventListener('ended', function () { if (playingAyah) { markPlaying(playingAyah.s, playingAyah.a, false); playingAyah = null; } });
+    ayahAudio.addEventListener('ended', function () { clearMarks(); playing = null; });
     ayahAudio.addEventListener('error', function () {
-        if (!playingAyah) return;
-        markPlaying(playingAyah.s, playingAyah.a, false);
-        playingAyah = null;
+        if (!playing) return;
+        clearMarks();
+        playing = null;
         ayahToast('التلاوة مش متاحة دلوقتي. جرّب تاني بعد شوية.');
     });
     radioAudio.preload = 'none';
@@ -1766,6 +1798,7 @@ function loadMushaf() {
                 if (!JUZ_PAGE[page.j]) JUZ_PAGE[page.j] = i + 1;
             });
             MUSHAF = data;
+            buildWordOffsets();
         } catch (error) {
             MUSHAF = null;
             MUSHAF_ERROR = 'ملف المصحف مش مقروء. جرّب تحديث الصفحة.';
@@ -1850,6 +1883,25 @@ function surahAyahCount(n) {
     if (!MUSHAF || !MUSHAF.surahs) return 0;
     for (var i = 0; i < MUSHAF.surahs.length; i++) if (MUSHAF.surahs[i][0] === n) return MUSHAF.surahs[i][1];
     return 0;
+}
+
+var WORD_OFFSET = null;
+function buildWordOffsets() {
+    WORD_OFFSET = {};
+    if (!MUSHAF || !MUSHAF.pages) return;
+    var counts = {};
+    MUSHAF.pages.forEach(function (page, pi) {
+        var snap = {};
+        for (var k in counts) { if (Object.prototype.hasOwnProperty.call(counts, k)) { snap[k] = counts[k]; } }
+        WORD_OFFSET[pi] = snap;
+        (page.l || []).forEach(function (row) {
+            (row || []).forEach(function (run) {
+                if (!run || typeof run[0] !== 'number' || !Array.isArray(run[2])) return;
+                var key = run[0] + ':' + run[1];
+                counts[key] = (counts[key] || 0) + run[2].length;
+            });
+        });
+    });
 }
 
 function medallion(n, s, a) {
@@ -1944,6 +1996,8 @@ function pageHtml(index) {
         '<i class="qm qm1"></i><i class="qm qm2"></i><i class="qm qm3"></i><i class="qm qm4"></i>' +
         '<div class="qbody" id="qbody">';
 
+    var offsets = (WORD_OFFSET && WORD_OFFSET[index]) || {};
+    var seen = {};
     items.forEach(function (item) {
         if (!item) return;
         if (item.t === 'empty') { html += '<div class="qline is-empty"></div>'; return; }
@@ -1956,10 +2010,14 @@ function pageHtml(index) {
         if (item.t === 'basmala') { html += '<div class="qline qbasm"><span>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>'; return; }
         var cells = [];
         item.atoms.forEach(function (at) {
-            var attrs = ' data-act="play-ayah" data-s="' + at.s + '" data-a="' + at.a + '"';
+            var akey = at.s + ':' + at.a;
+            var pos = (offsets[akey] || 0) + (seen[akey] || 0) + 1;
+            seen[akey] = (seen[akey] || 0) + 1;
+            var attrs = ' data-act="play-word" data-s="' + at.s + '" data-a="' + at.a + '" data-w="' + pos + '"';
             var inner = esc(at.w);
             if (at.badge !== undefined) inner += medallion(at.badge, at.s, at.a);
-            cells.push('<span class="qv"' + attrs + '>' + inner + '</span>');
+            var sel = (selectedAyah && selectedAyah.s === at.s && selectedAyah.a === at.a) ? ' is-selected' : '';
+            cells.push('<span class="qv' + sel + '"' + attrs + '>' + inner + '</span>');
         });
         html += '<div class="qline">' + cells.join('') + '</div>';
     });
@@ -2108,6 +2166,7 @@ function readerView() {
         '</span></div>' +
         '<div class="qpage" id="mpage">' + pageHtml(index) + '</div>' +
         '<div class="qfootbar">' +
+        '<button type="button" class="qpill" data-act="play-ayah-here" aria-label="اسمع الآية كاملة">' + icon('play') + '</button>' +
         '<button type="button" class="qpill" data-act="page-prev"' + (index <= 0 ? ' disabled' : '') + ' aria-label="الصفحة السابقة">' + icon('arrow-right') + '</button>' +
         '<button type="button" class="qpill qpill-mid" data-act="qjump" aria-label="صفحة ' + ar(index + 1) + ' من ' + ar(total) + '"><span>' + ar(index + 1) + '</span></button>' +
         '<button type="button" class="qpill" data-act="page-next"' + (index >= total - 1 ? ' disabled' : '') + ' aria-label="الصفحة التالية">' + icon('arrow-left') + '</button>' +
@@ -2688,7 +2747,12 @@ function verseText(s, a) {
             return;
         }
         if (act === 'toggle-radio') { toggleRadio(); return; }
-        if (act === 'play-ayah') { playAyah(Number(target.getAttribute('data-s')), Number(target.getAttribute('data-a'))); return; }
+        if (act === 'play-word') { playWord(Number(target.getAttribute('data-s')), Number(target.getAttribute('data-a')), Number(target.getAttribute('data-w'))); return; }
+        if (act === 'play-ayah-here') {
+            var here = selectedAyah || pageFirst(mushafPage() - 1);
+            playAyah(here.s, here.a);
+            return;
+        }
         if (act === 'open-surah') { openReaderAt(number, 1); return; }
         if (act === 'toggle-panel') { view.qjump = !view.qjump; render(); return; }
         if (act === 'mark-here') {
