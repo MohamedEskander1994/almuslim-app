@@ -144,7 +144,7 @@ function start(){
   }).catch(function(e){ renderLogin(e.message); });
 }
 function shell(inner){
-  var tabs = [['adhkar','الأذكار'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['account','كلمة السر']];
+  var tabs = [['adhkar','الأذكار'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
   main.innerHTML = '<div class="tabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (S.tab===t[0]?' on':'') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + inner;
 
 }
@@ -154,6 +154,7 @@ function showTab(t){
   if (t === 'radio') return loadRadio();
   if (t === 'ann') return loadAnn();
   if (t === 'stats') return loadStats();
+  if (t === 'app') return loadApp();
   if (t === 'account') return renderAccount();
 }
 
@@ -184,7 +185,8 @@ function renderItems(){
   var c = S.cats.filter(function(x){ return x.id === S.openCat; })[0];
   if (!c) { S.openCat = null; return renderAdhkar(); }
   var list = S.items.filter(function(x){ return x.category_id === c.id; });
-  var h = '<div class="row" style="margin-bottom:10px"><button class="b sec sm" data-act="back" type="button">← الأقسام</button><b class="grow">' + esc(c.title) + '</b></div>';
+  var h = '<div class="row" style="margin-bottom:10px"><button class="b sec sm" data-act="back" type="button">← الأقسام</button><b class="grow">' + esc(c.title) + '</b></div>' +
+    '<div class="card" style="padding:10px"><input id="itemSearch" placeholder="دوّر في أذكار القسم…" autocomplete="off"><p class="mut" id="itemSearchInfo" style="margin:6px 0 0">' + list.length + ' ذكر في القسم ده.</p></div>';
   h += list.map(function(it, i){
     return '<div class="item" data-item="' + it.id + '"><label>نص الذكر</label><textarea data-f="text">' + esc(it.text) + '</textarea>' +
       '<div class="row"><div class="grow"><label>العدد</label><input data-f="count" type="number" min="1" max="10000" value="' + esc(it.count) + '"></div>' +
@@ -197,6 +199,19 @@ function renderItems(){
   }).join('');
   h += '<div class="card"><h3>ذكر جديد</h3><label for="ni-t">النص</label><textarea id="ni-t"></textarea><label for="ni-c">العدد</label><input id="ni-c" type="number" min="1" value="1"><label for="ni-r">المصدر</label><textarea id="ni-r" style="min-height:60px"></textarea><p><button class="b" data-act="it-add" type="button">إضافة الذكر</button></p></div>';
   shell(h);
+  var sb = document.getElementById('itemSearch');
+  if (sb) sb.oninput = function(){
+    var q = this.value.trim(), shown = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-item]'), function(el){
+      var ta = el.querySelector('textarea[data-f="text"]'), ref = el.querySelector('textarea[data-f="ref"]');
+      var hay = ((ta && ta.value) || '') + ' ' + ((ref && ref.value) || '');
+      var ok = !q || hay.indexOf(q) >= 0;
+      el.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    var info = document.getElementById('itemSearchInfo');
+    if (info) info.textContent = q ? (shown + ' من ' + list.length + ' ذكر') : (list.length + ' ذكر في القسم ده.');
+  };
 }
 function swapSort(list, a, b, table, idKey){
   var sa = a.sort, sb = b.sort;
@@ -254,13 +269,18 @@ function renderAnn(){
   var h = '<div class="card"><h2>' + (e ? 'تعديل إعلان' : 'إعلان جديد') + '</h2><label for="at">العنوان (اختياري)</label><input id="at" value="' + esc(e ? e.title : '') + '">' +
     '<label for="ab">النص</label><textarea id="ab">' + esc(e ? e.body : '') + '</textarea>' +
     '<label for="al">النوع</label><select id="al">' + Object.keys(LEVELS).map(function(k){ return '<option value="' + k + '"' + ((e ? e.level : 'info')===k?' selected':'') + '>' + LEVELS[k] + '</option>'; }).join('') + '</select>' +
+    '<label for="as">يبدأ الظهور (اختياري)</label><input id="as" type="datetime-local" value="' + esc(e ? localDT(e.starts_at) : '') + '">' +
     '<label for="ae">ينتهي في (اختياري)</label><input id="ae" type="datetime-local" value="' + esc(e ? localDT(e.ends_at) : '') + '">' +
+    '<p class="mut">الإعلان بيظهر جوه التطبيق فوق الصفحة الرئيسية. لو سبت «يبدأ» فاضي هيبدأ فورًا. التطبيق بيعرض أحدث ٥ إعلانات ظاهرة بس، والأقدم بيتشال من العرض لوحده.</p>' +
     '<p><label class="row"><input id="aa" type="checkbox"' + ((e ? e.active : true)?' checked':'') + '> ظاهر للمستخدمين</label></p>' +
     '<div class="row"><button class="b" data-act="ann-save" type="button">' + (e ? 'حفظ التعديل' : 'نشر الإعلان') + '</button>' + (e ? '<button class="b sec" data-act="ann-cancel" type="button">إلغاء</button>' : '') + '</div></div>';
   h += S.anns.map(function(a){
-    var ended = a.ends_at && new Date(a.ends_at) < new Date();
-    return '<div class="card msg-' + esc(a.level) + '"><div class="row"><b class="grow">' + esc(a.title || '(من غير عنوان)') + '</b><span class="pill' + (a.active && !ended ? '' : ' off') + '">' + (ended ? 'انتهى' : a.active ? 'ظاهر' : 'مخفي') + '</span></div>' +
-      '<p>' + esc(a.body) + '</p><p class="mut">' + LEVELS[a.level] + (a.ends_at ? ' · ينتهي ' + esc(new Date(a.ends_at).toLocaleString('ar-EG')) : '') + '</p>' +
+    var nowMs = Date.now();
+    var started = !a.starts_at || new Date(a.starts_at).getTime() <= nowMs;
+    var ended = a.ends_at && new Date(a.ends_at).getTime() < nowMs;
+    var st = ended ? 'انتهى' : !a.active ? 'مخفي' : !started ? 'مجدول' : 'ظاهر';
+    return '<div class="card msg-' + esc(a.level) + '"><div class="row"><b class="grow">' + esc(a.title || '(من غير عنوان)') + '</b><span class="pill' + (st === 'ظاهر' ? '' : ' off') + '">' + st + '</span></div>' +
+      '<p>' + esc(a.body) + '</p><p class="mut">' + LEVELS[a.level] + (a.starts_at ? ' · يبدأ ' + esc(statStamp(a.starts_at)) : '') + (a.ends_at ? ' · ينتهي ' + esc(statStamp(a.ends_at)) : '') + '</p>' +
       '<div class="row"><button class="b sec sm" data-act="ann-edit" data-id="' + a.id + '" type="button">تعديل</button><button class="b sec sm" data-act="ann-toggle" data-id="' + a.id + '" type="button">' + (a.active?'إخفاء':'إظهار') + '</button><button class="b bad sm" data-act="ann-del" data-id="' + a.id + '" type="button">حذف</button></div></div>';
   }).join('');
   shell(h);
@@ -268,8 +288,10 @@ function renderAnn(){
 function saveAnn(){
   var body = document.getElementById('ab').value.trim();
   if (!body) { toast('اكتب نص الإعلان', true); return; }
+  var starts = document.getElementById('as').value;
   var ends = document.getElementById('ae').value;
-  var row = { title: document.getElementById('at').value.trim(), body: body, level: document.getElementById('al').value, active: document.getElementById('aa').checked, ends_at: ends ? new Date(ends).toISOString() : null };
+  if (starts && ends && new Date(ends) <= new Date(starts)) { toast('وقت النهاية لازم يكون بعد وقت البداية', true); return; }
+  var row = { title: document.getElementById('at').value.trim(), body: body, level: document.getElementById('al').value, active: document.getElementById('aa').checked, starts_at: starts ? new Date(starts).toISOString() : new Date().toISOString(), ends_at: ends ? new Date(ends).toISOString() : null };
   var p = S.editAnn ? rest('PATCH','announcements?id=eq.' + S.editAnn, row) : rest('POST','announcements', row, 'return=minimal');
   guard(p).then(function(){ S.editAnn = null; toast('تم'); loadAnn(); });
 }
@@ -326,6 +348,72 @@ function renderStats(){
   h += '<div class="card"><h3>الأرقام دي معناها إيه</h3>' +
     '<p class="mut">«الجهاز» هنا معناه متصفح أو تثبيت واحد للتطبيق، وليه معرّف عشوائي بيتحفظ جوه الجهاز. تثبيت جديد، أو مسح بيانات التطبيق، أو فتح التطبيق في متصفح تاني، بيعمل معرّف جديد وبيتحسب جهاز جديد. مفيش أي بيانات شخصية في المعرّف ده.</p>' +
     '<p class="mut">كل الأرقام بتتحسب بتوقيت القاهرة، واليوم بيبدأ ١٢ بالليل بتوقيت القاهرة.</p></div>';
+  shell(h);
+}
+
+/* ---------------- app overview ---------------- */
+var LOCAL_ONLY = [
+  ['المدينة والدولة', 'بتتحفظ على كل جهاز لوحده، وبتتغير من جوه التطبيق: الإعدادات ← الدولة والمحافظة.'],
+  ['طريقة حساب المواقيت', 'كل جهاز بيختارها لنفسه من الإعدادات ← طريقة الحساب.'],
+  ['تشغيل الأذان لكل صلاة والتنبيه اللي قبله', 'إعداد على الجهاز نفسه، مش في قاعدة البيانات.'],
+  ['الاهتزاز', 'إعداد على الجهاز نفسه.'],
+  ['تعديل التاريخ الهجري (± يوم)', 'كل مستخدم بيظبطه على بلده من الإعدادات.'],
+  ['مظهر التطبيق (داكن/نهاري)', 'إعداد على الجهاز نفسه.'],
+  ['حجم خط القرآن', 'إعداد على الجهاز نفسه.'],
+  ['آخر صفحة وآخر آية والعلامة المرجعية', 'بتتخزن على الجهاز عشان المستخدم يفتح مكانه.'],
+  ['عدّاد المسبحة وأهدافه', 'بيتخزن على الجهاز.'],
+  ['إيقاف الإحصائيات (الخصوصية)', 'كل مستخدم بيقرر بنفسه من الإعدادات.']
+];
+var REPO_FILES = [
+  ['quran-lines.json', 'رسم صفحات المصحف اللي التطبيق بيرسمه.'],
+  ['tafsir/j01 … j30.json', 'التفسير اللي بيظهر تحت الآيات.'],
+  ['audio/adhan-qatami.mp3', 'صوت الأذان اللي التطبيق بيشغّله.'],
+  ['default-adhkar.json', 'الأذكار الافتراضية اللي زر «استيراد» في تبويب الأذكار بيستخدمها.']
+];
+function loadApp(){
+  guard(Promise.all([
+    rest('GET','adhkar_categories?select=id,active'),
+    rest('GET','adhkar_items?select=id,active'),
+    rest('GET','announcements?select=id,active,starts_at,ends_at'),
+    rest('GET','app_settings?select=key,value')
+  ])).then(function(r){
+    S.overview = { cats: r[0] || [], items: r[1] || [], anns: r[2] || [], settings: r[3] || [] };
+    renderApp();
+  });
+}
+function renderApp(){
+  var o = S.overview || { cats: [], items: [], anns: [], settings: [] };
+  var now = Date.now();
+  var catsOn = o.cats.filter(function(c){ return c.active; }).length;
+  var itemsOn = o.items.filter(function(i){ return i.active; }).length;
+  var annLive = o.anns.filter(function(a){ return a.active && (!a.starts_at || new Date(a.starts_at) <= now) && (!a.ends_at || new Date(a.ends_at) > now); }).length;
+  var radioRow = o.settings.filter(function(r){ return r.key === 'radio_urls'; })[0];
+  var nameRow = o.settings.filter(function(r){ return r.key === 'radio_name'; })[0];
+  var radioN = radioRow ? String(radioRow.value || '').split(/\s*\n\s*/).filter(Boolean).length : 0;
+  var ver = (window.APP_CONFIG && window.APP_CONFIG.APP_VERSION) || '—';
+  var link = function(label, val, tab){
+    return '<tr><td>' + label + '</td><td class="mut">' + val + '</td><td style="width:1%"><button class="b sec sm" type="button" data-tab="' + tab + '">افتح</button></td></tr>';
+  };
+  var h = '<div class="card"><h2>التطبيق</h2><p class="mut">دي خريطة اللي تقدر تغيّره من اللوحة واللي مبيتغيرش منها. الأذكار والإذاعة والإعلانات محفوظة في قاعدة البيانات، فأي تعديل فيها بيوصل للتطبيق أول ما المستخدم يفتحه.</p></div>';
+  h += '<div class="card"><h3>الربط</h3><table>' +
+    '<tr><td>المشروع</td><td class="mut" dir="ltr" style="text-align:left">' + esc(String(API).replace(/^https:\/\//, '')) + '</td></tr>' +
+    '<tr><td>إصدار التطبيق</td><td class="mut">' + esc(ver) + '</td></tr>' +
+    '<tr><td>اسم الإذاعة</td><td class="mut">' + esc(nameRow && nameRow.value ? nameRow.value : '—') + '</td></tr>' +
+    '<tr><td>روابط الإذاعة</td><td class="mut">' + radioN + ' رابط</td></tr>' +
+    '</table></div>';
+  h += '<div class="card"><h3>المحتوى اللي بيتحكم فيه من هنا</h3><table>' +
+    link('أقسام الأذكار', o.cats.length + ' قسم، ' + catsOn + ' ظاهر', 'adhkar') +
+    link('الأذكار', o.items.length + ' ذكر، ' + itemsOn + ' ظاهر', 'adhkar') +
+    link('الإعلانات', o.anns.length + ' إعلان، ' + annLive + ' ظاهر دلوقتي', 'ann') +
+    link('الإذاعة', radioN + ' رابط بث', 'radio') +
+    '</table><p class="mut">المحتوى اللي مش ظاهر (مخفي أو منتهي) مش بيوصل للتطبيق خالص.</p></div>';
+  h += '<div class="card"><h3>مش من اللوحة</h3><table><tr><th>الحاجة</th><th>ليه</th></tr>' +
+    LOCAL_ONLY.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
+    '</table><p class="mut">الحاجات دي بتتخزن جوه كل جهاز لوحده (مش في قاعدة البيانات)، فمفيش زرار هنا يغيّرها للناس. المستخدم بيغيّرها بنفسه من إعدادات التطبيق.</p></div>';
+  h += '<div class="card"><h3>ملفات جوه التطبيق نفسه</h3><table><tr><th>الملف</th><th>بيتحكم في إيه</th></tr>' +
+    REPO_FILES.map(function(r){ return '<tr><td dir="ltr" style="text-align:left">' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
+    '</table><p class="mut">دي ملفات جزء من التطبيق، مش في قاعدة البيانات، فتغييرها بيحتاج نسخة جديدة من الموقع.</p></div>';
+  h += '<div class="card"><h3>القرآن</h3><p class="mut">نص المصحف والتفسير ملفات جوه التطبيق، والتطبيق مش فيه تلاوة صوتية للقرآن (الصوت الموجود هو الأذان والإذاعة بس). عشان كده مفيش في اللوحة اختيار لقارئ أو مصدر تفسير. لو عايز نضيف تلاوة أو نخلّي التفسير يتغيّر من هنا، ده تعديل في كود التطبيق نفسه.</p></div>';
   shell(h);
 }
 
