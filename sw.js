@@ -1,5 +1,5 @@
-const CACHE = 'islamic-app-v34';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf'];
+const CACHE = 'islamic-app-v47';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './mushaf-pages.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
     fetch(new Request(f, {cache: 'reload'})).then(r => { if (!r.ok) throw new Error('precache failed: ' + f); return c.put(f, r); })
@@ -33,6 +33,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.indexOf('/audio/') >= 0) {              // adhan: cache on first play, then offline
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(resp => { const c = resp.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return resp; }).catch(() => r)));
+    return;
+  }
+  if (url.pathname.indexOf('/mushaf/') >= 0) {             // page images: cache first, fill on first view
     e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(resp => { const c = resp.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return resp; }).catch(() => r)));
     return;
   }
