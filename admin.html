@@ -26,9 +26,10 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 header h1{margin:0;font-size:16px;color:var(--gold);font-weight:700}
 header .tools{display:flex;gap:8px;align-items:center}
 main{max-width:860px;margin:0 auto;padding:14px 14px 80px;position:relative;z-index:1}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
 .tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--mut);padding:9px 16px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .tab.on{background:var(--wash);border-color:var(--line2);color:var(--gold)}
+@media (max-width:520px){.tabs{gap:4px}.tab{padding:8px 10px;font-size:12.5px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
 .card h2,.card h3{margin:0 0 8px;font-size:15.5px;color:var(--ink)}
 label{display:block;font-weight:600;margin:10px 0 4px;font-size:13px;color:var(--mut)}
@@ -143,8 +144,9 @@ function start(){
   }).catch(function(e){ renderLogin(e.message); });
 }
 function shell(inner){
-  var tabs = [['adhkar','الأذكار'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات']];
+  var tabs = [['adhkar','الأذكار'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['account','كلمة السر']];
   main.innerHTML = '<div class="tabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (S.tab===t[0]?' on':'') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + inner;
+
 }
 function showTab(t){
   S.tab = t;
@@ -152,6 +154,7 @@ function showTab(t){
   if (t === 'radio') return loadRadio();
   if (t === 'ann') return loadAnn();
   if (t === 'stats') return loadStats();
+  if (t === 'account') return renderAccount();
 }
 
 /* ---------------- adhkar ---------------- */
@@ -324,6 +327,80 @@ function renderStats(){
     '<p class="mut">«الجهاز» هنا معناه متصفح أو تثبيت واحد للتطبيق، وليه معرّف عشوائي بيتحفظ جوه الجهاز. تثبيت جديد، أو مسح بيانات التطبيق، أو فتح التطبيق في متصفح تاني، بيعمل معرّف جديد وبيتحسب جهاز جديد. مفيش أي بيانات شخصية في المعرّف ده.</p>' +
     '<p class="mut">كل الأرقام بتتحسب بتوقيت القاهرة، واليوم بيبدأ ١٢ بالليل بتوقيت القاهرة.</p></div>';
   shell(h);
+}
+
+/* ---------------- account ---------------- */
+function pwMsg(text, ok){
+  var el = document.getElementById('pwMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = ok ? '#1f7a3d' : '#b3261e';
+  el.style.display = text ? 'block' : 'none';
+}
+function pwError(e){
+  var m = String((e && e.message) || '');
+  var l = m.toLowerCase();
+  if (l.indexOf('invalid login') >= 0 || l.indexOf('invalid grant') >= 0 || l.indexOf('invalid credentials') >= 0) return 'كلمة السر الحالية غلط';
+  if (l.indexOf('different from the old') >= 0) return 'كلمة السر الجديدة لازم تكون مختلفة عن الحالية';
+  if (l.indexOf('at least') >= 0 || l.indexOf('too short') >= 0) return 'كلمة السر الجديدة قصيرة، لازم ٦ حروف على الأقل';
+  if (l.indexOf('weak') >= 0) return 'كلمة السر الجديدة ضعيفة، جرّب واحدة أقوى';
+  if (l.indexOf('rate') >= 0 || l.indexOf('too many') >= 0) return 'محاولات كتير في وقت قصير، استنى شوية وجرّب تاني';
+  if (l.indexOf('jwt') >= 0 || l.indexOf('token') >= 0 || l.indexOf('session') >= 0) return 'الجلسة انتهت، اعمل خروج وادخل تاني';
+  return m || 'حصل خطأ، جرّب تاني';
+}
+function renderAccount(){
+  shell('<div class="card"><h2>كلمة السر</h2>' +
+    '<p class="mut">تغيير كلمة سر حسابك في لوحة التحكم' + (session && session.email ? ' (' + esc(session.email) + ')' : '') + '.</p>' +
+    '<p class="mut" id="pwMsg" style="display:none"></p>' +
+    '<label for="pw-cur">كلمة السر الحالية</label><input id="pw-cur" type="password" autocomplete="current-password">' +
+    '<label for="pw-new">كلمة السر الجديدة</label><input id="pw-new" type="password" autocomplete="new-password">' +
+    '<label for="pw-new2">تأكيد كلمة السر الجديدة</label><input id="pw-new2" type="password" autocomplete="new-password">' +
+    '<p><button class="b" id="pwGo" type="button">تغيير كلمة السر</button></p>' +
+    '<p class="mut">٦ حروف على الأقل. بعد التغيير هتفضل داخل على طول.</p></div>');
+  document.getElementById('pwGo').onclick = changePassword;
+  document.getElementById('pw-new2').onkeydown = function(e){ if (e.key === 'Enter') changePassword(); };
+}
+function changePassword(){
+  var cur = document.getElementById('pw-cur').value;
+  var a = document.getElementById('pw-new').value;
+  var b = document.getElementById('pw-new2').value;
+  if (!cur) return pwMsg('اكتب كلمة السر الحالية', false);
+  if (a.length < 6) return pwMsg('كلمة السر الجديدة لازم ٦ حروف على الأقل', false);
+  if (a !== b) return pwMsg('كلمة السر الجديدة وتأكيدها مش زي بعض', false);
+  if (a === cur) return pwMsg('كلمة السر الجديدة لازم تكون مختلفة عن الحالية', false);
+  var btn = document.getElementById('pwGo');
+  btn.disabled = true;
+  pwMsg('بيتحقق…', true);
+  var em = (session && session.email) || '';
+  var getEmail = em ? Promise.resolve(em) : fetch(API + '/auth/v1/user', { headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token } })
+    .then(function(r){ return r.json(); })
+    .then(function(u){ return (u && u.email) || ''; });
+  getEmail.then(function(email){
+    if (!email) throw new Error('مش عارف إيميل الحساب، اعمل خروج وادخل تاني');
+    return authCall('password', { email: email, password: cur });
+  }).then(function(d){
+    var s2 = tokenFrom(d);
+    if (!s2.email) s2.email = (session && session.email) || em;
+    saveSession(s2);
+    return fetch(API + '/auth/v1/user', { method: 'PUT', headers: { apikey: KEY, Authorization: 'Bearer ' + s2.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: a }) })
+      .then(function(r){
+        return r.text().then(function(t){
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) throw new Error((j && (j.error_description || j.msg || j.message)) || ('خطأ ' + r.status));
+          return j;
+        });
+      });
+  }).then(function(){
+    btn.disabled = false;
+    document.getElementById('pw-cur').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-new2').value = '';
+    pwMsg('تم تغيير كلمة السر', true);
+    toast('تم تغيير كلمة السر');
+  }).catch(function(e){
+    btn.disabled = false;
+    pwMsg(pwError(e), false);
+  });
 }
 
 /* ---------------- events ---------------- */
