@@ -1,4 +1,4 @@
-const CACHE = 'islamic-app-v48';
+const CACHE = 'islamic-app-v49';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './mushaf-pages.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
@@ -45,6 +45,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.endsWith('/config.js')) {              // settings: network first, cache as fallback
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+    return;
+  }
+  if (/\/data\/.*manifest\.json$/.test(url.pathname)) {   // manifests: network decides, cache is only for offline
     e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
     return;
   }

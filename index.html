@@ -196,6 +196,52 @@ button{font-family:inherit}
 .tabbar-btn.is-on{color:var(--gold)}
 .tabbar-btn.is-on svg{filter:drop-shadow(0 0 8px var(--gold-wash))}
 
+/* ===== hadith & library ===== */
+.had-hero{margin:8px 16px 4px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.had-hero p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+.had-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px 4px}
+.had-tile{display:flex;flex-direction:column;gap:3px;padding:12px 12px 11px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;color:inherit}
+.had-tile b{font-size:14px;line-height:1.35}
+.had-tile small{font-size:11.5px;color:var(--ink-3)}
+.had-tile em{font-size:10.5px;font-style:normal;color:var(--gold)}
+.had-actions{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 16px 4px}
+.had-actions .note{margin:0;text-align:center}
+.had-search{display:flex;gap:8px;align-items:center;margin:6px 16px 12px}
+.had-search input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:13px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px}
+.had-search input::-webkit-search-cancel-button{display:none}
+.had-prog{margin:0 16px 10px;height:6px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.had-prog i{position:absolute;inset:0 auto 0 0;background:var(--gold);border-radius:99px}
+.had-prog span{position:absolute;inset:auto;left:0;right:0;top:10px;font-size:11px;color:var(--ink-3)}
+.had-list{padding:6px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.hd-card{margin:0;padding:12px 14px 11px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--shadow)}
+.hd-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.hd-num{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 8px;border-radius:99px;background:var(--gold-wash);color:var(--gold);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.hd-grade{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line-2);color:var(--ink-3)}
+.hd-grade.g-sahih{color:#1f6b47;border-color:#1f6b4740;background:#1f6b4710}
+.hd-grade.g-hasan{color:#8a6a12;border-color:#8a6a1240;background:#8a6a1210}
+.hd-grade.g-daif{color:#a23b3b;border-color:#a23b3b40;background:#a23b3b10}
+.hd-grade.g-maudu{color:#8c2f2f;border-color:#8c2f2f55;background:#8c2f2f14}
+.hd-fav{margin-inline-start:auto;background:none;border:0;padding:2px;color:var(--ink-3);cursor:pointer}
+.hd-fav.is-on{color:var(--gold)}
+.hd-fav svg{width:19px;height:19px}
+.hd-text{margin:0;font-size:14.5px;line-height:1.95;color:var(--ink);font-family:var(--qm)}
+.hd-src{margin:6px 0 0;font-size:11px;color:var(--ink-3)}
+.hd-chapter{margin:10px 0 -2px;font-size:12.5px;font-weight:700;color:var(--gold);text-align:center}
+
+/* ===== library reader ===== */
+.lib-page{margin:6px 16px 0;padding:14px 16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.lib-head{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--gold);text-align:center}
+.lib-text{margin:0;font-family:var(--qm);font-size:16.5px;line-height:2.1;color:var(--ink);white-space:pre-wrap}
+.lib-foot{margin:12px 0 0;text-align:center;font-size:11px;color:var(--ink-3)}
+.lib-source{margin:10px 0 0;text-align:center;font-size:11.5px;font-weight:700;color:var(--gold)}
+.lib-dl-row{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px 0}
+.lib-dl-row .note{margin:0;text-align:center}
+.lib-done{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1f6b47}
+.lib-done svg{width:16px;height:16px}
+.lib-nav{display:flex;gap:8px;justify-content:center;padding:12px 16px 8px}
+.lib-nav .gold-pill{font-size:13px;padding:9px 16px}
+.lib-nav .gold-pill[disabled]{opacity:.45}
+
 /* ===== page header (inner pages) ===== */
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px}
 .phead h1{margin:0;font-size:17px;font-weight:700;color:var(--ink)}
@@ -321,7 +367,9 @@ button{font-family:inherit}
 .set-row .sico svg{width:19px;height:19px}
 .set-txt{display:grid;gap:1px;flex:1}
 .set-txt b{font-size:14.5px;font-weight:600}
-.set-txt small{font-size:11.5px;color:var(--ink-2)}
+.set-txt small{font-size:13px;color:var(--ink-2)}
+.set-txt small.num{font-size:13.5px;font-weight:600;letter-spacing:.2px}
+.dig{font-size:16px;font-weight:600;line-height:1}
 .set-row .chev{width:16px;height:16px;color:var(--ink-3)}
 .prow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .set-list .prow:first-child{border-top:0}
@@ -390,6 +438,7 @@ body.reading-body{background:var(--page);overflow-x:hidden}
 /* ===== polish pass ===== */
 .set-list{max-height:352px;overflow:auto}
 .set-list.tall{max-height:min(58vh,520px)}
+.set-list.lib-list{max-height:none;overflow:hidden}
 .hero-in{padding-bottom:118px}
 .hero-art{height:130px;opacity:1}
 html[data-theme="dark"] .hero{background:linear-gradient(180deg,#16263f 0%,#0b1322 76%)}
@@ -530,6 +579,14 @@ html[data-theme="light"] .qpage{background:var(--qpage-bg,#fbf5e6)}
 .city-scroll{max-height:min(58vh,520px);overflow:auto;-webkit-overflow-scrolling:touch;padding-inline-end:2px}
 .country-label{margin:14px 0 6px;font-size:11.5px;letter-spacing:.02em;color:var(--gold);opacity:.95}
 .country-label:first-child{margin-top:0}
+/* ===== landscape reading ===== */
+@media (orientation: landscape){
+  html.reading-html, body.reading-body{overflow:hidden;height:100%}
+  body.reading-body .qwrap{max-width:none}
+  body.reading-body .qpage{overflow:hidden;padding:0 2px 41px}
+  body.reading-body .qframe{margin:1px 0 0;padding:4px}
+  body.reading-body .qbar{padding-top:2px;padding-bottom:2px;min-height:0}
+}
 </style>
 </head>
 <body>
@@ -1117,7 +1174,7 @@ function countdown(ms) {
 
     var storageOk = true;
     var state = load();
-    var view = { page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', countrySearch: '', placeSearch: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33' };
+    var view = { libToc: false, page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', countrySearch: '', placeSearch: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33' };
     var radio = { status: 'idle', message: '', index: 0 };
     var played = {};
 
@@ -1421,13 +1478,35 @@ function countdown(ms) {
         }
         return out;
     }
-    function listenList() {
+    function pageList(page) {
         if (imgMode()) {
-            var from = imgAyah(imgPage());
+            var from = imgAyah(page);
             if (!from) return [];
-            return ayahRun(from, imgAyah(imgPage() + 1));
+            return ayahRun(from, imgAyah(page + 1));
         }
-        return pageAyahs(mushafPage());
+        return pageAyahs(page);
+    }
+    function startIndex(list, sel) {
+        if (!sel || !sel.s || !sel.a) return -1;
+        for (var i = 0; i < list.length; i++) { if (list[i].s === sel.s && list[i].a === sel.a) return i; }
+        return -1;
+    }
+    function listenList() {                       // where listening starts: the chosen ayah if there is one
+        var page = curPage();
+        var list = pageList(page);
+        var sel = selectedAyah;
+        if (!sel) return { list: list, page: page };
+        var at = startIndex(list, sel);
+        if (at < 0) {                              // the chosen ayah lives on another page: start there
+            var selPage = imgMode() ? (AYAH_PAGE[sel.s * 1000 + sel.a] || page) : (AYAH_PAGE[sel.s * 1000 + sel.a] || page);
+            if (selPage !== page) {
+                var other = pageList(selPage);
+                var at2 = startIndex(other, sel);
+                if (at2 >= 0) return { list: other.slice(at2), page: selPage };
+            }
+            return { list: list, page: page };
+        }
+        return { list: list.slice(at), page: page };
     }
     function paintListenBtn() {
         var btn = document.querySelector('.tabbar [data-act="page-listen"]');
@@ -1451,16 +1530,16 @@ function countdown(ms) {
     }
     function listenPage() {
         if (pagePlay) { stopPagePlay(); return; }
-        var list = listenList();
-        if (!list.length) { ayahToast('مفيش آيات على الصفحة دي.'); return; }
-        pagePlay = { list: list, i: 0, page: curPage() };
+        var start = listenList();
+        if (!start.list.length) { ayahToast('مفيش آيات على الصفحة دي.'); return; }
+        pagePlay = { list: start.list, i: 0, page: start.page };
         playQueue();
     }
     function syncPagePlay() {           // page turned while listening: carry on from the new page
         if (!pagePlay) return;
         var cur = curPage();
         if (pagePlay.page === cur) return;
-        var list = listenList();
+        var list = pageList(cur);
         if (!list.length) { stopPagePlay(); return; }
         pagePlay = { list: list, i: 0, page: cur };
         playQueue();
@@ -2046,6 +2125,10 @@ function onQuranRoute() {
 }
 
 var lastTurnAt = 0;
+function turnPage(step) {                 // +1 = next page (the page to the left in a right-to-left mushaf)
+    if (!onQuranRoute()) { location.hash = '#/quran'; return; }
+    gotoPage(curPage() + step);
+}
 function gotoPage(page) {
     stopAyah();
     var nowMs = Date.now();
@@ -2313,6 +2396,7 @@ var FIT_CACHE = {};      // page|W|H -> {font, k, bodyW, just}
 var MEASURE_CACHE = {};  // page -> [line widths at 20px]  (text width scales linearly with font size)
 var MUSHAF_FLOOR = 0.62;      // most horizontal condensation allowed
 var MUSHAF_PITCH_DIV = 1.8;   // glyph size against the line pitch
+var PAGE_ASPECT = 0.715;        // width / height of a printed Madinah page
 var MUSHAF_MAXEXTRA = 1.2;    // widest word gap accepted before a line is scaled instead, in em
 
 function measureLines(body, lines) {
@@ -2342,6 +2426,22 @@ function fitMushaf() {
     body.style.transform = 'none';
     body.style.width = '';
     body.style.alignSelf = 'stretch';    // must be a stretched item before measuring, or the width is content-sized
+    var frameEl = body.parentNode;
+    if (frameEl) {                        // landscape: keep the printed page's shape, so the page fills the height and the frame hugs it
+        if (window.innerWidth > window.innerHeight) {
+            var room = Math.max(160, window.innerHeight - 84);   // the height a page gets once the header and the bar are in place
+            var want = Math.min(window.innerWidth - 12, Math.round(room * PAGE_ASPECT));
+            frameEl.style.width = want + 'px';
+            frameEl.style.height = Math.min(room, Math.round(want / PAGE_ASPECT)) + 'px';
+            frameEl.style.alignSelf = 'center';
+            frameEl.style.marginTop = '0';
+        } else if (frameEl.style.width || frameEl.style.height) {
+            frameEl.style.width = '';
+            frameEl.style.height = '';
+            frameEl.style.alignSelf = '';
+            frameEl.style.marginTop = '';
+        }
+    }
     var W = body.clientWidth;
     if (W < 160) return;
     var H = body.clientHeight || 640;
@@ -2360,6 +2460,11 @@ function fitMushaf() {
         if (k < MUSHAF_FLOOR) {          // very dense page: shrink the glyphs rather than over-squeeze
             font = font * k / MUSHAF_FLOOR;
             k = MUSHAF_FLOOR;
+        }
+        if (k > 1 && window.innerWidth > window.innerHeight) {   // landscape: let the page grow to fill its frame
+            var grow = Math.min(k, MUSHAF_PITCH_DIV / 1.35);
+            font = font * grow;
+            k = W / (widest20 * font / 20);
         }
         if (k > 1) k = 1;
         var scale = font / 20;
@@ -2959,6 +3064,10 @@ function verseText(s, a) {
             '<a class="set-row" href="#/tasbih"><span class="sico">' + icon('tasbih') + '</span><span class="set-txt"><b>المسبحة</b><small>عدّ التسبيح</small></span></a>' +
             '<a class="set-row" href="#/radio"><span class="sico">' + icon('radio') + '</span><span class="set-txt"><b>الإذاعة</b><small>القرآن الكريم</small></span></a>' +
             '<a class="set-row" href="#/settings"><span class="sico">' + icon('gear') + '</span><span class="set-txt"><b>الإعدادات</b><small>المظهر والمكان</small></span></a>' +
+            '</div></div>' +
+            '<div class="set-group"><p class="set-label">العلم</p><div class="set-list">' +
+            '<a class="set-row" href="#/hadith"><span class="sico">' + icon('hadith') + '</span><span class="set-txt"><b>الحديث</b><small>الموسوعة والأحكام</small></span><span class="chev">' + icon('arrow-left') + '</span></a>' +
+            '<a class="set-row" href="#/library"><span class="sico">' + icon('library') + '</span><span class="set-txt"><b>المكتبة</b><small>عقيدة وفقه وقصص وتاريخ</small></span><span class="chev">' + icon('arrow-left') + '</span></a>' +
             '</div></div>';
     }
     function settingsView() {
@@ -3029,6 +3138,9 @@ function verseText(s, a) {
         bookopen: '<path d="M2.5 5.5C4.5 4 7.5 4 12 6c4.5-2 7.5-2 9.5-.5V19c-2-1.5-5-1.5-9.5.5C7.5 17.5 4.5 17.5 2.5 19z"/><path d="M12 6v13.5"/>',
         flag: '<path d="M6 21V4"/><path d="M6 5.2h11.4l-2.3 4.1 2.3 4.1H6"/>',
         headphones: '<path d="M4 14.5v-2.3a8 8 0 0 1 16 0v2.3"/><rect x="2.4" y="13.6" width="4.2" height="6.6" rx="2.1"/><rect x="17.4" y="13.6" width="4.2" height="6.6" rx="2.1"/>',
+        search: '<circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L21 21"/>',
+        library: '<path d="M4 20.5V6.2A1.7 1.7 0 0 1 5.7 4.5H8"/><path d="M9 20.5V4.5h4v16"/><path d="M15 20.5l1.4-14.6 3.9.4-1.4 14.2"/><path d="M3 20.5h18"/>',
+        hadith: '<path d="M4 5.5h7.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-5.5"/><path d="M20 5.5v11h-5.5"/><path d="M7 9h4"/>',
         mark: '<path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/>',
         layers: '<path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.6L12 17.2l8.6-4.6"/><path d="M3.4 16.6L12 21.2l8.6-4.6"/>',
         refresh: '<path d="M20 11.5a8 8 0 1 1-2.4-5.4"/><path d="M20 4.5V10h-5.4"/>',
@@ -3055,11 +3167,12 @@ function verseText(s, a) {
     function render() {
         var route = (location.hash || '#/').replace(/^#/, '').split('?')[0];
         var active = route === '' ? '#/' : '#' + route;
-        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings', '#/prayer', '#/country', '#/place', '#/method', '#/bookmarks', '#/khatma', '#/index', '#/more'].indexOf(active) < 0) active = '#/';
+        var bareActive = active;
+        if (['#/quran', '#/adhkar', '#/tasbih', '#/radio', '#/settings', '#/prayer', '#/country', '#/place', '#/method', '#/bookmarks', '#/khatma', '#/index', '#/more', '#/hadith', '#/library'].indexOf(active) < 0) active = '#/';
         track('tab:' + (active === '#/' ? 'home' : active.replace('#/', '')));
         var readingNow = active === '#/quran';
         var html = routeView();
-        var bareTabs = ['#/bookmarks', '#/khatma', '#/index', '#/more'].indexOf(active) >= 0;
+        var bareTabs = ['#/bookmarks', '#/khatma', '#/index', '#/more', '#/hadith', '#/library'].some(function (p) { return bareActive.indexOf(p) === 0; });
         if (!readingNow) {
             var here = city();
             if (!bareTabs) {
@@ -3078,6 +3191,7 @@ function verseText(s, a) {
         app.innerHTML = html;
         app.className = readingNow ? 'reading' : '';
         document.body.classList.toggle('reading-body', readingNow);
+        document.documentElement.classList.toggle('reading-html', readingNow);
         if (readingNow) {
             syncPagePlay();
             setTimeout(checkOverflow, 0);
@@ -3189,6 +3303,524 @@ function verseText(s, a) {
         return html;
     }
 
+    // ---------- hadith library ----------
+    var DATA_CACHE = 'islamic-data-v1';
+    var HAD = { manifest: null, error: '', busy: '', books: {}, idx: {}, prog: null, q: '', scope: '' };
+
+    function dataJson(url) {
+        var full = new URL(url, location.href).href;
+        var open = window.caches ? caches.open(DATA_CACHE) : Promise.reject(new Error('no cache'));
+        return open.then(function (c) { return c.match(full); }).catch(function () { return null; }).then(function (hit) {
+            if (hit) return hit.json();
+            return fetch(full, { cache: 'no-cache' }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                var copy = r.clone();
+                if (window.caches) caches.open(DATA_CACHE).then(function (c) { c.put(full, copy); }).catch(function () {});
+                return r.json();
+            });
+        });
+    }
+    function dataJsonFresh(url) {          // manifests: the network decides, the cache is only the fallback
+        var full = new URL(url, location.href).href;
+        return fetch(full, { cache: 'no-cache' }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            var copy = r.clone();
+            if (window.caches) caches.open(DATA_CACHE).then(function (c) { c.put(full, copy); }).catch(function () {});
+            return r.json();
+        }).catch(function () {
+            if (!window.caches) throw new Error('offline');
+            return caches.open(DATA_CACHE).then(function (c) { return c.match(full); }).then(function (hit) {
+                if (!hit) throw new Error('offline');
+                return hit.json();
+            });
+        });
+    }
+    function hadCached(url) {
+        if (!window.caches) return Promise.resolve(false);
+        return caches.open(DATA_CACHE).then(function (c) { return c.match(new URL(url, location.href).href); }).then(function (hit) { return !!hit; }).catch(function () { return false; });
+    }
+    function onHadithRoute() { return (location.hash || '').indexOf('#/hadith') === 0; }
+    function hadLoadManifest() {
+        if (HAD.manifest || HAD.busy === 'manifest') return;
+        HAD.busy = 'manifest';
+        dataJsonFresh('data/hadith/manifest.json').then(function (m) {
+            HAD.manifest = m; HAD.busy = '';
+            if (onHadithRoute()) render();
+        }).catch(function () {
+            HAD.busy = ''; HAD.error = 'مش قادر أحمّل فهرس الحديث. اتأكد من النت وجرّب تاني.';
+            if (onHadithRoute()) render();
+        });
+    }
+    function hadCollection(id) {
+        if (HAD.manifest) {
+            var list = HAD.manifest.collections || [];
+            for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        }
+        return null;
+    }
+    function hadIndex(id) {
+        if (HAD.idx[id]) return HAD.idx[id];
+        dataJson('data/hadith/' + id + '/index.json').then(function (d) {
+            HAD.idx[id] = d;
+            if (onHadithRoute()) render();
+        }).catch(function () { HAD.idx[id] = { id: id, name: id, books: [], error: true }; if (onHadithRoute()) render(); });
+        return null;
+    }
+    function hadBook(id, b) {
+        var key = id + '/' + b;
+        if (HAD.books[key]) return HAD.books[key];
+        if (HAD.busy === key) return null;
+        HAD.busy = key;
+        dataJson('data/hadith/' + id + '/b' + b + '.json').then(function (d) {
+            HAD.books[key] = d; HAD.busy = '';
+            if (onHadithRoute()) render();
+        }).catch(function () { HAD.books[key] = { b: b, t: '', h: [], error: true }; HAD.busy = ''; if (onHadithRoute()) render(); });
+        return null;
+    }
+    function hadEnsureCollection(id) {
+        var idx = HAD.idx[id] || hadIndex(id);
+        if (!idx || idx.loadingAll) return;
+        idx.loadingAll = true;
+        var books = idx.books || [];
+        var left = books.length;
+        HAD.prog = { done: 0, total: left, label: idx.name || '' };
+        books.forEach(function (bk) {
+            hadBook(id, bk.b);
+            (function check() {
+                if (HAD.books[id + '/' + bk.b]) {
+                    HAD.prog.done++;
+                    left--;
+                    if (onHadithRoute()) paintProgress();
+                    if (left === 0) { idx.loadingAll = false; HAD.prog = null; if (onHadithRoute()) render(); }
+                } else { setTimeout(check, 120); }
+            })();
+        });
+        if (!books.length) { idx.loadingAll = false; HAD.prog = null; }
+    }
+    function hadLoadedBooks(id) {
+        var idx = HAD.idx[id];
+        if (!idx) return [];
+        var out = [];
+        (idx.books || []).forEach(function (bk) { var d = HAD.books[id + '/' + bk.b]; if (d && !d.error) out.push(d); });
+        return out;
+    }
+    function paintProgress() {
+        var el = document.getElementById('had-prog');
+        if (!el || !HAD.prog) return;
+        var pct = HAD.prog.total ? Math.round(HAD.prog.done / HAD.prog.total * 100) : 0;
+        el.innerHTML = '<span>' + esc(HAD.prog.label) + ' · ' + ar(HAD.prog.done) + ' من ' + ar(HAD.prog.total) + '</span><i style="width:' + pct + '%"></i>';
+    }
+    function hadNorm(s) {
+        return String(s || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A')
+            .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A').replace(/\u0629/g, '\u0647')
+            .replace(/[^\u0621-\u064A0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    var HAD_NORM = {};
+    function hadNormText(key, text) {
+        if (!HAD_NORM[key]) HAD_NORM[key] = hadNorm(text);
+        return HAD_NORM[key];
+    }
+    var GRADE_AR = { sahih: 'صحيح', hasan: 'حسن', daif: 'ضعيف', maudu: 'موضوع' };
+    function gradeBadge(g) {
+        var label = GRADE_AR[g] || 'لم يُذكر';
+        return '<span class="hd-grade g-' + (GRADE_AR[g] ? g : 'none') + '">' + label + '</span>';
+    }
+    function hadFavKey(c, b, n) { return c + '|' + b + '|' + n; }
+    function isFav(c, b, n) { return (state.hadithFavs || []).indexOf(hadFavKey(c, b, n)) >= 0; }
+    function toggleFav(c, b, n) {
+        var key = hadFavKey(c, b, n);
+        var list = state.hadithFavs || [];
+        var at = list.indexOf(key);
+        if (at >= 0) list.splice(at, 1); else list.unshift(key);
+        state.hadithFavs = list.slice(0, 500);
+        save();
+        render();
+    }
+    function hadRoute() {
+        var parts = (location.hash || '#/hadith').replace(/^#\/?/, '').split('/');
+        return { view: parts[1] || '', a: parts[2] || '', b: parts[3] === 'b' ? (parts[4] || '') : (parts[3] || '') };
+    }
+    function hadCard(coll, bk, h) {
+        var c = hadCollection(coll) || { name: coll };
+        var key = coll + '/' + bk.b;
+        var fav = isFav(coll, bk.b, h.n);
+        return '<article class="hd-card">' +
+            '<div class="hd-top"><span class="hd-num">' + esc(String(h.n)) + '</span>' + gradeBadge(h.g) +
+            '<button type="button" class="hd-fav' + (fav ? ' is-on' : '') + '" data-act="had-fav" data-c="' + esc(coll) + '" data-b="' + bk.b + '" data-n="' + esc(String(h.n)) + '" aria-label="مفضلة">' + icon('mark') + '</button></div>' +
+            '<p class="hd-text">' + esc(h.t) + '</p>' +
+            '<p class="hd-src">' + esc(c.name) + ' · حديث ' + esc(String(h.n)) + '</p>' +
+            '</article>';
+    }
+    var AR_COUNT = ['مفيش كتب', 'كتاب واحد', 'كتابان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
+    function booksWord(n) {
+        n = Number(n) || 0;
+        if (n <= 0) return AR_COUNT[0];
+        if (n === 1) return 'كتاب واحد';
+        if (n === 2) return 'كتابان';
+        if (n >= 3 && n <= 10) return AR_COUNT[n] + ' كتب';
+        return ar(n) + ' كتاب';
+    }
+    function booksCount(n) {
+        n = Number(n) || 0;
+        if (n <= 0) return AR_COUNT[0];
+        if (n === 1) return 'كتاب واحد';
+        if (n === 2) return 'كتابان';
+        if (n >= 3 && n <= 10) return AR_COUNT[n];
+        return ar(n) + ' كتاب';
+    }
+    function arNum(n) {
+        var d = ar(String(n)).split('');
+        var out = '', c = 0;
+        for (var i = d.length - 1; i >= 0; i--) {
+            out = d[i] + out;
+            c++;
+            if (c % 3 === 0 && i > 0 && /[\u0660-\u0669]/.test(d[i - 1])) out = '\u066C' + out;
+        }
+        return out;
+    }
+    function hadithHomeView() {
+        hadLoadManifest();
+        var h = '<header class="phead"><h1>الحديث</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (HAD.error) return h + '<p class="warn" style="margin:14px 16px">' + esc(HAD.error) + '</p>';
+        if (!HAD.manifest) return h + '<p class="note" style="text-align:center;margin:24px 0">بنجهّز فهرس الحديث…</p>';
+        var favs = state.hadithFavs || [];
+        h += '<div class="had-hero"><p>موسوعة الحديث: ' + arNum(HAD.manifest.total || 0) + ' حديث في ' + ar((HAD.manifest.collections || []).length) + ' كتاب، كلها على جهازك بعد التنزيل.</p></div>';
+        if (favs.length) {
+            h += '<div class="set-group"><p class="set-label">المفضلة</p><div class="set-list">' +
+                '<a class="set-row" href="#/hadith/favs"><span class="sico">' + icon('mark') + '</span><span class="set-txt"><b>أحاديث محفوظة</b><small>' + ar(favs.length) + ' حديث</small></span><span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
+        }
+        h += '<div class="set-group"><p class="set-label">الكتب</p><div class="had-grid">';
+        (HAD.manifest.collections || []).forEach(function (c) {
+            h += '<a class="had-tile" href="#/hadith/c/' + c.id + '"><b>' + esc(c.name) + '</b>' +
+                '<small>' + arNum(c.count) + ' حديث</small>' +
+                '<em>' + ar(c.books) + ' كتاب</em></a>';
+        });
+        h += '</div></div>';
+        h += '<div class="had-actions"><button type="button" class="gold-pill" data-act="had-dl-all">' + icon('refresh') + 'نزّل كل الحديث</button>' +
+            '<span class="note" id="had-prog">' + (HAD.prog ? '' : 'المجموع حوالي ٤٦ ميجا، بيتنزّل مرة واحدة ويفضل على الجهاز.') + '</span></div>';
+        return h;
+    }
+    function hadithCollectionView(id) {
+        hadLoadManifest();
+        var c = hadCollection(id);
+        var idx = hadIndex(id);
+        var h = '<header class="phead"><h1>' + esc(c ? c.name : 'الحديث') + '</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/hadith" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!idx) return h + '<p class="note" style="text-align:center;margin:24px 0">بنجهّز الكتاب…</p>';
+        var loaded = hadLoadedBooks(id);
+        var q = HAD.scope === id ? hadNorm(HAD.q) : '';
+        h += '<div class="had-search"><input id="had-q" type="search" inputmode="search" placeholder="ابحث في ' + esc(c ? c.name : 'الكتاب') + '" value="' + esc(HAD.scope === id ? HAD.q : '') + '">' +
+            '<button type="button" class="icon-btn" data-act="had-search" data-c="' + esc(id) + '" aria-label="بحث">' + icon('search') + '</button></div>';
+        if (q) {
+            var hits = [];
+            loaded.forEach(function (bk) {
+                (bk.h || []).forEach(function (x) {
+                    if (hits.length < 200 && hadNormText(id + '/' + bk.b + '/' + x.n, x.t).indexOf(q) >= 0) hits.push({ bk: bk, x: x });
+                });
+            });
+            h += '<div class="set-group"><p class="set-label">نتائج البحث · ' + ar(hits.length) + '</p>';
+            if (HAD.prog) h += '<div class="had-prog" id="had-prog"><span>' + esc(HAD.prog.label) + ' · ' + ar(HAD.prog.done) + ' من ' + ar(HAD.prog.total) + '</span><i style="width:0%"></i></div>';
+            if (!hits.length) h += '<p class="note" style="margin:12px 16px">مفيش نتائج لسه. لو الكتاب لسه بيتنزّل استنى شوية.</p>';
+            hits.slice(0, 60).forEach(function (hit) { h += hadCard(id, hit.bk, hit.x); });
+            h += '</div>';
+            return h;
+        }
+        h += '<div class="set-group"><p class="set-label">الكتب والأبواب · ' + ar((idx.books || []).length) + '</p><div class="set-list">';
+        (idx.books || []).forEach(function (bk) {
+            var cached = !!HAD.books[id + '/' + bk.b];
+            h += '<a class="set-row" href="#/hadith/c/' + id + '/b/' + bk.b + '"><span class="sico">' + icon('bookopen') + '</span>' +
+                '<span class="set-txt"><b>' + esc(bk.t || ('باب ' + bk.b)) + '</b><small>' + ar(bk.n) + ' حديث · ' + Math.round(bk.z / 1024) + ' ك.ب</small></span>' +
+                '<span class="chev">' + (cached ? icon('check') : icon('arrow-left')) + '</span></a>';
+        });
+        h += '</div></div>';
+        return h;
+    }
+    function hadithBookView(id, b) {
+        hadLoadManifest();
+        var c = hadCollection(id);
+        var bk = hadBook(id, Number(b));
+        var h = '<header class="phead"><h1>' + esc(bk ? bk.t : (c ? c.name : 'الحديث')) + '</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/hadith/c/' + esc(id) + '" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!bk) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل الباب…</p>';
+        if (bk.error) return h + '<p class="warn" style="margin:14px 16px">مش قادر أحمّل الباب ده. جرّب تاني.</p>';
+        var chapters = {};
+        (bk.ch || []).forEach(function (ch) { chapters[String(ch.n)] = ch.t; });
+        var lastCh = null;
+        h += '<div class="had-list">';
+        (bk.h || []).forEach(function (x) {
+            var ch = x.ch === undefined ? null : String(x.ch);
+            if (ch && ch !== lastCh && chapters[ch]) { h += '<p class="hd-chapter">' + esc(chapters[ch]) + '</p>'; lastCh = ch; }
+            h += hadCard(id, bk, x);
+        });
+        h += '</div>';
+        return h;
+    }
+    function hadRunSearch(id) {
+        var input = document.getElementById('had-q');
+        HAD.scope = id;
+        HAD.q = input ? input.value : '';
+        if (hadNorm(HAD.q).length >= 2) hadEnsureCollection(id);
+        render();
+        var again = document.getElementById('had-q');
+        if (again) { again.focus(); }
+    }
+    function hadDownloadAll() {
+        if (!HAD.manifest || HAD.prog) return;
+        var cols = HAD.manifest.collections || [];
+        var left = cols.length;
+        HAD.prog = { done: 0, total: left, label: 'بننزّل الكتب…' };
+        cols.forEach(function (c) {
+            hadEnsureCollection(c.id);
+            (function wait() {
+                var idx = HAD.idx[c.id];
+                if (idx && !idx.loadingAll && HAD.books[c.id + '/' + (idx.books[0] || {}).b]) {
+                    left--;
+                    if (left === 0) { HAD.prog = null; if (onHadithRoute()) render(); }
+                } else { setTimeout(wait, 300); }
+            })();
+        });
+    }
+    function hadithFavsView() {
+        hadLoadManifest();
+        var favs = state.hadithFavs || [];
+        var h = '<header class="phead"><h1>أحاديث محفوظة</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/hadith" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!favs.length) return h + '<div class="mk-empty">مفيش أحاديث محفوظة. اضغط النجمة على أي حديث تحبه وهتلاقيه هنا.</div>';
+        var pending = 0;
+        h += '<div class="had-list">';
+        favs.forEach(function (key) {
+            var parts = key.split('|');
+            var c = hadCollection(parts[0]);
+            var idx = hadIndex(parts[0]);
+            var bk = HAD.books[parts[0] + '/' + parts[1]];
+            if (!bk) { hadBook(parts[0], Number(parts[1])); pending++; return; }
+            var rec = null;
+            (bk.h || []).forEach(function (x) { if (String(x.n) === parts[2]) rec = x; });
+            if (!rec) return;
+            h += hadCard(parts[0], bk, rec);
+        });
+        h += '</div>';
+        if (pending) h += '<p class="note" style="margin:12px 16px">بنحمّل ' + ar(pending) + ' حديث محفوظ…</p>';
+        return h;
+    }
+
+    // ---------- library (turath books) ----------
+    var LIB = { manifest: null, error: '', busy: '', toc: {}, chunks: {}, page: {}, state: {}, dl: null };
+
+    function libCachedCount(b) {
+        var id = b.id;
+        if (LIB.state[id] !== undefined) return LIB.state[id];
+        LIB.state[id] = -1;
+        var files = b.files || [];
+        Promise.all(files.map(function (f) { return hadCached('data/library/' + id + '/' + f.f); })).then(function (res) {
+            var n = 0;
+            for (var i = 0; i < res.length; i++) if (res[i]) n++;
+            LIB.state[id] = n;
+            if (onLibraryRoute()) render();
+        }).catch(function () { LIB.state[id] = 0; });
+        return -1;
+    }
+    function libDownloadBook(b) {
+        if (LIB.dl) return;
+        var files = b.files || [];
+        LIB.dl = { id: b.id, done: 0, total: files.length, name: b.name };
+        (function step(i) {
+            if (i >= files.length) {
+                LIB.state[b.id] = files.length;
+                LIB.dl = null;
+                if (onLibraryRoute()) render();
+                return;
+            }
+            dataJson('data/library/' + b.id + '/' + files[i].f).then(function () {
+                LIB.dl.done = i + 1;
+                if (onLibraryRoute()) paintLibProgress();
+                setTimeout(function () { step(i + 1); }, 120);
+            }).catch(function () {
+                LIB.dl = null;
+                if (onLibraryRoute()) render();
+            });
+        })(0);
+        if (onLibraryRoute()) render();
+    }
+    function paintLibProgress() {
+        var el = document.getElementById('lib-dl');
+        if (!el || !LIB.dl) return;
+        var pct = LIB.dl.total ? Math.round(LIB.dl.done / LIB.dl.total * 100) : 0;
+        el.innerHTML = '<span>بننزّل ' + esc(LIB.dl.name) + ' · ' + ar(LIB.dl.done) + ' من ' + ar(LIB.dl.total) + ' ملف</span><i style="width:' + pct + '%"></i>';
+    }
+    function onLibraryRoute() { return (location.hash || '').indexOf('#/library') === 0; }
+    function libLoadManifest() {
+        if (LIB.manifest || LIB.busy === 'manifest') return;
+        LIB.busy = 'manifest';
+        dataJsonFresh('data/library/manifest.json').then(function (m) {
+            LIB.manifest = m; LIB.busy = '';
+            if (onLibraryRoute()) render();
+        }).catch(function () {
+            LIB.busy = ''; LIB.error = 'مش قادر أحمّل فهرس المكتبة. اتأكد من النت وجرّب تاني.';
+            if (onLibraryRoute()) render();
+        });
+    }
+    function libSection(id) {
+        var secs = (LIB.manifest || {}).sections || [];
+        for (var i = 0; i < secs.length; i++) if (secs[i].id === id) return secs[i];
+        return null;
+    }
+    function libBook(id) {
+        var secs = (LIB.manifest || {}).sections || [];
+        for (var i = 0; i < secs.length; i++) {
+            var bs = secs[i].books || [];
+            for (var j = 0; j < bs.length; j++) if (String(bs[j].id) === String(id)) return bs[j];
+        }
+        return null;
+    }
+    function libToc(id) {
+        if (LIB.toc[id]) return LIB.toc[id];
+        dataJson('data/library/' + id + '/toc.json').then(function (t) { LIB.toc[id] = t; if (onLibraryRoute()) render(); })
+            .catch(function () { LIB.toc[id] = { headings: [], error: true }; if (onLibraryRoute()) render(); });
+        return null;
+    }
+    function libChunk(book, p) {
+        var files = book.files || [];
+        for (var i = 0; i < files.length; i++) if (p >= files[i].from && p <= files[i].to) return files[i];
+        return files[0] || null;
+    }
+    function libClean(t) {
+        var src = String(t || '');
+        // a bullet between two ayat stays; anywhere else it is a turath footnote marker and goes
+        var parts = src.split(/(\uFD3F[^\uFD3E]*\uFD3E)/);
+        src = parts.map(function (p) {
+            return /^\uFD3F[\s\S]*\uFD3E$/.test(p) ? p : p.replace(/\u2022/g, ' ');
+        }).join('');
+        return src
+            .replace(/<[^>]*>/g, ' ')                    // any inline tag
+            .replace(/[\u0640]{2,}/g, ' ')              // long tatweel runs
+            .replace(/_{2,}|-{3,}|\u2014{2,}/g, ' ')     // underscore / dash rules
+            .replace(/[\uE000-\uF8FF]/g, ' ')            // private-use glyphs
+            .replace(/[\uFD40-\uFDCF\uFDFE\uFDFF]/g, ' ')   // footnote ligature placeholders from turath
+            .replace(/[\uFD3E\uFD3F]/g, function (ch) { return ch === '\uFD3E' ? '(' : ')'; })
+            .replace(/\(\s*\)/g, ' ')                  // empty brackets
+            .replace(/\u060C{2,}/g, '\u060C')
+            .replace(/[\u061B\u061F]{2,}/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    function libPageData(book, p) {
+        var f = libChunk(book, p);
+        if (!f) return null;
+        var key = book.id + '/' + f.f;
+        if (!LIB.chunks[key]) {
+            if (LIB.busy !== key) {
+                LIB.busy = key;
+                dataJson('data/library/' + book.id + '/' + f.f).then(function (d) {
+                    LIB.chunks[key] = d; LIB.busy = '';
+                    if (onLibraryRoute()) render();
+                }).catch(function () { LIB.chunks[key] = { pages: [], error: true }; LIB.busy = ''; if (onLibraryRoute()) render(); });
+            }
+            return null;
+        }
+        var d = LIB.chunks[key];
+        if (!d || d.error) return null;
+        return (d.pages || [])[p - f.from] || null;
+    }
+    function libRoute() {
+        var parts = (location.hash || '#/library').replace(/^#\/?/, '').split('/');
+        return { view: parts[1] || '', a: parts[2] || '', b: parts[3] || '' };
+    }
+    function libraryHomeView() {
+        libLoadManifest();
+        var h = '<header class="phead"><h1>المكتبة</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (LIB.error) return h + '<p class="warn" style="margin:14px 16px">' + esc(LIB.error) + '</p>';
+        if (!LIB.manifest) return h + '<p class="note" style="text-align:center;margin:24px 0">بنجهّز فهرس المكتبة…</p>';
+        h += '<div class="had-hero"><p>كتب مختارة بنصها الكامل، بتتحمّل صفحة صفحة وتفضل على جهازك.</p></div>';
+        h += '<div class="set-group"><p class="set-label">الأقسام</p><div class="set-list lib-list">';
+        var secs = LIB.manifest.sections || [];
+        var icons = { aqeedah: 'mosque', fiqh: 'bookopen', hadith: 'hadith', qisas: 'flag', tarikh: 'layers' };
+        secs.forEach(function (s) {
+            var n = (s.books || []).length;
+            h += '<a class="set-row" href="#/library/s/' + s.id + '"><span class="sico">' + icon(icons[s.id] || 'bookopen') + '</span>' +
+                '<span class="set-txt"><b>' + esc(s.name) + '</b><small class="num">' + booksWord(n) + '</small></span><span class="chev">' + icon('arrow-left') + '</span></a>';
+        });
+        h += '<a class="set-row" href="#/hadith"><span class="sico">' + icon('hadith') + '</span>' +
+            '<span class="set-txt"><b>حديث</b><small>قسم الحديث كامل بأحكامه</small></span><span class="chev">' + icon('arrow-left') + '</span></a>';
+        h += '</div></div>';
+        return h;
+    }
+    function librarySectionView(id) {
+        libLoadManifest();
+        var s = libSection(id);
+        var h = '<header class="phead"><h1>' + esc(s ? s.name : 'المكتبة') + '</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/library" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!s) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل القسم…</p>';
+        h += '<div class="set-group"><p class="set-label">الكتب · ' + booksCount((s.books || []).length) + '</p><div class="set-list lib-list">';
+        (s.books || []).forEach(function (b) {
+            h += '<a class="set-row" href="#/library/b/' + b.id + '/1"><span class="sico">' + icon('bookopen') + '</span>' +
+                '<span class="set-txt"><b>' + esc(b.name) + '</b><small>' + ar(b.pages) + ' صفحة · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' ك.ب' + (b.author ? ' · ' + esc(b.author) : '') + '</small></span>' +
+                '<span class="chev">' + icon('arrow-left') + '</span></a>';
+        });
+        h += '</div></div>';
+        return h;
+    }
+    function libraryBookView(id, p) {
+        libLoadManifest();
+        var b = libBook(id);
+        if (!b) return '<header class="phead"><h1>المكتبة</h1></header><p class="note" style="text-align:center;margin:24px 0">بنحمّل الكتاب…</p>';
+        var page = Math.max(1, Math.min(b.pages, Number(p) || 1));
+        var data = libPageData(b, page);
+        var toc = libToc(id);
+        var h = '<div class="qbar"><a class="qbar-b" href="#/library/s/' + (libSectionOf(id) || 'fiqh') + '" aria-label="رجوع">' + icon('arrow-right') + '</a>' +
+            '<div class="qbar-title"><b>' + esc(b.name) + '</b><small>' + ar(page) + ' / ' + ar(b.pages) + '</small></div>' +
+            '<span class="qbar-tools"><button type="button" class="qbar-b" data-act="lib-toc" aria-label="الفهرس">' + icon('layers') + '</button></span></div>';
+        if (!data) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل الصفحة…</p>';
+        h += '<article class="lib-page">';
+        (data.h || []).forEach(function (t) { if (t) h += '<h2 class="lib-head">' + esc(t) + '</h2>'; });
+        h += '<p class="lib-text">' + esc(libClean(data.t)) + '</p>';
+        h += '<p class="lib-foot">صفحة ' + ar(page) + ' من ' + ar(b.pages) + (data.v && data.v !== '1' ? ' · المجلد ' + ar(data.v) : '') + '</p>';
+        if (page >= b.pages) h += '<p class="lib-source">المصدر: تراث</p>';
+        h += '</article>';
+        var cached = libCachedCount(b);
+        var totalFiles = (b.files || []).length;
+        h += '<div class="lib-dl-row">' +
+            (LIB.dl && LIB.dl.id === b.id
+                ? '<div class="had-prog" id="lib-dl"><span>بننزّل ' + esc(b.name) + ' · ' + ar(LIB.dl.done) + ' من ' + ar(LIB.dl.total) + ' ملف</span><i style="width:0%"></i></div>'
+                : (cached === totalFiles && totalFiles
+                    ? '<span class="lib-done">' + icon('check') + 'الكتاب منزّل بالكامل على جهازك</span>'
+                    : '<button type="button" class="gold-pill" data-act="lib-dl" data-b="' + b.id + '">' + icon('refresh') + 'نزّل الكتاب كله</button>' +
+                      '<span class="note">' + (cached > 0 ? 'منزّل ' + ar(cached) + ' من ' + ar(totalFiles) + ' ملف · ' : '') + 'بيتحمّل صفحة صفحة وقت القراءة</span>')) +
+            '</div>';
+        h += '<div class="lib-nav"><button type="button" class="gold-pill" data-act="lib-prev" data-b="' + b.id + '" data-p="' + page + '"' + (page <= 1 ? ' disabled' : '') + '>السابق</button>' +
+            '<button type="button" class="gold-pill" data-act="lib-toc" data-b="' + b.id + '">الفهرس</button>' +
+            '<button type="button" class="gold-pill" data-act="lib-next" data-b="' + b.id + '" data-p="' + page + '"' + (page >= b.pages ? ' disabled' : '') + '>التالي</button></div>';
+        if (view.libToc) h += libTocSheet(b, toc);
+        return h;
+    }
+    function libSectionOf(id) {
+        var secs = (LIB.manifest || {}).sections || [];
+        for (var i = 0; i < secs.length; i++) {
+            var bs = secs[i].books || [];
+            for (var j = 0; j < bs.length; j++) if (String(bs[j].id) === String(id)) return secs[i].id;
+        }
+        return '';
+    }
+    function libTocSheet(b, toc) {
+        var h = '<div class="jsheet" role="dialog" aria-label="فهرس الكتاب"><div class="jsheet-card">' +
+            '<div class="jsheet-top"><b>' + esc(b.name) + '</b><button type="button" class="icon-btn" data-act="lib-toc" aria-label="إغلاق">' + icon('arrow-right') + '</button></div>';
+        if (!toc) h += '<p class="note" style="margin:14px 0;text-align:center">بنحمّل الفهرس…</p>';
+        else {
+            h += '<div class="set-list tall">';
+            (toc.headings || []).forEach(function (x) {
+                if (!x.t || Number(x.l) > 2) return;
+                h += '<button type="button" class="set-row" data-act="lib-goto" data-b="' + b.id + '" data-p="' + (x.p || 1) + '">' +
+                    '<span class="set-txt"><b>' + esc(x.t) + '</b><small>صفحة ' + ar(x.p || 1) + '</small></span></button>';
+            });
+            h += '</div>';
+        }
+        h += '</div></div>';
+        return h;
+    }
+
     function routeView() {
         var route = (location.hash || '#/').replace(/^#/, '');
         if (route.indexOf('/quran') === 0) return quranView();
@@ -3204,6 +3836,19 @@ function verseText(s, a) {
         if (route.indexOf('/khatma') === 0) return khatmaView();
         if (route.indexOf('/index') === 0) return indexView();
         if (route.indexOf('/more') === 0) return moreView();
+        if (route.indexOf('/library') === 0) {
+            var lp = libRoute();
+            if (lp.view === 's' && lp.a) return librarySectionView(lp.a);
+            if (lp.view === 'b' && lp.a) return libraryBookView(lp.a, lp.b || 1);
+            return libraryHomeView();
+        }
+        if (route.indexOf('/hadith') === 0) {
+            var hp = hadRoute();
+            if (hp.view === 'c' && hp.a && hp.b) return hadithBookView(hp.a, hp.b);
+            if (hp.view === 'c' && hp.a) return hadithCollectionView(hp.a);
+            if (hp.view === 'favs') return hadithFavsView();
+            return hadithHomeView();
+        }
         return homeView();
     }
 
@@ -3469,9 +4114,16 @@ function verseText(s, a) {
         touchStart = null;
         if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
             swipeAt = Date.now();
-            gotoPage(mushafPage() + (dx < 0 ? 1 : -1));
+            turnPage(dx < 0 ? 1 : -1);      // right to left = the next page, like the printed mushaf
         }
     }, { passive: true });
+    document.addEventListener('keydown', function (event) {
+        if (!onQuranRoute()) return;
+        var tag = (event.target && event.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (event.key === 'ArrowLeft') { event.preventDefault(); turnPage(1); return; }
+        if (event.key === 'ArrowRight') { event.preventDefault(); turnPage(-1); }
+    });
     window.addEventListener('resize', function () {
         if (onQuranRoute() && MUSHAF) { render(); setTimeout(fitMushaf, 0); }
     });
@@ -3493,6 +4145,26 @@ function verseText(s, a) {
     }
 
     function extraActions(act, target) {
+        if (act === 'had-fav') { toggleFav(target.getAttribute('data-c'), Number(target.getAttribute('data-b')), target.getAttribute('data-n')); return true; }
+        if (act === 'had-search') { hadRunSearch(target.getAttribute('data-c')); return true; }
+        if (act === 'had-dl-all') { hadDownloadAll(); return true; }
+        if (act === 'lib-toc') { view.libToc = !view.libToc; render(); return true; }
+        if (act === 'lib-dl') { var dbk = libBook(target.getAttribute('data-b')); if (dbk) libDownloadBook(dbk); return true; }
+        if (act === 'lib-prev' || act === 'lib-next') {
+            var lb = libBook(target.getAttribute('data-b'));
+            var lp = Number(target.getAttribute('data-p')) || 1;
+            if (!lb) return true;
+            var np = Math.max(1, Math.min(lb.pages, lp + (act === 'lib-next' ? 1 : -1)));
+            location.hash = '#/library/b/' + lb.id + '/' + np;
+            window.scrollTo(0, 0);
+            return true;
+        }
+        if (act === 'lib-goto') {
+            view.libToc = false;
+            location.hash = '#/library/b/' + target.getAttribute('data-b') + '/' + (Number(target.getAttribute('data-p')) || 1);
+            window.scrollTo(0, 0);
+            return true;
+        }
         if (act === 'theme') { toggleTheme(); return true; }
         if (act === 'qtab') { view.qtab = target.getAttribute('data-v') === 'juz' ? 'juz' : 'surah'; render(); return true; }
         if (act === 'qtab-juz') { view.qtab = 'juz'; render(); return true; }
