@@ -144,7 +144,7 @@ function start(){
   }).catch(function(e){ renderLogin(e.message); });
 }
 function shell(inner){
-  var tabs = [['adhkar','الأذكار'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
+  var tabs = [['adhkar','الأذكار'],['quran','القرآن'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
   main.innerHTML = '<div class="tabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (S.tab===t[0]?' on':'') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + inner;
 
 }
@@ -154,6 +154,7 @@ function showTab(t){
   if (t === 'radio') return loadRadio();
   if (t === 'ann') return loadAnn();
   if (t === 'stats') return loadStats();
+  if (t === 'quran') return loadQuran();
   if (t === 'app') return loadApp();
   if (t === 'account') return renderAccount();
 }
@@ -351,6 +352,143 @@ function renderStats(){
   shell(h);
 }
 
+/* ---------------- quran ---------------- */
+var RECITERS = [
+  ['Alafasy_128kbps', 'مشاري راشد العفاسي'],
+  ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد (مرتل)'],
+  ['Husary_128kbps', 'محمود خليل الحصري'],
+  ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي (مرتل)'],
+  ['Abdurrahmaan_As-Sudais_192kbps', 'عبد الرحمن السديس'],
+  ['Saood_ash-Shuraym_128kbps', 'سعود الشريم'],
+  ['MaherAlMuaiqly128kbps', 'ماهر المعيقلي'],
+  ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'],
+  ['Hudhaify_128kbps', 'علي الحذيفي'],
+  ['Abu_Bakr_Ash-Shaatree_128kbps', 'أبو بكر الشاطري'],
+  ['Muhammad_Ayyoub_128kbps', 'محمد أيوب'],
+  ['Salah_Al_Budair_128kbps', 'صلاح البدير'],
+  ['Fares_Abbad_64kbps', 'فارس عباد'],
+  ['Nasser_Alqatami_128kbps', 'ناصر القطامي'],
+  ['Ghamadi_40kbps', 'سعد الغامدي'],
+  ['Muhammad_Jibreel_128kbps', 'محمد جبريل']
+];
+var QBG_SWATCHES = [
+  ['', 'زي ما هو'],
+  ['#fbf5e6', 'كريمي'],
+  ['#f3ead6', 'ورقي'],
+  ['#eaf1e6', 'أخضر فاتح'],
+  ['#0a1120', 'كحلي'],
+  ['#11140f', 'أسود مخضر'],
+  ['#1b2430', 'أزرق داكن']
+];
+function quranInk(hex) {
+  var r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.5 ? '#f4efe2' : '#161310';
+}
+function reciterName(id) {
+  var hit = RECITERS.filter(function(r){ return r[0] === id; })[0];
+  return hit ? hit[1] : id;
+}
+function loadQuran(){
+  guard(rest('GET','app_settings?select=key,value')).then(function(rows){
+    var m = {};
+    (rows || []).forEach(function(r){ if (r && typeof r.key === 'string') m[r.key] = r.value; });
+    var rec = RECITERS.filter(function(x){ return x[0] === m.quran_reciter; }).length ? m.quran_reciter : 'Alafasy_128kbps';
+    var font = ['small', 'medium', 'large'].indexOf(m.quran_font_default) >= 0 ? m.quran_font_default : 'medium';
+    var bg = /^#[0-9a-fA-F]{6}$/.test(String(m.quran_bg || '')) ? String(m.quran_bg) : '';
+    S.quran = { reciter: rec, font: font, bg: bg };
+    renderQuran();
+  });
+}
+function paintQuranPreview(){
+  var q = S.quran, box = document.getElementById('qprev');
+  if (!box || !q) return;
+  if (q.bg) { box.style.background = q.bg; box.style.color = quranInk(q.bg); }
+  else { box.style.background = 'var(--page)'; box.style.color = 'var(--ink)'; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-qbg]'), function(b){
+    var on = b.getAttribute('data-qbg') === q.bg;
+    b.style.outline = on ? '2px solid var(--gold)' : 'none';
+    b.style.outlineOffset = '2px';
+  });
+  var hex = document.getElementById('qbghex');
+  if (hex && hex.value !== q.bg) hex.value = q.bg;
+}
+function renderQuran(){
+  var q = S.quran || { reciter: 'Alafasy_128kbps', font: 'medium', bg: '' };
+  S.quran = q;
+  var h = '<div class="card"><h2>القرآن</h2><p class="mut">القارئ وحجم الخط ولون الخلفية بيوصلوا للتطبيق أول ما المستخدم يفتحه. القارئ والخلفية بيتطبقوا على كل الأجهزة، وحجم الخط بيبقى الافتراضي لأي حد لسه مختارش حجم بنفسه من جوه التطبيق.</p></div>';
+  h += '<div class="card"><h3>القارئ</h3>' +
+    '<p class="mut">لما المستخدم يدوس على آية في المصحف بتتقرأ لوحدها بصوت القارئ ده. ودوس على رقم الآية يفتح التفسير.</p>' +
+    '<label for="qrec">القارئ</label><select id="qrec">' +
+    RECITERS.map(function(r){ return '<option value="' + r[0] + '"' + (q.reciter === r[0] ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') +
+    '</select>' +
+    '<div class="row" style="margin-top:10px"><button class="b sec sm" id="qtest" type="button">جرّب التلاوة</button><button class="b sec sm" id="qstop" type="button">إيقاف</button></div>' +
+    '<p class="mut">التجربة بتشغّل أول آية من الفاتحة. التلاوة بتحتاج نت، مش بتنزل على الجهاز.</p>' +
+    '<audio id="qaudio" preload="none"></audio></div>';
+  h += '<div class="card"><h3>حجم الخط الافتراضي</h3>' +
+    '<p class="mut">المستخدم ليه زرار حجم خط جوه المصحف. لو غيّره بنفسه، اختياره هو اللي يمشي؛ ولو لسه مغيّرش، الحجم اللي هنا هو اللي يشتغل.</p>' +
+    '<label for="qfont">الحجم</label><select id="qfont">' +
+    [['small', 'صغير'], ['medium', 'متوسط'], ['large', 'كبير']].map(function(p){ return '<option value="' + p[0] + '"' + (q.font === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') +
+    '</select></div>';
+  h += '<div class="card"><h3>لون خلفية صفحة المصحف</h3>' +
+    '<p class="mut">ده لون الصفحة اللي بيتقري فيها المصحف، وبيتطبق على كل الأجهزة. لون النص بيتظبط لوحده حسب اللون اللي تختاره.</p>' +
+    '<div class="row" style="gap:8px;margin:10px 0">' +
+    QBG_SWATCHES.map(function(sw){
+      var style = sw[0] ? 'background:' + sw[0] + ';color:' + quranInk(sw[0]) + ';' : 'background:var(--page);color:var(--ink);';
+      return '<button class="b sec sm" type="button" data-qbg="' + sw[0] + '" style="' + style + 'border:1px solid var(--line2)">' + sw[1] + '</button>';
+    }).join('') +
+    '</div>' +
+    '<label for="qbghex">أو لون مخصص (كود HEX)</label><input id="qbghex" dir="ltr" placeholder="#fbf5e6" value="' + esc(q.bg) + '">' +
+    '<div id="qprev" style="margin-top:12px;padding:18px 14px;border-radius:16px;border:1px solid var(--line);text-align:center;font-size:19px;line-height:1.9">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' +
+    '<p class="mut">المعاينة فوق بتوريك شكل الصفحة بالنص الغامق. جوه التطبيق لو الوضع الليلي شغّال والنص فاتح، اللون هيفضل هو هو.</p></div>';
+  h += '<div class="card"><p><button class="b" id="qsave" type="button">حفظ إعدادات القرآن</button></p><p class="mut" id="qmsg" style="display:none"></p></div>';
+  shell(h);
+  var rec = document.getElementById('qrec');
+  rec.onchange = function(){ S.quran.reciter = this.value; };
+  document.getElementById('qfont').onchange = function(){ S.quran.font = this.value; };
+  document.getElementById('qtest').onclick = function(){
+    var a = document.getElementById('qaudio');
+    a.src = 'https://everyayah.com/data/' + S.quran.reciter + '/001001.mp3';
+    a.play().catch(function(){ qmsg('مش قادر يشغّل التلاوة، اتأكد من النت.', false); });
+  };
+  document.getElementById('qstop').onclick = function(){
+    var a = document.getElementById('qaudio');
+    try { a.pause(); } catch (e) {}
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-qbg]'), function(b){
+    b.onclick = function(){ S.quran.bg = this.getAttribute('data-qbg') || ''; paintQuranPreview(); };
+  });
+  document.getElementById('qbghex').oninput = function(){
+    var v = this.value.trim();
+    if (!v) { S.quran.bg = ''; paintQuranPreview(); return; }
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) { S.quran.bg = v; paintQuranPreview(); }
+  };
+  document.getElementById('qsave').onclick = saveQuran;
+  paintQuranPreview();
+}
+function qmsg(text, ok){
+  var el = document.getElementById('qmsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = ok ? '#1f7a3d' : '#b3261e';
+  el.style.display = text ? 'block' : 'none';
+}
+function saveQuran(){
+  var q = S.quran || {};
+  if (!RECITERS.filter(function(r){ return r[0] === q.reciter; }).length) { qmsg('اختار قارئ من القايمة', false); return; }
+  if (q.bg && !/^#[0-9a-fA-F]{6}$/.test(q.bg)) { qmsg('كود اللون لازم يبقى زي #fbf5e6', false); return; }
+  var now = new Date().toISOString();
+  var rows = [
+    { key: 'quran_reciter', value: q.reciter, updated_at: now },
+    { key: 'quran_font_default', value: q.font || 'medium', updated_at: now },
+    { key: 'quran_bg', value: q.bg || '', updated_at: now }
+  ];
+  qmsg('بيحفظ…', true);
+  guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
+    qmsg('تم الحفظ. التطبيقات هتاخد التغيير أول ما تتفتح.', true);
+    toast('تم حفظ إعدادات القرآن');
+  }).catch(function(e){ qmsg(e.message || 'حصل خطأ', false); });
+}
+
 /* ---------------- app overview ---------------- */
 var LOCAL_ONLY = [
   ['المدينة والدولة', 'بتتحفظ على كل جهاز لوحده، وبتتغير من جوه التطبيق: الإعدادات ← الدولة والمحافظة.'],
@@ -359,7 +497,6 @@ var LOCAL_ONLY = [
   ['الاهتزاز', 'إعداد على الجهاز نفسه.'],
   ['تعديل التاريخ الهجري (± يوم)', 'كل مستخدم بيظبطه على بلده من الإعدادات.'],
   ['مظهر التطبيق (داكن/نهاري)', 'إعداد على الجهاز نفسه.'],
-  ['حجم خط القرآن', 'إعداد على الجهاز نفسه.'],
   ['آخر صفحة وآخر آية والعلامة المرجعية', 'بتتخزن على الجهاز عشان المستخدم يفتح مكانه.'],
   ['عدّاد المسبحة وأهدافه', 'بيتخزن على الجهاز.'],
   ['إيقاف الإحصائيات (الخصوصية)', 'كل مستخدم بيقرر بنفسه من الإعدادات.']
@@ -413,7 +550,7 @@ function renderApp(){
   h += '<div class="card"><h3>ملفات جوه التطبيق نفسه</h3><table><tr><th>الملف</th><th>بيتحكم في إيه</th></tr>' +
     REPO_FILES.map(function(r){ return '<tr><td dir="ltr" style="text-align:left">' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
     '</table><p class="mut">دي ملفات جزء من التطبيق، مش في قاعدة البيانات، فتغييرها بيحتاج نسخة جديدة من الموقع.</p></div>';
-  h += '<div class="card"><h3>القرآن</h3><p class="mut">نص المصحف والتفسير ملفات جوه التطبيق، والتطبيق مش فيه تلاوة صوتية للقرآن (الصوت الموجود هو الأذان والإذاعة بس). عشان كده مفيش في اللوحة اختيار لقارئ أو مصدر تفسير. لو عايز نضيف تلاوة أو نخلّي التفسير يتغيّر من هنا، ده تعديل في كود التطبيق نفسه.</p></div>';
+  h += '<div class="card"><h3>القرآن</h3><p class="mut">القارئ وحجم الخط الافتراضي ولون خلفية صفحة المصحف بيتغيّروا من تبويب «القرآن». نص المصحف والتفسير لسه ملفات جوه التطبيق، وتغييرهم محتاج نسخة جديدة.</p><p><button class="b sec sm" type="button" data-tab="quran">افتح إعدادات القرآن</button></p></div>';
   shell(h);
 }
 
