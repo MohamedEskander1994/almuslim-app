@@ -440,6 +440,8 @@ a.wcard{color:inherit;text-decoration:none}
 .qpill-mid span{font-variant-numeric:tabular-nums}
 .qpill-mid i{display:inline-flex}
 .qpill:disabled{opacity:.3}
+.qpill.is-on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold)}
+.qpill.is-on svg{color:var(--gold-ink)}
 html[data-theme="dark"] .qpage{background:var(--qpage-bg,#05070a)}
 html[data-theme="dark"] .qline{color:var(--qpage-ink,#f2efe8)}
 html[data-theme="light"] .qpage{background:var(--qpage-bg,#fbf5e6)}
@@ -1285,44 +1287,55 @@ function countdown(ms) {
         var all = document.querySelectorAll('.qv[data-s="' + selectedAyah.s + '"][data-a="' + selectedAyah.a + '"]');
         for (var j = 0; j < all.length; j++) { all[j].classList.add('is-selected'); }
     }
+    function paintPlayButton() {
+        var btn = document.getElementById('qplaybtn');
+        if (!btn) return;
+        var on = !!(playing && playing.w === 0);
+        btn.className = 'qpill' + (on ? ' is-on' : '');
+        btn.innerHTML = icon(on ? 'pause' : 'play');
+        btn.setAttribute('aria-label', on ? 'إيقاف التلاوة' : 'اسمع الآية كاملة');
+    }
     function stopAyah() {
         clearMarks();
         playing = null;
         if (ayahAudio) { try { ayahAudio.pause(); } catch (error) { /* ignore */ } }
+        paintPlayButton();
     }
-    function startPlayback(url, mark) {
+    function startPlayback(state, url, mark) {
         stopAyah();
         if (radioAudio && !radioAudio.paused) { try { radioAudio.pause(); } catch (error) { /* ignore */ } }
+        playing = state;
         ayahAudio.src = url;
         mark();
+        paintPlayButton();
         var attempt = ayahAudio.play();
         if (attempt && attempt.catch) {
-            attempt.catch(function () { clearMarks(); playing = null; ayahToast('مش قادر يشغّل التلاوة. اتأكد من النت وجرّب تاني.'); });
+            attempt.catch(function () { clearMarks(); playing = null; paintPlayButton(); ayahToast('مش قادر يشغّل التلاوة. اتأكد من النت وجرّب تاني.'); });
         }
     }
     function playWord(s, a, w) {
         if (!ayahAudio || !s || !a || !w) return;
-        if (playing && playing.s === s && playing.a === a && playing.w === w && !ayahAudio.paused) { stopAyah(); return; }
+        if (playing && playing.s === s && playing.a === a && playing.w === w) { stopAyah(); return; }
         selectedAyah = { s: s, a: a };
         paintSelection();
-        playing = { s: s, a: a, w: w };
-        startPlayback(wordUrl(s, a, w), function () { markWord(s, a, w); });
+        startPlayback({ s: s, a: a, w: w }, wordUrl(s, a, w), function () { markWord(s, a, w); });
     }
     function playAyah(s, a) {
         if (!ayahAudio || !s || !a) return;
-        if (playing && playing.s === s && playing.a === a && playing.w === 0 && !ayahAudio.paused) { stopAyah(); return; }
+        if (playing && playing.s === s && playing.a === a && playing.w === 0) { stopAyah(); return; }
         selectedAyah = { s: s, a: a };
         paintSelection();
-        playing = { s: s, a: a, w: 0 };
-        startPlayback(ayahUrl(s, a), function () { markAyah(s, a); });
+        startPlayback({ s: s, a: a, w: 0 }, ayahUrl(s, a), function () { markAyah(s, a); });
     }
-    ayahAudio.addEventListener('ended', function () { clearMarks(); playing = null; });
+    ayahAudio.addEventListener('ended', function () { clearMarks(); playing = null; paintPlayButton(); });
     ayahAudio.addEventListener('error', function () {
         if (!playing) return;
         clearMarks();
         playing = null;
+        paintPlayButton();
         ayahToast('التلاوة مش متاحة دلوقتي. جرّب تاني بعد شوية.');
     });
+    ayahAudio.addEventListener('pause', function () { if (!playing) paintPlayButton(); });
     radioAudio.preload = 'none';
     radioAudio.setAttribute('playsinline', 'true');
 
@@ -2166,7 +2179,7 @@ function readerView() {
         '</span></div>' +
         '<div class="qpage" id="mpage">' + pageHtml(index) + '</div>' +
         '<div class="qfootbar">' +
-        '<button type="button" class="qpill" data-act="play-ayah-here" aria-label="اسمع الآية كاملة">' + icon('play') + '</button>' +
+        '<button type="button" class="qpill' + (playing && playing.w === 0 ? ' is-on' : '') + '" id="qplaybtn" data-act="play-ayah-here" aria-label="' + (playing && playing.w === 0 ? 'إيقاف التلاوة' : 'اسمع الآية كاملة') + '">' + icon(playing && playing.w === 0 ? 'pause' : 'play') + '</button>' +
         '<button type="button" class="qpill" data-act="page-prev"' + (index <= 0 ? ' disabled' : '') + ' aria-label="الصفحة السابقة">' + icon('arrow-right') + '</button>' +
         '<button type="button" class="qpill qpill-mid" data-act="qjump" aria-label="صفحة ' + ar(index + 1) + ' من ' + ar(total) + '"><span>' + ar(index + 1) + '</span></button>' +
         '<button type="button" class="qpill" data-act="page-next"' + (index >= total - 1 ? ' disabled' : '') + ' aria-label="الصفحة التالية">' + icon('arrow-left') + '</button>' +
