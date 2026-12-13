@@ -1340,6 +1340,19 @@ function countdown(ms) {
         PLACES.forEach(function (item) { if (out.indexOf(item.country) < 0) out.push(item.country); });
         return out;
     }
+    // true when the page runs inside the Android app (WebView) or an installed app window,
+    // false in an ordinary browser tab, where the browser's audio limits still apply
+    function inAppShell() {
+        try {
+            var mm = window.matchMedia;
+            if (mm && (mm('(display-mode: standalone)').matches || mm('(display-mode: minimal-ui)').matches || mm('(display-mode: fullscreen)').matches)) return true;
+            if (navigator.standalone === true) return true;
+            var ua = String(navigator.userAgent || '');
+            if (/;\s*wv\b/i.test(ua)) return true;          // Android WebView marker
+            if (/almuslim/i.test(ua)) return true;           // the app's own user agent, when it sets one
+        } catch (error) { /* ignore */ }
+        return false;
+    }
     function methodById(id) {
         return METHODS.filter(function (item) { return item.id === id; })[0] || null;
     }
@@ -2306,7 +2319,7 @@ function verseText(s, a) {
         html += '<p class="caption">' + esc(h.day + ' ' + h.month + ' ' + h.year + ' هـ') + ' · ' + esc(here.name) + '</p>';
         html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p>' + prayerToggleList() +
             '<p class="note" id="adhan-notice"' + (view.notice ? '' : ' hidden') + '>' + esc(view.notice || '') + '</p>' +
-            '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p></div>';
+            (inAppShell() ? '' : '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p>') + '</div>';
         html += '<div class="set-group"><p class="set-label">صوت الأذان</p><div class="set-list">' +
             '<button type="button" class="set-row" data-act="test-adhan"><span class="sico">' + icon('play') + '</span>' +
             '<span class="set-txt"><b>اسمع الأذان</b><small>الشيخ ناصر القطامي · دقيقتين و١٢ ثانية</small></span>' +
