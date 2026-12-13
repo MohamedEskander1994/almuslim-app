@@ -1,4 +1,4 @@
-const CACHE = 'islamic-app-v47';
+const CACHE = 'islamic-app-v48';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './mushaf-pages.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
