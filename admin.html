@@ -55,6 +55,10 @@ button.b:disabled{opacity:.45;cursor:default}
 .stat b{display:block;font-size:26px;color:var(--gold)}
 .bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:8px;direction:ltr}
 .bar{flex:1;background:linear-gradient(180deg,var(--gold),var(--gold2));border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.daylabels{display:flex;gap:3px;direction:ltr;margin-top:4px}
+.daylabels span{flex:1;font-size:9px;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden}
+.stat small{display:block;font-size:11px;opacity:.8;margin-top:2px;font-weight:400}
+.scroll{max-height:300px;overflow:auto}
 table{width:100%;border-collapse:collapse}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-size:13.5px}
 th{color:var(--gold);font-weight:700}
@@ -270,14 +274,55 @@ function saveAnn(){
 /* ---------------- stats ---------------- */
 var TYPE_LABELS = { open:'فتح التطبيق', 'tab:home':'الرئيسية', 'tab:quran':'القرآن', 'tab:adhkar':'الأذكار', 'tab:tasbih':'المسبحة', 'tab:radio':'الإذاعة', 'tab:settings':'الإعدادات', radio_play:'تشغيل الإذاعة' };
 function loadStats(){
-  guard(rest('POST','rpc/admin_stats',{ days: 30 })).then(function(d){ S.stats = d; renderStats(); });
+  guard(rest('POST','rpc/admin_stats',{ days: 30 })).then(function(d){ S.stats = d || {}; renderStats(); });
 }
+function statNum(v){ var x = Number(v); return (isFinite(x) ? x : 0).toLocaleString('en-US'); }
+function statDay(iso){ if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1]) : String(iso); }
+function statStamp(iso){ if (!iso) return '—'; var d = new Date(iso); if (isNaN(d.getTime())) return String(iso); var z = function(n){ return (n < 10 ? '0' : '') + n; }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
 function renderStats(){
-  var d = S.stats || { daily: [], by_type: [] };
-  var max = Math.max.apply(null, [1].concat((d.daily||[]).map(function(x){ return Number(x.devices); })));
-  var h = '<div class="stats"><div class="stat"><b>' + (d.total_devices||0) + '</b>إجمالي الأجهزة</div><div class="stat"><b>' + (d.active_today||0) + '</b>نشط النهارده</div><div class="stat"><b>' + (d.active_7d||0) + '</b>نشط آخر ٧ أيام</div><div class="stat"><b>' + (d.active_30d||0) + '</b>نشط آخر ٣٠ يوم</div></div>';
-  h += '<div class="card" style="margin-top:12px"><h3>الأجهزة النشطة يوميًا (آخر ٣٠ يوم)</h3><div class="bars">' + (d.daily||[]).map(function(x){ return '<div class="bar" title="' + esc(x.day) + ': ' + esc(x.devices) + '" style="height:' + Math.max(2, Math.round(Number(x.devices)/max*100)) + '%"></div>'; }).join('') + '</div></div>';
-  h += '<div class="card"><h3>الاستخدام حسب النوع</h3><table><tr><th>النوع</th><th>المرات</th><th>أجهزة</th></tr>' + (d.by_type||[]).map(function(x){ return '<tr><td>' + esc(TYPE_LABELS[x.type] || x.type) + '</td><td>' + esc(x.total) + '</td><td>' + esc(x.devices) + '</td></tr>'; }).join('') + '</table><p class="mut">الإحصائيات مجهولة: معرّف عشوائي لكل جهاز بدون أي بيانات شخصية.</p></div>';
+  var d = S.stats || {};
+  var daily = d.daily || [], byType = d.by_type || [], versions = d.versions || [];
+  var max = Math.max.apply(null, [1].concat(daily.map(function(x){ return Number(x.devices) || 0; })));
+  var h = '<div class="stats">' +
+    '<div class="stat"><b>' + statNum(d.total_devices) + '</b>جهاز فتح التطبيق<small>من أول يوم لحد دلوقتي</small></div>' +
+    '<div class="stat"><b>' + statNum(d.active_today) + '</b>جهاز فتح النهارده</div>' +
+    '<div class="stat"><b>' + statNum(d.active_7d) + '</b>جهاز في آخر ٧ أيام</div>' +
+    '<div class="stat"><b>' + statNum(d.active_30d) + '</b>جهاز في آخر ٣٠ يوم</div>' +
+    '</div>' +
+    '<div class="stats" style="margin-top:10px">' +
+    '<div class="stat"><b>' + statNum(d.total_opens) + '</b>مرة فتح التطبيق</div>' +
+    '<div class="stat"><b>' + statNum(d.total_events) + '</b>حدث مسجّل</div>' +
+    '</div>';
+  var barH = function(v){ v = Number(v) || 0; return v <= 0 ? 2 : Math.max(6, Math.round(Math.sqrt(v / max) * 100)); };
+  h += '<div class="card" style="margin-top:12px"><h3>أجهزة فتحت التطبيق كل يوم</h3><div class="bars">' +
+    daily.map(function(x){
+      return '<div class="bar" title="' + esc(x.day) + ': ' + statNum(x.devices) + ' جهاز" style="height:' + barH(x.devices) + '%"></div>';
+    }).join('') + '</div><div class="daylabels">' +
+    daily.map(function(x, i){
+      var show = i === 0 || i === daily.length - 1 || i % 5 === 0;
+      return '<span>' + (show ? esc(String(x.day).slice(8)) : '') + '</span>';
+    }).join('') + '</div><p class="mut">أعلى يوم فيه ' + statNum(max) + ' جهاز · آخر حدث: ' + esc(statStamp(d.last_event_at)) + '<br>الأعمدة بمقياس مضغوط عشان الأيام الصغيرة تبان، والأرقام الحقيقية في جدول الأيام تحت.</p></div>';
+  var rows = daily.slice().reverse().slice(0, 14);
+  h += '<div class="card"><h3>تفصيل الأيام</h3><div class="scroll"><table><tr><th>اليوم</th><th>أجهزة</th><th>مرات الفتح</th><th>أحداث</th></tr>' +
+    rows.map(function(x){ return '<tr><td>' + esc(statDay(x.day)) + '</td><td>' + statNum(x.devices) + '</td><td>' + statNum(x.opens) + '</td><td>' + statNum(x.events) + '</td></tr>'; }).join('') +
+    '</table></div><p class="mut">آخر ١٤ يوم، الأحدث فوق.</p></div>';
+  h += '<div class="card"><h3>الاستخدام حسب النوع</h3><table><tr><th>النوع</th><th>المرات</th><th>أجهزة</th></tr>' +
+    byType.map(function(x){ return '<tr><td>' + esc(TYPE_LABELS[x.type] || x.type) + '</td><td>' + statNum(x.total) + '</td><td>' + statNum(x.devices) + '</td></tr>'; }).join('') +
+    '</table></div>';
+  h += '<div class="card"><h3>مين اللي فتح التطبيق فعلًا</h3><table>' +
+    '<tr><td>أجهزة ظهرت مرة واحدة بس</td><td>' + statNum(d.devices_once) + '</td></tr>' +
+    '<tr><td>أجهزة رجعت في يوم تاني</td><td>' + statNum(d.devices_returning) + '</td></tr>' +
+    '<tr><td>متوسط الأحداث لكل جهاز</td><td>' + esc(d.avg_events == null ? '—' : d.avg_events) + '</td></tr>' +
+    '<tr><td>أول حدث</td><td>' + esc(statStamp(d.first_event_at)) + '</td></tr>' +
+    '</table><p class="mut">لو «ظهرت مرة واحدة بس» قريب من إجمالي الأجهزة، يبقى أغلب اللي فتحوا التطبيق فتحوه مرة ومش راجعين. الأجهزة اللي بترجع في أيام مختلفة هي اللي بتستخدم التطبيق فعلاً.</p></div>';
+  if (versions.length) {
+    h += '<div class="card"><h3>إصدارات التطبيق</h3><table><tr><th>الإصدار</th><th>أحداث</th><th>أجهزة</th></tr>' +
+      versions.map(function(x){ return '<tr><td>' + esc(x.version) + '</td><td>' + statNum(x.total) + '</td><td>' + statNum(x.devices) + '</td></tr>'; }).join('') +
+      '</table></div>';
+  }
+  h += '<div class="card"><h3>الأرقام دي معناها إيه</h3>' +
+    '<p class="mut">«الجهاز» هنا معناه متصفح أو تثبيت واحد للتطبيق، وليه معرّف عشوائي بيتحفظ جوه الجهاز. تثبيت جديد، أو مسح بيانات التطبيق، أو فتح التطبيق في متصفح تاني، بيعمل معرّف جديد وبيتحسب جهاز جديد. مفيش أي بيانات شخصية في المعرّف ده.</p>' +
+    '<p class="mut">كل الأرقام بتتحسب بتوقيت القاهرة، واليوم بيبدأ ١٢ بالليل بتوقيت القاهرة.</p></div>';
   shell(h);
 }
 
