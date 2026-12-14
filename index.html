@@ -281,6 +281,20 @@ button{font-family:inherit}
 .ts-page .set-row{padding:10px 16px}
 .ts-page .ts-row{padding:7px 16px}
 .ts-page .lib-dl-row{padding:6px 16px 0}
+.ts-grid{display:flex;justify-content:space-around;gap:10px;margin:14px 0 0}
+.ts-grid>span{display:flex;flex-direction:column;gap:3px}
+.ts-grid .ts-cell{font-size:16px;color:var(--ink);display:block;margin:0}
+.ts-grid small{font-size:11.5px;color:var(--ink-2)}
+.ts-link{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.ts-log-card{margin:10px 16px 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ts-log-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ts-log-top b{font-size:15px;color:var(--ink)}
+.ts-log-pct{font-size:15px;font-weight:700;color:var(--gold)}
+.ts-log-card .note{margin:6px 0 0;font-size:12.5px;color:var(--ink-2)}
+.ts-log-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.ts-log-foot small{font-size:11.5px;color:var(--ink-3)}
+.ts-log-del{border:1px solid var(--line);background:none;border-radius:10px;padding:6px 12px;font:inherit;font-size:12.5px;color:#a23b3b;cursor:pointer}
+.ts-preset .chev svg{width:14px;height:14px;color:var(--gold)}
 
 /* ===== page header (inner pages) ===== */
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px}
@@ -1220,6 +1234,7 @@ function countdown(ms) {
         quranFontSet: false,
         tasbih: { id: 'subhanallah', count: 0, targets: {}, custom: [] },
         khatma: null,
+        tasLog: [],
     };
 
     var storageOk = true;
@@ -1437,6 +1452,9 @@ function countdown(ms) {
                     tasbih: parsed.tasbih && typeof parsed.tasbih === 'object' ? Object.assign({}, DEFAULTS.tasbih, parsed.tasbih) : DEFAULTS.tasbih,
                     tas: parsed.tas && typeof parsed.tas === 'object' ? parsed.tas : null,
                     khatma: parsed.khatma && typeof parsed.khatma === 'object' && typeof parsed.khatma.pos === 'number' && typeof parsed.khatma.days === 'number' && typeof parsed.khatma.startPage === 'number' ? parsed.khatma : null,
+                    tasLog: Array.isArray(parsed.tasLog) ? parsed.tasLog.filter(function (e) {
+                        return e && typeof e === 'object' && typeof e.s === 'number' && typeof e.pct === 'number' && typeof e.at === 'number';
+                    }).slice(0, 200) : [],
                 };
             }
             window.localStorage.setItem(STORE_KEY + '.probe', '1');
@@ -4170,7 +4188,7 @@ function verseText(s, a) {
                     for (var k = 0; k < 3 && TS.pos + k < TS.words.length; k++) {
                         if (tasKey(TS.words[TS.pos + k]) === w) { hit = TS.pos + k; break; }
                     }
-                    if (hit >= 0) { TS.pos = hit + 1; if (TS.pos >= TS.words.length) TS.done = true; }
+                    if (hit >= 0) { TS.pos = hit + 1; if (TS.pos >= TS.words.length) { tasFinish(); return; } }
                     else { TS.wrong[TS.pos] = true; }
                 });
                 render();
@@ -4265,9 +4283,9 @@ function verseText(s, a) {
     }
     function tasExit() { tasMicStop(); TS.on = false; TS.done = false; render(); }
     function tasReveal() {
-        if (TS.pos >= TS.words.length) { TS.done = true; render(); return; }
+        if (TS.pos >= TS.words.length) { tasFinish(); return; }
         TS.pos++;
-        if (TS.pos >= TS.words.length) TS.done = true;
+        if (TS.pos >= TS.words.length) { tasFinish(); return; }
         render();
     }
     function tasWrong() {
@@ -4279,6 +4297,70 @@ function verseText(s, a) {
     function tasTapWord(i) {
         if (i === TS.pos) { tasReveal(); return; }
         if (i < TS.pos) { delete TS.wrong[i]; render(); }
+    }
+    /* ---- سجل التسميع: محلي على الجهاز، بيقعد بعد الريلوود وبيشتغل أوفلاين ---- */
+    var TAS_LOG_MAX = 200;
+    var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    function tasDate(ms) {
+        var d = new Date(Number(ms) || Date.now());
+        return ar(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + ar(d.getFullYear());
+    }
+    function tasWrongCount() {
+        var n = 0;
+        for (var k in TS.wrong) { if (TS.wrong[k] && Number(k) < TS.pos) n++; }
+        return n;
+    }
+    // النسبة = الكلمات اللي وصلها من غير ما تتعلّم غلط ÷ الكلمات اللي وصلها
+    function tasPct(total, wrongN) {
+        return total > 0 ? Math.round((total - wrongN) * 100 / total) : 0;
+    }
+    function tasLog() { return Array.isArray(state.tasLog) ? state.tasLog : []; }
+    function tasSaveLog() {
+        var recited = TS.pos;
+        if (!recited) return null;
+        var c = tasCfg(), wrongN = tasWrongCount();
+        var entry = {
+            id: 'ts' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            s: c.s,
+            from: TS.ayahOf[0] || 1,
+            to: TS.ayahOf[recited - 1] || TS.ayahOf[0] || 1,
+            words: recited,
+            wrong: wrongN,
+            pct: tasPct(recited, wrongN),
+            secs: Math.max(0, Math.round((Date.now() - TS.t0) / 1000)),
+            at: Date.now()
+        };
+        var log = tasLog();
+        log.unshift(entry);
+        state.tasLog = log.slice(0, TAS_LOG_MAX);
+        save();
+        return entry;
+    }
+    function tasFinish() {
+        if (TS.done) return;
+        TS.done = true;
+        tasSaveLog();
+        render();
+    }
+    function tasLogRoute() { return (location.hash || '').replace(/^#/, '').indexOf('/tasmee3/log') === 0; }
+    function tasLogView() {
+        var log = tasLog();
+        var h = '<header class="phead"><h1>تسميعاتي</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/tasmee3" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!log.length) return h + '<p class="note" style="text-align:center;margin:28px 16px">لسه مفيش تسميع محفوظ. ابدأ تسميع ولما تخلص هيتحفظ هنا.</p>';
+        h += '<p class="note" style="margin:10px 16px 0;color:var(--ink-2)">' + ar(log.length) + ' تسميعة محفوظة على الجهاز.</p>';
+        h += '<div class="ts-page">';
+        log.forEach(function (e) {
+            var range = Number(e.from) === Number(e.to) ? ('آية ' + ar(e.from)) : ('من ' + ar(e.from) + ' لإية ' + ar(e.to));
+            h += '<div class="ts-log-card">' +
+                '<div class="ts-log-top"><b>' + esc(tasSurahLabel(e.s)) + '</b><span class="ts-log-pct">' + ar(e.pct) + '٪</span></div>' +
+                '<p class="note">' + range + ' · ' + ar(e.words) + ' كلمة · ' + ar(e.wrong) + ' غلط</p>' +
+                '<div class="ts-log-foot"><small>' + tasDate(e.at) + '</small>' +
+                '<button type="button" class="ts-log-del" data-act="ts-log-del" data-id="' + esc(e.id) + '">حذف</button></div>' +
+                '</div>';
+        });
+        h += '</div>';
+        return h;
     }
     function tasAyahBlocks(hide) {
         var c = tasCfg();
@@ -4299,7 +4381,8 @@ function verseText(s, a) {
     }
     function tasmee3View() {
         loadMushaf();
-    loadPanelSections();
+        loadPanelSections();
+        if (tasLogRoute()) return tasLogView();
         var c = tasCfg();
         var h = '<header class="phead"><h1>التسميع</h1><div class="appbar-tools">' +
             '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
@@ -4329,6 +4412,24 @@ function verseText(s, a) {
                 '<span class="set-txt"><b>التسميع بالمايك</b><small>' + (micOK ? (c.mic ? 'مفعّل — الكلمة تظهر لما تقولها' : 'مقفول — بتكشف الكلمة بإيدك') : 'المتصفح ده مش بيدعم التعرّف على الكلام') + '</small></span>' +
                 '<span class="chev">' + (c.mic ? icon('check') : '') + '</span></button></div>' +
                 '<p class="note" style="margin:8px 16px 10px">التعرّف على الكلام في كروم محتاج نت، ومن غيره التسميع شغال بالوضع اليدوي.</p></div>';
+            var logN = tasLog().length;
+            var presets = (PANEL_TASMI3 || []).filter(function (p) { return p && Number(p.surah) >= 1 && Number(p.surah) <= 114; }).slice(0, 6);
+            if (presets.length) {
+                h += '<div class="set-group"><p class="set-label">مقترح من اللوحة</p><div class="set-list">';
+                presets.forEach(function (p, k) {
+                    var pmax = tasAyahCount(p.surah);
+                    var pf = Math.max(1, Math.min(Number(p.from) || 1, pmax));
+                    var pt = Math.max(pf, Math.min(Number(p.to) || pf, pmax));
+                    h += '<button type="button" class="set-row ts-preset" data-act="ts-preset" data-i="' + k + '">' +
+                        '<span class="sico">' + icon('bookopen') + '</span>' +
+                        '<span class="set-txt"><b>' + esc(p.label || tasSurahLabel(p.surah)) + '</b><small>' +
+                        esc(tasSurahLabel(p.surah)) + ' · ' + (pf === pt ? 'آية ' + ar(pf) : 'من ' + ar(pf) + ' لإية ' + ar(pt)) +
+                        (p.hint ? ' · ' + esc(p.hint) : '') + '</small></span>' +
+                        '<span class="chev">' + icon('play') + '</span></button>';
+                });
+                h += '</div></div>';
+            }
+            if (logN) h += '<div class="lib-dl-row" style="padding-top:10px"><button type="button" class="ts-link" data-act="ts-log">تسميعاتي · ' + ar(logN) + '</button></div>';
             h += '<div class="lib-dl-row"><button type="button" class="gold-pill" data-act="ts-start">' + icon('play') + 'ابدأ التسميع</button></div>';
             h += '</div>';
             if (view.tasSheet) {
@@ -4348,12 +4449,16 @@ function verseText(s, a) {
         if (TS.done) {
             var secs = Math.max(0, Math.round((Date.now() - TS.t0) / 1000));
             var mins = Math.floor(secs / 60), rem = secs % 60;
-            var wrongN = Object.keys(TS.wrong).length;
+            var recited = TS.pos, wrongN = tasWrongCount(), pct = tasPct(recited, wrongN);
             var timeTxt = secs < 60 ? ar(secs) + ' ث' : ((mins < 10 ? ar(0) : '') + ar(mins) + ':' + (rem < 10 ? ar(0) : '') + ar(rem));
-            h += '<div class="ts-sum"><b>' + ar(TS.words.length) + '</b><span>' + ((TS.words.length >= 3 && TS.words.length <= 10) ? 'كلمات اتسمّعت' : 'كلمة اتسمّعت') + '</span>' +
-                '<p class="note" style="margin:12px 0 0">الأخطاء: ' + ar(wrongN) + '</p>' +
-                '<p class="note" style="margin:4px 0 0">الوقت: <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + timeTxt + '</span></p></div>' +
+            h += '<div class="ts-sum"><b>' + ar(pct) + '٪</b><span>النسبة</span>' +
+                '<div class="ts-grid">' +
+                '<span><b class="ts-cell">' + ar(recited) + '</b><small>' + ((recited >= 3 && recited <= 10) ? 'كلمات اتسمّعت' : 'كلمة اتسمّعت') + '</small></span>' +
+                '<span><b class="ts-cell">' + ar(wrongN) + '</b><small>غلط</small></span>' +
+                '<span><b class="ts-cell">' + timeTxt + '</b><small>الوقت</small></span></div>' +
+                '<p class="note" style="margin:12px 0 0">النسبة = الكلمات اللي عدّت صح ÷ الكلمات اللي وصلتها.</p></div>' +
                 '<div class="ts-actions"><button type="button" class="gold-pill" data-act="ts-start">من الأول</button>' +
+                '<button type="button" class="gold-pill" data-act="ts-log">تسميعاتي</button>' +
                 '<button type="button" class="gold-pill" data-act="ts-exit">خروج</button></div>';
             return h;
         }
@@ -4641,8 +4746,23 @@ function verseText(s, a) {
         if (act === 'ts-exit') { tasExit(); return; }
         if (act === 'ts-reveal') { tasReveal(); return; }
         if (act === 'ts-wrong') { tasWrong(); return; }
-        if (act === 'ts-finish') { TS.done = true; render(); return; }
-        if (act === 'ts-word') { tasTapWord(Number(el.getAttribute('data-i'))); return; }
+        if (act === 'ts-finish') { tasFinish(); return; }
+        if (act === 'ts-word') { tasTapWord(Number(target.getAttribute('data-i'))); return; }
+        if (act === 'ts-log') { location.hash = '#/tasmee3/log'; render(); return; }
+        if (act === 'ts-log-del') {
+            if (!window.confirm('حذف التسميعة دي؟')) return;
+            state.tasLog = tasLog().filter(function (x) { return String(x.id) !== String(id); });
+            save(); render(); return;
+        }
+        if (act === 'ts-preset') {
+            var prs = (PANEL_TASMI3 || []).filter(function (p) { return p && Number(p.surah) >= 1 && Number(p.surah) <= 114; });
+            var pr = prs[Number(target.getAttribute('data-i'))];
+            if (pr) {
+                tasSet({ s: Number(pr.surah) || 1, from: Number(pr.from) || 1, to: Number(pr.to) || (Number(pr.from) || 1) });
+                tasStart();
+            }
+            return;
+        }
         if (act === 'ts-sheet-open') { view.tasSheet = true; render(); return; }
         if (act === 'ts-sheet-close') { view.tasSheet = false; render(); return; }
         if (act === 'ts-surah') {
