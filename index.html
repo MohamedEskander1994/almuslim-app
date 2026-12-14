@@ -86,6 +86,7 @@ button{font-family:inherit}
 
 /* prayer cards */
 .prayers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-58px 16px 0;position:relative;z-index:2}
+.prayers-page{margin-top:10px}
 .pcard{display:grid;gap:6px;padding:12px 12px 13px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 .pcard-label{display:inline-flex;align-items:center;justify-content:center;padding:5px 8px;border-radius:10px;background:var(--raised);border:1px solid var(--line);font-size:11.5px;font-weight:600;color:var(--ink-2)}
 .pcard-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -1775,7 +1776,7 @@ function countdown(ms) {
 
     function tryRadio(index) {
         if (index >= RADIO_SOURCES.length) {
-            setRadio('error', 'مش قادر أشغّل البث دلوقتي. جرّب زرار "افتح البث في تاب جديد"، أو اتأكد من الإنترنت.');
+            setRadio('error', 'مش قادر أشغّل البث دلوقتي. اتأكد من الإنترنت وجرّب تاني.');
             return;
         }
         radio.index = index;
@@ -3035,7 +3036,6 @@ function verseText(s, a) {
                 '<span class="ad-name">' + esc(item.title) + '</span>' +
                 '<span class="ad-count">' + dhikrCount(item.items.length) + (done ? ' · تم ' + ar(done) : '') + '</span></button>';
         }).join('') + '</div>';
-        html += '<p class="note" style="margin:14px 16px 0;text-align:center">' + esc(ADHKAR.length ? 'اضغط على أي قسم وابدأ الذكر، والعداد بيتحفظ على جهازك.' : '') + '</p>';
         return html;
     }
 
@@ -3137,7 +3137,7 @@ function verseText(s, a) {
             '<input id="custom-target" class="input" type="number" min="1" max="10000" inputmode="numeric" value="' + esc(view.customTarget) + '">' +
             button('إضافة الذكر', 'tasbih-add', 'primary') +
             (view.formNotice ? '<p class="ok" role="status">' + esc(view.formNotice) + '</p>' : '') + '</div>' +
-            '<p class="note">' + (storageOk ? 'العداد والأذكار والأعداد المختارة بتتحفظ على جهازك.' : 'العداد هيعدّ بس التغييرات هتضيع لما تقفل الصفحة.') + '</p>' +
+            (storageOk ? '' : '<p class="note">العداد هيعدّ بس التغييرات هتضيع لما تقفل الصفحة.</p>') +
             '</div>';
         return html;
     }
@@ -3150,14 +3150,10 @@ function verseText(s, a) {
             '<a class="icon-btn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a></div></header>';
         html += '<div class="rad-card"><div class="rad-disc' + (on ? ' is-on' : '') + '">' + icon('radio') + '</div>' +
             '<p class="rad-name">' + esc(remote.radioName || 'إذاعة القرآن الكريم من القاهرة') + '</p>' +
-            '<p class="rad-state">' + esc(radio.message || (on ? 'شغّالة دلوقتي.' : 'اضغط تشغيل عشان تسمع البث.')) + '</p>' +
+            (function () { var rs = radio.message || (on ? 'شغّالة دلوقتي.' : ''); return rs ? '<p class="rad-state">' + esc(rs) + '</p>' : ''; })() +
             '<button type="button" class="gold-pill" data-act="toggle-radio" style="min-width:180px">' + icon(on ? 'pause' : 'play') +
             (radio.status === 'connecting' ? 'بيحمّل…' : on ? 'إيقاف البث' : 'تشغيل البث') + '</button>' +
-            '<a class="link" style="font-size:12.5px" href="' + RADIO_SOURCES[0] + '" target="_blank" rel="noopener">افتح البث في تاب جديد</a>' +
             '</div>';
-        html += '<section class="sec"><div class="rows">' + row('المصدر', '', 'بث إذاعة القرآن الكريم من القاهرة') +
-            row('النوع', '', 'بث مباشر، مش تسجيل') + row('محتاج', '', 'إنترنت، والصفحة مفتوحة') + '</div>' +
-            '<div class="callout"><strong>لو الصوت وقف</strong><p>البث المباشر بيقطع أحياناً مع الشبكة. لو وقف، اضغط تشغيل تاني.</p></div></section>';
         return html;
     }
 
@@ -3182,7 +3178,7 @@ function verseText(s, a) {
         var current = prayerNow(now, here);
         var h = hijriLabel(now, here) || { day: '', month: '', year: '' };
         var html = appbar('أوقات الصلاة', true);
-        html += '<div class="prayers">' +
+        html += '<div class="prayers prayers-page">' +
             '<div class="pcard"><span class="pcard-label">الصلاة الآن</span>' +
             '<span class="pcard-row"><span class="pcard-name">' + esc(current.label) + '</span><span class="pcard-time">' + esc(formatTime(current.at)) + '</span></span>' +
             '<span class="pcard-note" id="now-elapsed">' + icon('clock') + 'منذ ' + esc(countdown(now.getTime() - current.at.getTime())) + '</span></div>' +
@@ -3193,15 +3189,19 @@ function verseText(s, a) {
 
         html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p>' + prayerToggleList() +
             '<p class="note" id="adhan-notice"' + (view.notice ? '' : ' hidden') + '>' + esc(view.notice || '') + '</p>' +
-            (inAppShell() ? '' : '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p>') + '</div>';
+            '</div>';
         html += '<div class="set-group"><p class="set-label">صوت الأذان</p><div class="set-list">' +
             '<button type="button" class="set-row" data-act="test-adhan"><span class="sico">' + icon('play') + '</span>' +
             '<span class="set-txt"><b>اسمع الأذان</b><small>الشيخ ناصر القطامي · دقيقتين و١٢ ثانية</small></span>' +
             '<span class="chev">' + icon('adhan') + '</span></button>' +
             '<div class="set-row"><span class="sico">' + icon('clock') + '</span>' +
             '<span class="set-txt"><b>تنبيه قبل الأذان بعشر دقايق</b><small>يقولك اقتربت صلاة ... قبل الأذان بعشر دقايق</small></span>' +
-            '<button type="button" class="sw' + (state.remindBefore !== false ? ' on' : '') + '" role="switch" aria-checked="' + (state.remindBefore !== false) + '" aria-label="تنبيه قبل الأذان بعشر دقايق" data-act="remind-before"></button></div></div>' +
-            '<p class="note">التسجيل من أرشيف عام على archive.org. مفيش ترخيص مكتوب لإعادة التوزيع، فبنستخدمه كملف صوت جوّه التطبيق ومش بنبيعة.</p></div>';
+            '<button type="button" class="sw' + (state.remindBefore !== false ? ' on' : '') + '" role="switch" aria-checked="' + (state.remindBefore !== false) + '" aria-label="تنبيه قبل الأذان بعشر دقايق" data-act="remind-before"></button></div>' +
+            (inAppShell() ? '<button type="button" class="set-row" data-act="open-adhan-settings"><span class="sico">' + icon('adhan') + '</span>' +
+                '<span class="set-txt"><b>تنبيهات الأذان</b><small>التنبيهات الدقيقة، قناة الصوت، تجربة الأذان</small></span>' +
+                '<span class="chev">' + icon('arrow-left') + '</span></button>' : '') +
+            '</div>' +
+            '</div>';
         return html;
     }
 
@@ -3284,7 +3284,7 @@ function verseText(s, a) {
         html += '<div class="kh-actions">' +
             '<button type="button" class="gold-pill" data-act="kh-open">' + icon('bookopen') + 'افتح المصحف على ورد اليوم</button>' +
             '<button type="button" class="kh-ghost" data-act="kh-done">' + icon('check') + 'تم ورد اليوم</button></div>';
-        html += '<p class="note" style="margin:12px 16px 0;text-align:center">الخطة ' + ar(p.k.days) + ' يوم · ' + ar(p.perDay) + ' صفحة في اليوم. الورد بيتحفظ على جهازك.</p>';
+        html += '<p class="note" style="margin:12px 16px 0;text-align:center">الخطة ' + ar(p.k.days) + ' يوم · ' + ar(p.perDay) + ' صفحة في اليوم.</p>';
         return html;
     }
     function khPlanView(p) {
@@ -3383,12 +3383,12 @@ function verseText(s, a) {
             '<button type="button" class="set-row" data-act="open-place"><span class="sico">' + icon('pin') + '</span>' +
             '<span class="set-txt"><b>' + (place.country === 'مصر' ? 'المحافظة' : 'المدينة') + '</b><small>' + esc(place.name) + '</small></span>' +
             '<span class="chev">' + icon('arrow-left') + '</span></button>' +
-            '</div><p class="note">المواقيت بتتحسب لمكانك. اختار الدولة، وبعدها المحافظة لو مصر أو أقرب مدينة ليك.</p></div>';
+            '</div></div>';
 
         html += '<div class="set-group"><p class="set-label">التاريخ الهجري</p><div class="choices">' +
             [[-1, 'يوم قبل'], [0, 'زي ما هو'], [1, 'يوم بعد']].map(function (pair) {
                 return '<button type="button" class="choice' + (state.hijriOffset === pair[0] ? ' is-on' : '') + '" data-act="hijri-offset" data-v="' + pair[0] + '">' + pair[1] + '</button>';
-            }).join('') + '</div><p class="note">لو التاريخ الهجري عندك مختلف يوم عن الرؤية المحلية، عدّله من هنا.</p></div>';
+            }).join('') + '</div></div>';
 
         html += '<div class="set-group"><p class="set-label">الخصوصية</p><div class="choices">' +
             [[1, 'إحصائيات مجهولة: شغّالة'], [0, 'إيقاف']].map(function (pair) {
@@ -3400,9 +3400,7 @@ function verseText(s, a) {
             '<button type="button" class="row" data-act="open-method"><span class="row-name">طريقة الحساب</span>' +
             '<span class="row-value">' + esc(method.name) + '</span></button>' +
             row('الفجر', '', angleText(method.fajr)) + row('العشاء', '', ishaText(method)) + row('العصر', '', 'الظل مثل الشيء') +
-            '</div><p class="note">' + (state.method
-                ? 'الطريقة دي مختارة بنفسك، وبتفضل محفوظة.'
-                : 'مختارة تلقائي حسب الدولة (' + esc(place.country) + '). دوس على طريقة الحساب تختار غيرها.') + '</p></div>';
+            '</div></div>';
         return html;
     }
 
@@ -3439,8 +3437,7 @@ function verseText(s, a) {
             if (!storageOk) html += '<p class="note" style="text-align:center">المتصفح مش بيحفظ التغييرات في الصفحة دي، فهتضيع لما تقفلها.</p>';
             var isSettingsPage = (location.hash || '').indexOf('#/settings') === 0;
             if (!bareTabs && isSettingsPage) {
-                html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل.' +
-                    '<span class="closing-line">Mohamed Eskander · <a href="tel:01013940384">01013940384</a></span></footer>';
+                html += '<footer class="closing"><span class="closing-line">Mohamed Eskander · <a href="tel:01013940384">01013940384</a></span></footer>';
             }
         }
         if (!readingNow && pagePlay) { pagePlay = null; stopAyah(); }
@@ -3538,7 +3535,7 @@ function verseText(s, a) {
         } else {
             html += '<p class="note">مفيش نتايج بالاسم ده.</p>';
         }
-        html += '<p class="note">المواقيت بتتحسب على إحداثيات المكان اللي بتختاره، وبساعة البلد اللي هو فيه.</p></div>';
+        html += '</div>';
         return html;
     }
 
@@ -3558,7 +3555,7 @@ function verseText(s, a) {
                     '<span class="set-txt"><b>' + esc(item.name) + '</b><small>' + esc(methodLine(item)) + '</small></span>' +
                     (on ? '<span class="chev">' + icon('check') + '</span>' : '') + '</button>';
             }).join('') + '</div>' +
-            '<p class="note">الفرق بين الطرق في زاوية الفجر والعشاء، وده اللي بيحرّك المواقيت دقايق. العصر عندنا على مذهب الجمهور: ظل الشيء مثله.</p></div>';
+            '</div>';
         return html;
     }
 
@@ -3743,8 +3740,9 @@ function verseText(s, a) {
         var hcols0 = HAD.manifest.collections || [];
         var htotal = hcols0.reduce(function (a, c) { return a + (Number(c.count) || 0); }, 0);
         var hon = hcols0.reduce(function (a, c) { return a + (c.cached || 0); }, 0);
-        h += '<div class="had-hero"><p>موسوعة الحديث: ' + arNum(htotal) + ' حديث في ' + ar(hcols0.length) + ' كتاب.</p>' +
-            '<p class="note" style="margin:6px 0 0">' + (hon ? 'منهم ' + arNum(hon) + ' حديث على جهازك' : 'بتتنزّل مرة واحدة وتفضل على جهازك') + '.</p></div>';
+        if (hon) {
+            h += '<div class="had-hero"><p class="note" style="margin:0">منهم ' + arNum(hon) + ' حديث على جهازك</p></div>';
+        }
         if (favs.length) {
             h += '<div class="set-group"><p class="set-label">المفضلة</p><div class="set-list">' +
                 '<a class="set-row" href="#/hadith/favs"><span class="sico">' + icon('mark') + '</span><span class="set-txt"><b>أحاديث محفوظة</b><small>' + ar(favs.length) + ' حديث</small></span><span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
@@ -3757,7 +3755,7 @@ function verseText(s, a) {
         });
         h += '</div></div>';
         h += '<div class="had-actions"><button type="button" class="gold-pill" data-act="had-dl-all">' + icon('refresh') + 'نزّل كل الحديث</button>' +
-            '<span class="note" id="had-prog">' + (HAD.prog ? '' : 'المجموع حوالي ' + arNum(Math.round(((HAD.manifest && HAD.manifest.collections) || []).reduce(function (a, c) { return a + (c.bytes || 0); }, 0) / 1048576)) + ' ميجا، بيتنزّل مرة واحدة ويفضل على الجهاز.') + '</span></div>';
+            '<span class="note" id="had-prog">' + (HAD.prog ? '' : 'المجموع حوالي ' + arNum(Math.round(((HAD.manifest && HAD.manifest.collections) || []).reduce(function (a, c) { return a + (c.bytes || 0); }, 0) / 1048576)) + ' ميجا.') + '</span></div>';
         return h;
     }
     function hadithCollectionView(id) {
@@ -3997,7 +3995,6 @@ function verseText(s, a) {
             '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
         if (LIB.error) return h + '<p class="warn" style="margin:14px 16px">' + esc(LIB.error) + '</p>';
         if (!LIB.manifest) return h + '<p class="note" style="text-align:center;margin:24px 0">بنجهّز فهرس المكتبة…</p>';
-        h += '<div class="had-hero"><p>كتب مختارة بنصها الكامل، بتتحمّل صفحة صفحة وتفضل على جهازك.</p></div>';
         h += '<div class="set-group"><p class="set-label">الأقسام</p><div class="set-list lib-list">';
         var secs = LIB.manifest.sections || [];
         var icons = { aqeedah: 'mosque', fiqh: 'bookopen', hadith: 'hadith', qisas: 'flag', tarikh: 'layers' };
@@ -4621,7 +4618,7 @@ function verseText(s, a) {
                 '<span><b class="ts-cell">' + ar(recited) + '</b><small>' + ((recited >= 3 && recited <= 10) ? 'كلمات اتسمّعت' : 'كلمة اتسمّعت') + '</small></span>' +
                 '<span><b class="ts-cell">' + ar(wrongN) + '</b><small>غلط</small></span>' +
                 '<span><b class="ts-cell">' + timeTxt + '</b><small>الوقت</small></span></div>' +
-                '<p class="note" style="margin:12px 0 0">النسبة = الكلمات اللي عدّت صح ÷ الكلمات اللي وصلتها.</p></div>' +
+                '</div>' +
                 '<div class="ts-actions"><button type="button" class="gold-pill" data-act="ts-start">من الأول</button>' +
                 '<button type="button" class="gold-pill" data-act="ts-log">تسميعاتي</button>' +
                 '<button type="button" class="gold-pill" data-act="ts-exit">خروج</button></div>';
@@ -4698,6 +4695,7 @@ function verseText(s, a) {
             return;
         }
         if (act === 'test-adhan') { playAdhan(); return; }
+        if (act === 'open-adhan-settings') { location.href = 'almuslim://adhan-settings'; return; }
         if (act === 'remind-before') {
             state.remindBefore = state.remindBefore === false;
             save();
