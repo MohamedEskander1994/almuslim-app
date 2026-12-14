@@ -87,7 +87,7 @@ var KEY = CFG.SUPABASE_ANON_KEY || '';
 var SKEY = 'islamic-admin.session';
 var session = null;
 try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { session = null; }
-var S = { tab: 'adhkar', cats: [], items: [], openCat: null, settings: {}, anns: [], editAnn: null, stats: null, busy: false };
+var S = { tab: 'adhkar', cats: [], items: [], openCat: null, settings: {}, anns: [], editAnn: null, stats: null, busy: false, content: null };
 var main = document.getElementById('main');
 
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -144,7 +144,7 @@ function start(){
   }).catch(function(e){ renderLogin(e.message); });
 }
 function shell(inner){
-  var tabs = [['adhkar','الأذكار'],['sections','الأقسام'],['quran','القرآن'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
+  var tabs = [['adhkar','الأذكار'],['sections','الأقسام'],['content','المحتوى'],['quran','القرآن'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
   main.innerHTML = '<div class="tabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (S.tab===t[0]?' on':'') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + inner;
 
 }
@@ -152,6 +152,7 @@ function showTab(t){
   S.tab = t;
   if (t === 'adhkar') return loadAdhkar();
   if (t === 'sections') return loadSections();
+  if (t === 'content') return loadContent();
   if (t === 'radio') return loadRadio();
   if (t === 'ann') return loadAnn();
   if (t === 'stats') return loadStats();
@@ -748,6 +749,162 @@ function changePassword(){
   });
 }
 
+
+/* ---------------- content (Supabase storage + manifest) ---------------- */
+var CONTENT_GROUPS = [['all','الكل'],['hadith','الحديث'],['library','المكتبة'],['tafsir','التفسير'],['quran','المصحف'],['audio','الصوت']];
+function groupOf(p){
+  p = String(p || '');
+  if (p.indexOf('data/hadith/') === 0) return 'hadith';
+  if (p.indexOf('data/library/') === 0) return 'library';
+  if (p.indexOf('tafsir/') === 0) return 'tafsir';
+  if (p.indexOf('quran-lines.json') === 0) return 'quran';
+  if (p.indexOf('audio/') === 0) return 'audio';
+  return 'other';
+}
+function fmtBytes(n){
+  n = Number(n || 0);
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' ميجا';
+  if (n >= 1024) return Math.round(n / 1024) + ' كيلو';
+  return n + ' بايت';
+}
+function loadContent(){
+  guard(Promise.all([
+    rest('GET','content_state?select=*&id=eq.1'),
+    rest('GET','content_files?select=*&order=path.asc')
+  ])).then(function(r){
+    var keep = S.content || {};
+    S.content = { state: (r[0]||[])[0] || null, files: r[1] || [], group: keep.group || 'all', seed: keep.seed || null, seeding: keep.seeding || false, seedStop: keep.seedStop || false };
+    renderContent();
+  }).catch(function(e){
+    shell('<div class="card"><h2>المحتوى</h2><p class="mut">جداول المحتوى لسه مش موجودة في سوبابيز. شغّل ملف <b>content-schema.sql</b> مرة واحدة في Supabase ← SQL Editor، وبعدها ارجع هنا.</p><p class="mut">' + esc((e && e.message) || '') + '</p></div>');
+  });
+}
+function renderContent(){
+  var c = S.content || { state: null, files: [], group: 'all' };
+  var st = c.state, files = c.files || [], g = c.group || 'all';
+  var pend = files.filter(function(f){ return Number(f.version) === 0; }).length;
+  var h = '<div class="card"><h2>المحتوى</h2><p class="mut">الحديث والمكتبة والتفسير والمصحف والصوت بيتخزّنوا هنا في سوبابيز بدل ما يكونوا مدفونين جوه التطبيق. التطبيق بيقرا رقم النسخة، بينزّل اللي اتغيّر بس، وبعد كده بيشتغل أوفلاين.</p>' +
+    '<p>رقم النسخة المنشور: <b>' + esc(st ? st.version : '—') + '</b>' +
+    (st && st.published_at ? ' · آخر نشر ' + esc(String(st.published_at).slice(0,16).replace('T',' ')) : '') + '</p>' +
+    (pend ? '<p class="mut">فيه <b>' + pend + '</b> ملف متغيّر لسه منتشرش.</p>' : '') +
+    '<div class="row"><button class="b" data-act="content-publish" type="button">نشر نسخة جديدة</button>' +
+    '<button class="b sec" data-act="content-seed" type="button">' + (c.seeding ? 'وقّف الاستيراد' : 'استيراد المحتوى الحالي') + '</button></div>' +
+    '<p class="mut">«نشر نسخة جديدة» هو اللي بيخلّي التطبيقات تشوف التغيير. الرفع لوحده مش كفاية.</p></div>';
+
+  h += '<div class="card"><h3>رفع أو استبدال ملف</h3>' +
+    '<label for="ct-path">مسار الملف جوه الموقع</label><input id="ct-path" placeholder="data/hadith/bukhari/b1.json" dir="ltr">' +
+    '<label for="ct-file">الملف</label><input id="ct-file" type="file">' +
+    '<p><button class="b" data-act="content-upload" type="button">رفع</button></p>' +
+    '<p class="mut">لو المسار موجود بيتستبدل. الملف بيتخزّن مضغوط gzip لو المتصفح بيدعمه.</p></div>';
+
+  h += '<div class="card"><div class="row">' + CONTENT_GROUPS.map(function(x){
+      var n = x[0] === 'all' ? files.length : files.filter(function(f){ return groupOf(f.path) === x[0]; }).length;
+      return '<button class="b ' + (g === x[0] ? '' : 'sec') + ' sm" data-act="content-group" data-id="' + x[0] + '" type="button">' + x[1] + ' (' + n + ')</button>';
+    }).join('') + '</div>' +
+    '<p class="mut">' + files.filter(function(f){ return g === 'all' || groupOf(f.path) === g; }).length + ' ملف · ' +
+    fmtBytes(files.reduce(function(sum,f){ return sum + Number(f.bytes || 0); }, 0)) + ' خام</p>' +
+    (c.seed && c.seed.msg ? '<p class="mut">' + esc(c.seed.msg) + '</p>' : '') + '</div>';
+
+  var shown = files.filter(function(f){ return g === 'all' || groupOf(f.path) === g; });
+  h += shown.slice(0, 60).map(function(f){
+    return '<div class="card"><div class="row"><span class="grow" style="word-break:break-all" dir="ltr">' + esc(f.path) + '</span>' +
+      '<span class="pill' + (Number(f.version) === 0 ? ' off' : '') + '">' + (Number(f.version) === 0 ? 'لسه' : 'نسخة ' + esc(f.version)) + '</span></div>' +
+      '<p class="mut">' + fmtBytes(f.bytes) + (Number(f.gz_bytes) ? ' · ' + fmtBytes(f.gz_bytes) + ' مضغوط' : '') + '</p>' +
+      '<div class="row"><button class="b bad sm" data-act="content-del" data-id="' + esc(f.path) + '" type="button">حذف</button></div></div>';
+  }).join('');
+  if (shown.length > 60) h += '<div class="card"><p class="mut">بيظهر أول ٦٠ ملف. اختار مجموعة من الفلتر فوق.</p></div>';
+  shell(h);
+}
+function gzipIfPossible(blob){
+  if (typeof CompressionStream === 'undefined' || typeof Response === 'undefined') return Promise.resolve(null);
+  try {
+    return new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob().catch(function(){ return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
+function sha256Hex(blob){
+  if (!(window.crypto && window.crypto.subtle) || !blob.arrayBuffer) return Promise.resolve('');
+  return blob.arrayBuffer().then(function(b){ return window.crypto.subtle.digest('SHA-256', b); }).then(function(d){
+    return Array.prototype.map.call(new Uint8Array(d), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+  }).catch(function(){ return ''; });
+}
+function uploadBlob(path, blob, type){
+  var gzBytes = 0;
+  return gzipIfPossible(blob).then(function(gz){
+    var body = gz || blob, name = path + (gz ? '.gz' : '');
+    gzBytes = gz ? gz.size : 0;
+    var url = API + '/storage/v1/object/content/' + name.split('/').map(encodeURIComponent).join('/');
+    return fresh().then(function(){
+      return fetch(url, { method:'POST', headers:{
+        apikey: KEY, Authorization: 'Bearer ' + session.access_token,
+        'Content-Type': gz ? 'application/gzip' : (type || 'application/octet-stream'),
+        'x-upsert': 'true', 'cache-control': 'public, max-age=3600'
+      }, body: body });
+    }).then(function(r){
+      if (r.ok) return;
+      return r.text().then(function(t){ throw new Error(String(t || '').slice(0, 200) || ('خطأ ' + r.status)); });
+    });
+  }).then(function(){
+    return sha256Hex(blob);
+  }).then(function(sha){
+    return rest('POST','content_files?on_conflict=path', {
+      path: path, grp: groupOf(path), version: 0, bytes: blob.size, gz_bytes: gzBytes,
+      sha256: sha || null, deleted: false, updated_at: new Date().toISOString()
+    }, 'resolution=merge-duplicates,return=minimal');
+  });
+}
+function uploadFromForm(){
+  var pathEl = document.getElementById('ct-path'), fileEl = document.getElementById('ct-file');
+  var path = (pathEl.value || '').trim().replace(/^\/+/, ''), file = fileEl.files && fileEl.files[0];
+  if (!path || !file) { toast('اكتب المسار واختار الملف', true); return; }
+  if (/\.\./.test(path)) { toast('مسار غير صالح', true); return; }
+  if (!fileEl.files.length && !file.size) { toast('الملف فاضي', true); return; }
+  toast('بيتم الرفع…');
+  return guard(uploadBlob(path, file, file.type)).then(function(){ toast('اترفع — دوس «نشر نسخة جديدة»'); loadContent(); });
+}
+function deleteContent(path){
+  var url = API + '/storage/v1/object/content/' + String(path).split('/').map(encodeURIComponent).join('/');
+  return guard(fresh().then(function(){
+    return fetch(url, { method:'DELETE', headers:{ apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
+  }).then(function(){
+    return fetch(API + '/storage/v1/object/content/' + encodeURIComponent(path + '.gz'), { method:'DELETE', headers:{ apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
+  }).then(function(){
+    return rest('PATCH','content_files?path=eq.' + encodeURIComponent(path), { deleted: true, version: 0, updated_at: new Date().toISOString() });
+  })).then(function(){ toast('اتحذف — دوس «نشر نسخة جديدة»'); loadContent(); });
+}
+function publishContent(){
+  var v = Number((S.content && S.content.state && S.content.state.version) || 0) + 1;
+  return guard(rest('PATCH','content_state?id=eq.1', { version: v, published_at: new Date().toISOString() }))
+    .then(function(){ return rest('PATCH','content_files?version=eq.0', { version: v }); })
+    .then(function(){ toast('اتنشرت النسخة ' + v); loadContent(); });
+}
+function seedContent(){
+  var c = S.content || {};
+  if (c.seeding) { c.seedStop = true; return renderContent(); }
+  c.seeding = true; c.seedStop = false; c.seed = { msg: 'بيتم تجهيز قائمة الملفات…' };
+  renderContent();
+  var ok = 0, bad = 0, i = 0, todo = [];
+  return guard(fetch('content-manifest.json', { cache:'no-store' }).then(function(r){ return r.json(); })).then(function(m){
+    var have = {};
+    (c.files || []).forEach(function(f){ have[f.path] = 1; });
+    todo = (m.files || []).filter(function(p){ return !have[p]; });
+    if (!todo.length) { c.seeding = false; c.seed = { msg:'كل ملفات الموقع مرفوعة خلاص.' }; return renderContent(); }
+    function step(){
+      if (c.seedStop) { c.seeding = false; c.seed = { msg:'اتوقف. اترفع ' + ok + ' من ' + todo.length + ' — دوس تاني يكمّل.' }; return renderContent(); }
+      if (i >= todo.length) { c.seeding = false; c.seed = { msg:'خلص الاستيراد: ' + ok + ' ملف اترفع، ' + bad + ' فشل. دوس «نشر نسخة جديدة».' }; return renderContent(); }
+      var p = todo[i++];
+      c.seed = { msg: 'بيتم الرفع ' + i + ' من ' + todo.length + ' · نجح ' + ok + ' · فشل ' + bad };
+      if (i % 5 === 1) renderContent();
+      return fetch(p, { cache:'no-store' }).then(function(r){
+        if (!r.ok) throw new Error(p + ': ' + r.status);
+        return r.blob();
+      }).then(function(b){ return uploadBlob(p, b, 'application/octet-stream'); })
+        .then(function(){ ok++; }).catch(function(){ bad++; })
+        .then(step);
+    }
+    return step();
+  });
+}
+
 /* ---------------- events ---------------- */
 function findCat(id){ return S.cats.filter(function(c){ return c.id === id; })[0]; }
 function findItem(id){ return S.items.filter(function(i){ return String(i.id) === String(id); })[0]; }
@@ -766,6 +923,11 @@ document.addEventListener('click', function(ev){
   if (a === 'item-del') { if (!window.confirm('حذف العنصر؟')) return; return guard(rest('DELETE','section_items?id=eq.' + encodeURIComponent(id))).then(loadSections); }
   if (a === 'item-toggle') { var it1 = (S.secItems||[]).filter(function(x){ return String(x.id) === String(id); })[0]; return guard(rest('PATCH','section_items?id=eq.' + encodeURIComponent(id), { active: !it1.active })).then(loadSections); }
   if (a === 'item-up' || a === 'item-down') { return guard(moveRow('section_items', secItems(S.openSec), id, a === 'item-up' ? -1 : 1)).then(loadSections); }
+  if (a === 'content-group') { S.content.group = id; return renderContent(); }
+  if (a === 'content-publish') return publishContent();
+  if (a === 'content-upload') return uploadFromForm();
+  if (a === 'content-seed') return seedContent();
+  if (a === 'content-del') { if (!window.confirm('حذف الملف من سوبابيز؟')) return; return deleteContent(id); }
   if (a === 'import') return importDefaults();
   if (a === 'open') { S.openCat = id; return renderAdhkar(); }
   if (a === 'back') { S.openCat = null; return renderAdhkar(); }
