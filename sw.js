@@ -1,5 +1,5 @@
-const CACHE = 'islamic-app-v49';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './mushaf-pages.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf'];
+const CACHE = 'islamic-app-v50';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './config.js', './quran-lines.json', './mushaf-pages.json', './fonts/AmiriQuran.woff2', './fonts/kfgqpc_hafs_uthmanic_script.ttf', './fonts/notosans-var.woff2', './fonts/naskh-var.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
     fetch(new Request(f, {cache: 'reload'})).then(r => { if (!r.ok) throw new Error('precache failed: ' + f); return c.put(f, r); })

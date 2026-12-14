@@ -13,7 +13,7 @@
 <style>
 /* ===== المسلم · dark navy + gold ===== */
 :root{
-  --ui:"SF Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --ui:"App Sans Arabic","SF Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
   --quran:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Amiri",serif;
   --qm:"KFGQPC Hafs","Amiri Quran","Scheherazade New","Noto Naskh Arabic",serif;
   --r-lg:26px; --r-md:20px; --r-sm:14px;
@@ -197,13 +197,13 @@ button{font-family:inherit}
 .tabbar-btn.is-on svg{filter:drop-shadow(0 0 8px var(--gold-wash))}
 
 /* ===== hadith & library ===== */
-.had-hero{margin:8px 16px 4px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
-.had-hero p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+.had-hero{margin:8px 16px 4px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 10px 26px -22px rgba(0,0,0,.55)}
+.had-hero p{margin:0;font-size:14px;line-height:1.75;color:var(--ink-2)}
 .had-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px 4px}
-.had-tile{display:flex;flex-direction:column;gap:3px;padding:12px 12px 11px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;color:inherit}
-.had-tile b{font-size:14px;line-height:1.35}
-.had-tile small{font-size:11.5px;color:var(--ink-3)}
-.had-tile em{font-size:10.5px;font-style:normal;color:var(--gold)}
+.had-tile{display:flex;flex-direction:column;gap:4px;padding:14px 13px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);text-decoration:none;color:inherit}
+.had-tile b{font-size:15px;line-height:1.4}
+.had-tile small{font-size:14px;font-weight:500;line-height:1.55;color:var(--ink-2)}
+.had-tile em{font-size:12px;font-style:normal;color:var(--gold)}
 .had-actions{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 16px 4px}
 .had-actions .note{margin:0;text-align:center}
 .had-search{display:flex;gap:8px;align-items:center;margin:6px 16px 12px}
@@ -224,15 +224,15 @@ button{font-family:inherit}
 .hd-fav{margin-inline-start:auto;background:none;border:0;padding:2px;color:var(--ink-3);cursor:pointer}
 .hd-fav.is-on{color:var(--gold)}
 .hd-fav svg{width:19px;height:19px}
-.hd-text{margin:0;font-size:14.5px;line-height:1.95;color:var(--ink);font-family:var(--qm)}
+.hd-text{margin:0;font-size:15px;line-height:1.8;color:var(--ink);font-family:"App Naskh Arabic",var(--qm)}
 .hd-src{margin:6px 0 0;font-size:11px;color:var(--ink-3)}
 .hd-chapter{margin:10px 0 -2px;font-size:12.5px;font-weight:700;color:var(--gold);text-align:center}
 
 /* ===== library reader ===== */
 .lib-page{margin:6px 16px 0;padding:14px 16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
 .lib-head{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--gold);text-align:center}
-.lib-text{margin:0;font-family:var(--qm);font-size:16.5px;line-height:2.1;color:var(--ink);white-space:pre-wrap}
-.lib-foot{margin:12px 0 0;text-align:center;font-size:11px;color:var(--ink-3)}
+.lib-text{margin:0;font-family:"App Naskh Arabic",var(--qm);font-size:17px;line-height:1.85;color:var(--ink);white-space:pre-wrap}
+.lib-foot{margin:14px 0 0;text-align:center;font-size:12px;color:var(--ink-3)}
 .lib-source{margin:10px 0 0;text-align:center;font-size:11.5px;font-weight:700;color:var(--gold)}
 .lib-dl-row{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px 0}
 .lib-dl-row .note{margin:0;text-align:center}
@@ -244,7 +244,7 @@ button{font-family:inherit}
 
 /* ===== page header (inner pages) ===== */
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px}
-.phead h1{margin:0;font-size:17px;font-weight:700;color:var(--ink)}
+.phead h1{margin:0;font-size:20px;font-weight:700;color:var(--ink);letter-spacing:0}
 .phead .icon-btn{background:transparent;border-color:transparent}
 
 /* ===== quran ===== */
@@ -361,14 +361,14 @@ button{font-family:inherit}
 .set-group{margin:14px 16px 0}
 .set-label{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.4px}
 .set-list{border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.set-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;border-top:1px solid var(--line);background:transparent;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.set-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-top:1px solid var(--line);background:transparent;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
 .set-list .set-row:first-child{border-top:0}
 .set-row .sico{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:var(--raised);color:var(--gold);flex:0 0 auto}
 .set-row .sico svg{width:19px;height:19px}
 .set-txt{display:grid;gap:1px;flex:1}
-.set-txt b{font-size:14.5px;font-weight:600}
-.set-txt small{font-size:13px;color:var(--ink-2)}
-.set-txt small.num{font-size:13.5px;font-weight:600;letter-spacing:.2px}
+.set-txt b{font-size:16px;font-weight:600;line-height:1.35}
+.set-txt small{font-size:12px;line-height:1.5;color:var(--ink-2)}
+.set-txt small.num{font-size:12.5px;font-weight:600}
 .dig{font-size:16px;font-weight:600;line-height:1}
 .set-row .chev{width:16px;height:16px;color:var(--ink-3)}
 .prow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
@@ -384,7 +384,9 @@ button{font-family:inherit}
 .set-row.is-current .set-txt b{color:var(--gold)}
 
 /* ===== mushaf reader ===== */
-body.reading-body{background:var(--page);overflow-x:hidden}
+body.reading-body{background:var(--page);overflow-x:hidden;--ui:"SF Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
+body.reading-body svg{stroke-width:1.8}
+body.reading-body .phead h1{font-size:17px}
 #app.reading{max-width:100%;padding:0 0 8px;background:var(--page)}
 #app.reading .appbar,#app.reading .caption,#app.reading .closing,#app.reading .ann{display:none}
 #app.reading .tabbar{bottom:0;border-radius:0;background:var(--page);border-top:1px solid var(--frame-1);-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px 4px calc(3px + env(safe-area-inset-bottom,0px));z-index:30}
@@ -574,6 +576,8 @@ html[data-theme="light"] .qpage{background:var(--qpage-bg,#fbf5e6)}
 .tayat{margin:0;font-family:var(--qm);font-size:19px;line-height:1.95;color:var(--ink);text-align:justify;border-inline-start:2px solid var(--gold-2);padding-inline-start:10px}
 .ttext{margin:0;font-size:15px;line-height:1.95;color:var(--ink);text-align:justify}
 
+@font-face{font-family:'App Sans Arabic';src:url('fonts/notosans-var.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'App Naskh Arabic';src:url('fonts/naskh-var.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
 @font-face{font-family:'KFGQPC Hafs';src:url('fonts/kfgqpc_hafs_uthmanic_script.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Amiri Quran';src:url('fonts/AmiriQuran.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
 .city-scroll{max-height:min(58vh,520px);overflow:auto;-webkit-overflow-scrolling:touch;padding-inline-end:2px}
@@ -1795,7 +1799,7 @@ function countdown(ms) {
         gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.3 14.2a7.6 7.6 0 0 0 0-4.4l1.9-1.5-1.9-3.3-2.3 1a7.6 7.6 0 0 0-3.8-2.2L12.7 1.5h-3.8L8.4 3.8A7.6 7.6 0 0 0 4.6 6l-2.3-1L.4 8.3l1.9 1.5a7.6 7.6 0 0 0 0 4.4L.4 15.7l1.9 3.3 2.3-1a7.6 7.6 0 0 0 3.8 2.2l.5 2.3h3.8l.5-2.3a7.6 7.6 0 0 0 3.8-2.2l2.3 1 1.9-3.3z"/>'
     };
     function icon(name) {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
     }
     function linkTile(href, ic, title, meta, wide) {
         return '<a class="tile5' + (wide ? ' wide' : '') + '" href="' + href + '"><span class="ic">' + icon(ic) + '</span>' +
@@ -3495,7 +3499,7 @@ function verseText(s, a) {
         (HAD.manifest.collections || []).forEach(function (c) {
             h += '<a class="had-tile" href="#/hadith/c/' + c.id + '"><b>' + esc(c.name) + '</b>' +
                 '<small>' + arNum(c.count) + ' حديث</small>' +
-                '<em>' + ar(c.books) + ' كتاب</em></a>';
+                '<em>' + booksWord(c.books) + '</em></a>';
         });
         h += '</div></div>';
         h += '<div class="had-actions"><button type="button" class="gold-pill" data-act="had-dl-all">' + icon('refresh') + 'نزّل كل الحديث</button>' +
@@ -3531,7 +3535,7 @@ function verseText(s, a) {
         (idx.books || []).forEach(function (bk) {
             var cached = !!HAD.books[id + '/' + bk.b];
             h += '<a class="set-row" href="#/hadith/c/' + id + '/b/' + bk.b + '"><span class="sico">' + icon('bookopen') + '</span>' +
-                '<span class="set-txt"><b>' + esc(bk.t || ('باب ' + bk.b)) + '</b><small>' + ar(bk.n) + ' حديث · ' + Math.round(bk.z / 1024) + ' ك.ب</small></span>' +
+                '<span class="set-txt"><b>' + esc(bk.t || ('باب ' + bk.b)) + '</b><small>' + ar(bk.n) + ' حديث · ' + arNum(Math.round(bk.z / 1024)) + ' ك.ب</small></span>' +
                 '<span class="chev">' + (cached ? icon('check') : icon('arrow-left')) + '</span></a>';
         });
         h += '</div></div>';
@@ -3700,6 +3704,7 @@ function verseText(s, a) {
             .replace(/[\uE000-\uF8FF]/g, ' ')            // private-use glyphs
             .replace(/[\uFD40-\uFDCF\uFDFE\uFDFF]/g, ' ')   // footnote ligature placeholders from turath
             .replace(/[\uFD3E\uFD3F]/g, function (ch) { return ch === '\uFD3E' ? '(' : ')'; })
+            .replace(/"(\s*[^"\n]{1,60}\s*)"/g, '\u00AB$1\u00BB')  // turath wraps headings in straight quotes
             .replace(/\(\s*\)/g, ' ')                  // empty brackets
             .replace(/\u060C{2,}/g, '\u060C')
             .replace(/[\u061B\u061F]{2,}/g, ' ')
@@ -3757,7 +3762,7 @@ function verseText(s, a) {
         h += '<div class="set-group"><p class="set-label">الكتب · ' + booksCount((s.books || []).length) + '</p><div class="set-list lib-list">';
         (s.books || []).forEach(function (b) {
             h += '<a class="set-row" href="#/library/b/' + b.id + '/1"><span class="sico">' + icon('bookopen') + '</span>' +
-                '<span class="set-txt"><b>' + esc(b.name) + '</b><small>' + ar(b.pages) + ' صفحة · ' + Math.max(1, Math.round(b.bytes / 1024)) + ' ك.ب' + (b.author ? ' · ' + esc(b.author) : '') + '</small></span>' +
+                '<span class="set-txt"><b>' + esc(b.name) + '</b><small>' + ar(b.pages) + ' صفحة · ' + arNum(Math.max(1, Math.round(b.bytes / 1024))) + ' ك.ب' + (b.author ? ' · ' + esc(b.author) : '') + '</small></span>' +
                 '<span class="chev">' + icon('arrow-left') + '</span></a>';
         });
         h += '</div></div>';
