@@ -1672,6 +1672,27 @@ function countdown(ms) {
         if (node) { node.textContent = message; node.hidden = !message; }
     }
 
+    // أي دوسة أو زرار في أي مكان يوقف الأذان
+    var adhanStopAt = 0;
+    function stopAdhan() {
+        if (adhanAudio.paused) return false;
+        adhanAudio.pause();
+        adhanAudio.currentTime = 0;
+        if (state.adhanOn) { state.adhanOn = false; save(); }
+        adhanStopAt = Date.now();
+        say('');
+        if (document.querySelector('[data-act="toggle-adhan"]')) render();
+        return true;
+    }
+    ['pointerdown', 'keydown', 'click'].forEach(function (type) {
+        document.addEventListener(type, function (event) {
+            if (type === 'click' && Date.now() - adhanStopAt < 400) { event.preventDefault(); event.stopPropagation(); return; }
+            if (adhanAudio.paused) return;
+            stopAdhan();
+            if (type !== 'click') event.stopPropagation();
+        }, true);
+    });
+
     function playAdhan() {
         adhanAudio.currentTime = 0;
         var attempt = adhanAudio.play();
@@ -3998,6 +4019,20 @@ function verseText(s, a) {
         var h = '<header class="phead"><h1>' + esc(s ? s.name : 'المكتبة') + '</h1><div class="appbar-tools">' +
             '<a class="icon-btn" href="#/library" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
         if (!s) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل القسم…</p>';
+        // أبواب الفقه: من فهرس الكتاب اللي عنده عناوين أبواب في مصدره
+        if (id === 'fiqh') {
+            var bt = libToc('9006');
+            h += '<div class="set-group"><p class="set-label">الأبواب · متن أبي شجاع</p><div class="set-list lib-list">';
+            if (!bt) h += '<p class="note" style="margin:10px 16px">بنحمّل الأبواب…</p>';
+            else (bt.headings || []).forEach(function (x) {
+                if (!x.t || Number(x.l) > 2) return;
+                h += '<a class="set-row" href="#/library/b/9006/' + (x.p || 1) + '">' +
+                    '<span class="sico">' + icon('bookopen') + '</span>' +
+                    '<span class="set-txt"><b>' + esc(x.t) + '</b><small>صفحة ' + ar(x.p || 1) + '</small></span>' +
+                    '<span class="chev">' + icon('arrow-left') + '</span></a>';
+            });
+            h += '</div></div>';
+        }
         h += '<div class="set-group"><p class="set-label">الكتب · ' + booksCount((s.books || []).length) + '</p><div class="set-list lib-list">';
         (s.books || []).forEach(function (b) {
             h += '<a class="set-row" href="#/library/b/' + b.id + '/1"><span class="sico">' + icon('bookopen') + '</span>' +
@@ -4869,15 +4904,15 @@ function verseText(s, a) {
         touchStart = null;
         if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
             swipeAt = Date.now();
-            turnPage(dx < 0 ? 1 : -1);      // right to left = the next page, like the printed mushaf
+            turnPage(dx > 0 ? 1 : -1);      // swipe starting left and moving right = the next page
         }
     }, { passive: true });
     document.addEventListener('keydown', function (event) {
         if (!onQuranRoute()) return;
         var tag = (event.target && event.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (event.key === 'ArrowLeft') { event.preventDefault(); turnPage(1); return; }
-        if (event.key === 'ArrowRight') { event.preventDefault(); turnPage(-1); }
+        if (event.key === 'ArrowRight') { event.preventDefault(); turnPage(1); return; }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); turnPage(-1); }
     });
     window.addEventListener('resize', function () {
         if (onQuranRoute() && MUSHAF) { render(); setTimeout(fitMushaf, 0); }
