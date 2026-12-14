@@ -144,13 +144,14 @@ function start(){
   }).catch(function(e){ renderLogin(e.message); });
 }
 function shell(inner){
-  var tabs = [['adhkar','الأذكار'],['quran','القرآن'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
+  var tabs = [['adhkar','الأذكار'],['sections','الأقسام'],['quran','القرآن'],['radio','الإذاعة'],['ann','الإعلانات'],['stats','الإحصائيات'],['app','التطبيق'],['account','كلمة السر']];
   main.innerHTML = '<div class="tabs">' + tabs.map(function(t){ return '<button type="button" class="tab' + (S.tab===t[0]?' on':'') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + inner;
 
 }
 function showTab(t){
   S.tab = t;
   if (t === 'adhkar') return loadAdhkar();
+  if (t === 'sections') return loadSections();
   if (t === 'radio') return loadRadio();
   if (t === 'ann') return loadAnn();
   if (t === 'stats') return loadStats();
@@ -350,6 +351,125 @@ function renderStats(){
     '<p class="mut">«الجهاز» هنا معناه متصفح أو تثبيت واحد للتطبيق، وليه معرّف عشوائي بيتحفظ جوه الجهاز. تثبيت جديد، أو مسح بيانات التطبيق، أو فتح التطبيق في متصفح تاني، بيعمل معرّف جديد وبيتحسب جهاز جديد. مفيش أي بيانات شخصية في المعرّف ده.</p>' +
     '<p class="mut">كل الأرقام بتتحسب بتوقيت القاهرة، واليوم بيبدأ ١٢ بالليل بتوقيت القاهرة.</p></div>';
   shell(h);
+}
+
+/* ---------------- sections: any content area, driven by its own schema ----------------
+   A section is one row in `sections` with a schema; its content is rows in `section_items`.
+   Adding a new section is data, not code: no tab, no function, no deploy. */
+function normalizeSchema(sc){
+  var f = (sc && sc.fields) || sc || [];
+  return Array.isArray(f) ? f : [];
+}
+function loadSections(){
+  guard(Promise.all([
+    rest('GET','sections?select=*&order=sort.asc,id.asc'),
+    rest('GET','section_items?select=*&order=section_id.asc,sort.asc,id.asc')
+  ])).then(function(r){ S.sections = r[0] || []; S.secItems = r[1] || []; renderSections(); });
+}
+function findSection(id){ return (S.sections||[]).filter(function(x){ return x.id === id; })[0]; }
+function secItems(id){ return (S.secItems||[]).filter(function(x){ return x.section_id === id; }); }
+function itemPreview(schema, data){
+  data = data || {};
+  var f = schema.filter(function(x){ return x.type !== 'bool'; })[0] || schema[0];
+  if (!f) return '(عنصر)';
+  var v = data[f.k];
+  if (v === undefined || v === null || v === '') return '(بدون ' + (f.label || f.k) + ')';
+  v = String(v);
+  return v.length > 90 ? v.slice(0, 90) + '…' : v;
+}
+function renderSections(){
+  if (S.openSec) return renderSecItems();
+  var h = '<div class="card"><h2>الأقسام</h2><p class="mut">كل قسم بيتحكم في محتواه من هنا: تضيف، تعدّل، تحذف، وترتّب — من غير كود.</p></div>';
+  if (!(S.sections||[]).length) {
+    h += '<div class="card"><p class="mut">مفيش أقسام في القاعدة. شغّل ملف <b>panel.sql</b> في Supabase عشان تتزرع الأقسام الأساسية.</p></div>';
+  }
+  h += (S.sections||[]).map(function(sc,i){
+    var n = secItems(sc.id).length;
+    return '<div class="card"><div class="row"><h3 class="grow" style="margin:0">' + esc(sc.title) + '</h3>' +
+      '<span class="pill' + (sc.active?'':' off') + '">' + (sc.active?'ظاهر':'مخفي') + '</span></div>' +
+      '<p class="mut">' + esc(sc.id) + ' · ' + n + ' عنصر</p>' +
+      '<div class="row"><button class="b sm" data-act="sec-open" data-id="' + esc(sc.id) + '" type="button">فتح</button>' +
+      '<button class="b sec sm" data-act="sec-toggle" data-id="' + esc(sc.id) + '" type="button">' + (sc.active?'إخفاء':'إظهار') + '</button>' +
+      '<button class="b sec sm" data-act="sec-up" data-id="' + esc(sc.id) + '" type="button"' + (i===0?' disabled':'') + '>▲</button>' +
+      '<button class="b sec sm" data-act="sec-down" data-id="' + esc(sc.id) + '" type="button"' + (i===S.sections.length-1?' disabled':'') + '>▼</button>' +
+      '</div></div>';
+  }).join('');
+  shell(h);
+}
+function renderSecItems(){
+  var sc = findSection(S.openSec);
+  if (!sc) { S.openSec = null; return renderSections(); }
+  var schema = normalizeSchema(sc.schema), list = secItems(sc.id);
+  var h = '<div class="row" style="margin-bottom:10px"><button class="b sec sm" data-act="sec-back" type="button">← الأقسام</button><b class="grow">' + esc(sc.title) + '</b></div>';
+  if (!S.editItem) h += '<div class="card"><button class="b" data-act="item-new" type="button">+ إضافة عنصر</button></div>';
+  if (S.editItem) h += itemForm(schema, S.editItem === 'new' ? null : list.filter(function(x){ return String(x.id) === String(S.editItem); })[0]);
+  h += list.map(function(it,i){
+    return '<div class="card"><p style="margin:0 0 6px">' + esc(itemPreview(schema, it.data)) + '</p>' +
+      '<div class="row"><button class="b sm" data-act="item-edit" data-id="' + it.id + '" type="button">تعديل</button>' +
+      '<button class="b sec sm" data-act="item-toggle" data-id="' + it.id + '" type="button">' + (it.active?'إخفاء':'إظهار') + '</button>' +
+      '<button class="b sec sm" data-act="item-up" data-id="' + it.id + '" type="button"' + (i===0?' disabled':'') + '>▲</button>' +
+      '<button class="b sec sm" data-act="item-down" data-id="' + it.id + '" type="button"' + (i===list.length-1?' disabled':'') + '>▼</button>' +
+      '<button class="b bad sm" data-act="item-del" data-id="' + it.id + '" type="button">حذف</button></div></div>';
+  }).join('');
+  shell(h);
+}
+function itemForm(schema, item){
+  var data = (item && item.data) || {};
+  var h = '<div class="card"><h3>' + (item ? 'تعديل عنصر' : 'عنصر جديد') + '</h3>';
+  schema.forEach(function(f){
+    var v = data[f.k] !== undefined ? data[f.k] : (f['default'] !== undefined ? f['default'] : '');
+    var k = esc(f.k);
+    if (f.type === 'bool') {
+      h += '<label class="chk"><input data-k="' + k + '" data-t="bool" type="checkbox"' + (v?' checked':'') + '> ' + esc(f.label || f.k) + '</label>';
+      return;
+    }
+    h += '<label>' + esc(f.label || f.k) + '</label>';
+    if (f.type === 'longtext') h += '<textarea data-k="' + k + '" data-t="longtext">' + esc(v) + '</textarea>';
+    else if (f.type === 'number') h += '<input data-k="' + k + '" data-t="number" type="number" inputmode="numeric" value="' + esc(v) + '">';
+    else if (f.type === 'choice') h += '<select data-k="' + k + '" data-t="choice">' + (f.options||[]).map(function(o){
+      var val = (o && o.v !== undefined) ? o.v : o, lab = (o && o.label) ? o.label : o;
+      return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(lab) + '</option>';
+    }).join('') + '</select>';
+    else if (f.type === 'color') h += '<input data-k="' + k + '" data-t="color" type="color" value="' + esc(v || '#fbf5e6') + '">';
+    else h += '<input data-k="' + k + '" data-t="text" value="' + esc(v) + '">';
+  });
+  h += '<p><button class="b" data-act="item-save" type="button">حفظ</button> <button class="b sec" data-act="item-cancel" type="button">إلغاء</button></p></div>';
+  return h;
+}
+function readForm(schema){
+  var out = {};
+  schema.forEach(function(f){
+    var el = document.querySelector('[data-k="' + f.k + '"]');
+    if (!el) return;
+    var t = el.getAttribute('data-t');
+    if (t === 'bool') out[f.k] = !!el.checked;
+    else if (t === 'number') out[f.k] = el.value === '' ? null : Number(el.value);
+    else out[f.k] = el.value;
+  });
+  return out;
+}
+function saveItem(){
+  var sc = findSection(S.openSec);
+  if (!sc) return;
+  var schema = normalizeSchema(sc.schema), data = readForm(schema), list = secItems(sc.id);
+  if (S.editItem === 'new') {
+    var maxSort = list.length ? Math.max.apply(null, list.map(function(x){ return Number(x.sort) || 0; })) : 0;
+    return guard(rest('POST','section_items', { section_id: sc.id, data: data, sort: maxSort + 1, active: true }, 'return=minimal'))
+      .then(function(){ S.editItem = null; loadSections(); });
+  }
+  return guard(rest('PATCH','section_items?id=eq.' + encodeURIComponent(S.editItem), { data: data }))
+    .then(function(){ S.editItem = null; loadSections(); });
+}
+function moveRow(table, rows, id, dir, key){
+  key = key || 'id';
+  var at = rows.map(function(x){ return String(x[key]); }).indexOf(String(id));
+  var to = at + dir;
+  if (at < 0 || to < 0 || to >= rows.length) return Promise.resolve();
+  var a = rows[at], b = rows[to];
+  return Promise.all([
+    rest('PATCH', table + '?' + key + '=eq.' + encodeURIComponent(a[key]), { sort: b.sort }),
+    rest('PATCH', table + '?' + key + '=eq.' + encodeURIComponent(b[key]), { sort: a.sort })
+  ]);
 }
 
 /* ---------------- quran ---------------- */
@@ -633,8 +753,19 @@ function findCat(id){ return S.cats.filter(function(c){ return c.id === id; })[0
 function findItem(id){ return S.items.filter(function(i){ return String(i.id) === String(id); })[0]; }
 document.addEventListener('click', function(ev){
   var t = ev.target.closest('[data-tab],[data-act]'); if (!t) return;
-  if (t.dataset.tab) { S.openCat = null; showTab(t.dataset.tab); return; }
+  if (t.dataset.tab) { S.openCat = null; S.openSec = null; S.editItem = null; showTab(t.dataset.tab); return; }
   var a = t.dataset.act, id = t.dataset.id;
+  if (a === 'sec-open') { S.openSec = id; S.editItem = null; return renderSecItems(); }
+  if (a === 'sec-back') { S.openSec = null; S.editItem = null; return renderSections(); }
+  if (a === 'sec-toggle') { var sc1 = findSection(id); return guard(rest('PATCH','sections?id=eq.' + encodeURIComponent(id), { active: !sc1.active })).then(loadSections); }
+  if (a === 'sec-up' || a === 'sec-down') { return guard(moveRow('sections', S.sections, id, a === 'sec-up' ? -1 : 1)).then(loadSections); }
+  if (a === 'item-new') { S.editItem = 'new'; return renderSecItems(); }
+  if (a === 'item-edit') { S.editItem = id; return renderSecItems(); }
+  if (a === 'item-cancel') { S.editItem = null; return renderSecItems(); }
+  if (a === 'item-save') { return saveItem(); }
+  if (a === 'item-del') { if (!window.confirm('حذف العنصر؟')) return; return guard(rest('DELETE','section_items?id=eq.' + encodeURIComponent(id))).then(loadSections); }
+  if (a === 'item-toggle') { var it1 = (S.secItems||[]).filter(function(x){ return String(x.id) === String(id); })[0]; return guard(rest('PATCH','section_items?id=eq.' + encodeURIComponent(id), { active: !it1.active })).then(loadSections); }
+  if (a === 'item-up' || a === 'item-down') { return guard(moveRow('section_items', secItems(S.openSec), id, a === 'item-up' ? -1 : 1)).then(loadSections); }
   if (a === 'import') return importDefaults();
   if (a === 'open') { S.openCat = id; return renderAdhkar(); }
   if (a === 'back') { S.openCat = null; return renderAdhkar(); }

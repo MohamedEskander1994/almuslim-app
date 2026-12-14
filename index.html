@@ -535,23 +535,6 @@ a.wcard{color:inherit;text-decoration:none}
 .qm1{top:-2px;left:50%;margin-left:-2px}.qm2{bottom:-2px;left:50%;margin-left:-2px}
 .qm3{left:-2px;top:50%;margin-top:-2px}.qm4{right:-2px;top:50%;margin-top:-2px}
 .qbody{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:0;--q:26px;--lh:1.7;overflow:hidden}
-.qbody.is-img{display:block;padding:0;overflow:auto;background:var(--imgbg,#fff);-webkit-overflow-scrolling:touch}
-.qbody.is-img img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
-.qpage.is-img{padding:0;display:flex;flex-direction:column;justify-content:center}
-.qframe.is-img{flex:0 0 auto;margin:0 auto;padding:2px;max-width:100%}
-.qframe.is-img::before{display:none}
-.qpage.is-img.is-edge{padding:0;border:1px solid var(--frame-1);border-radius:0}
-.qpage.is-img.is-edge .qframe.is-img{padding:0;border:0;border-radius:0;width:100%;min-height:0;flex:1;display:flex}
-.qpage.is-img.is-edge .qbody.is-img{border-radius:0;overflow:hidden;position:relative;flex:1;height:100%}
-.qpage.is-img.is-edge .qbody.is-img{display:flex;align-items:center;justify-content:center}
-.qpage.is-img.is-edge .qbody.is-img img{width:100%;height:auto;max-width:100%;flex:0 0 auto}
-.qwrap.is-panning .qfootbar{opacity:.18;transition:opacity .15s}
-.qwrap.is-panning .qpageimg{transition:none}
-.qwrap.is-img .qbar{padding:1px 6px;min-height:34px}
-.qwrap.is-img .qbar-title{display:none}
-.qwrap.is-img .qfootbar{bottom:46px}
-.qwrap.is-img .qpill{height:30px;min-width:30px;padding:0 8px}
-.qwrap.is-img .qpage{padding-bottom:84px}
 .qline{display:flex;justify-content:space-between;align-items:center;gap:.1em;direction:rtl;white-space:nowrap;font-family:var(--qm);font-size:var(--q);line-height:var(--lh);color:var(--qpage-ink,var(--ink));min-height:0;min-width:0}
 /* one fixed height for the ayah lines only: the surah band and the bismillah keep their own box */
 .qline:not(.qbasm):not(.qtitle){height:calc(var(--q) * var(--lh))}
@@ -1356,6 +1339,55 @@ function countdown(ms) {
         }).catch(function () { /* offline or paused: keep cached/built-in content */ });
     }
 
+    /* ---- الأقسام اللي بتتدار من اللوحة: قارئ لكل قسم، ومفيش حاجة بتتغيّر لو الجداول فاضية أو مش موجودة ---- */
+    var PANEL = { sections: [], items: [], loaded: false };
+    var PANEL_KHATMA = null, PANEL_HISN = [], PANEL_TASMI3 = [];
+    var SECTION_READERS = {};                      // section id -> function (rows, section)
+
+    function panelItems(id) {
+        return (PANEL.items || []).filter(function (x) { return x.section_id === id && x.active !== false; })
+            .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); })
+            .map(function (x) { return x.data || {}; });
+    }
+    function loadPanelSections() {
+        if (!REMOTE_ON) return;
+        Promise.all([
+            remoteGet('sections?select=id,schema,sort,active&active=eq.true&order=sort.asc'),
+            remoteGet('section_items?select=section_id,data,sort,active&active=eq.true&order=section_id.asc,sort.asc&limit=2000')
+        ]).then(function (r) {
+            PANEL.sections = r[0] || [];
+            PANEL.items = r[1] || [];
+            PANEL.loaded = true;
+            PANEL.sections.forEach(function (sc) {
+                var fn = SECTION_READERS[sc.id];
+                if (!fn) return;
+                try { fn(panelItems(sc.id), sc); } catch (error) { /* a bad row never breaks the app */ }
+            });
+            if (view.page === null) render();
+        }).catch(function () { PANEL.loaded = false; });   // tables missing or offline: today's behaviour stands
+    }
+
+    // إعدادات صفحة المصحف: حجم الخط الافتراضي ولون الصفحة، وبيحترم اختيار المستخدم لو اختار بنفسه
+    SECTION_READERS.mushaf = function (rows) {
+        var r = rows[0];
+        if (!r) return;
+        if (r.font && ['small', 'medium', 'large'].indexOf(r.font) >= 0 && !state.quranFontSet) remote.quranFont = r.font;
+        if (r.bg && /^#[0-9a-fA-F]{6}$/.test(r.bg)) {
+            remote.quranBg = r.bg;
+            document.documentElement.style.setProperty('--qpage-bg', remote.quranBg);
+            document.documentElement.style.setProperty('--qpage-ink', quranInk(remote.quranBg));
+        }
+    };
+    // خطة الختمة: الأيام الافتراضية اللي بتظهر في شاشة الختمة
+    SECTION_READERS.khatma = function (rows) {
+        var r = rows[0];
+        if (!r) return;
+        PANEL_KHATMA = { days: Number(r.days) || 30, pagesPerDay: Number(r.pagesPerDay) || null };
+    };
+    // حصن المسلم والتسميع: المحتوى جاهز في الذاكرة لشاشاتهم
+    SECTION_READERS.hisn = function (rows) { PANEL_HISN = rows; };
+    SECTION_READERS.tasmi3 = function (rows) { PANEL_TASMI3 = rows; };
+
     function announcementsHtml() {
         var now = Date.now();
         return remote.announcements.filter(function (a) {
@@ -1534,17 +1566,6 @@ function countdown(ms) {
                 out.push({ s: run[0], a: run[1] });
             });
         });
-        return out;
-    }
-    function ayahRun(start, stop) {
-        var out = [], s = start.s, a = start.a, guard = 0;
-        while (guard++ < 40) {
-            if (stop && (s > stop.s || (s === stop.s && a >= stop.a))) break;
-            out.push({ s: s, a: a });
-            var n = surahAyahCount(s);
-            if (n && a >= n) { s += 1; a = 1; if (s > 114) break; }
-            else { a += 1; }
-        }
         return out;
     }
     function pageList(page) {
@@ -1821,12 +1842,6 @@ function countdown(ms) {
         } catch (error) { return null; }
     }
 
-    function dateLabel(date) {
-        return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
-            weekday: 'long', day: 'numeric', month: 'long', timeZone: PRAYER_TIME_ZONE,
-        }).format(date);
-    }
-
     function esc(text) {
         return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -1864,16 +1879,6 @@ function countdown(ms) {
     function icon(name) {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
     }
-    function linkTile(href, ic, title, meta, wide) {
-        return '<a class="tile5' + (wide ? ' wide' : '') + '" href="' + href + '"><span class="ic">' + icon(ic) + '</span>' +
-            '<span class="tx"><span class="t">' + esc(title) + '</span><span class="m">' + esc(meta) + '</span></span></a>';
-    }
-    function actTile(act, ic, title, meta, on, pillText) {
-        return '<button type="button" class="tile5' + (on ? ' is-on' : '') + '" data-act="' + act + '"><span class="ic">' + icon(ic) + '</span>' +
-            '<span class="tx"><span class="t">' + esc(title) + '</span><span class="m">' + esc(meta) + '</span></span>' +
-            '<span class="pill">' + esc(pillText) + '</span></button>';
-    }
-
     /* ===== theme ===== */
     var THEME_KEY = STORE_KEY + '.theme';
 
@@ -1907,12 +1912,6 @@ function countdown(ms) {
             '<div class="appbar-tools">' +
             (withTheme ? '<button type="button" class="icon-btn" data-act="theme" aria-label="تبديل الوضع الليلي والنهاري">' + icon(themeIcon()) + '</button>' : '') +
             '<a class="icon-btn" href="#/settings" aria-label="الإعدادات">' + icon('gear') + '</a></div></header>';
-    }
-
-    function pageHead(title) {
-        return '<header class="phead"><h1>' + esc(title) + '</h1>' +
-            '<div class="appbar-tools"><button type="button" class="icon-btn" data-act="theme" aria-label="تبديل الوضع الليلي والنهاري">' + icon(themeIcon()) + '</button>' +
-            '<a class="icon-btn" href="#/" aria-label="الرئيسية">' + icon('home') + '</a></div></header>';
     }
 
     function skyline() {
@@ -2092,29 +2091,7 @@ function mushafPage() {
 }
 
 /* the printed-page image mode was removed: the text mushaf is the only view */
-function imgMode() { return false; }
 function curPage() { return mushafPage(); }
-
-function tintHex(raw) {                        // the chosen page colour, lightened if it would bury the ink
-    var v = String(raw || '').trim();
-    var m = /^#?([0-9a-f]{6})$/i.exec(v);
-    var r, g, b;
-    if (m) { r = parseInt(m[1].slice(0, 2), 16); g = parseInt(m[1].slice(2, 4), 16); b = parseInt(m[1].slice(4, 6), 16); }
-    else {
-        var m2 = /^rgba?\(([^)]+)\)/.exec(v);
-        if (m2) { var parts = m2[1].split(','); r = Number(parts[0]); g = Number(parts[1]); b = Number(parts[2]); }
-        else { r = 251; g = 245; b = 230; }
-    }
-    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    if (lum < 0.62) {                          // too dark for black ink: lift it towards white
-        var k = 0.62 / Math.max(0.08, lum);
-        r = Math.min(255, Math.round(r * k + (255 - r) * 0.18));
-        g = Math.min(255, Math.round(g * k + (255 - g) * 0.18));
-        b = Math.min(255, Math.round(b * k + (255 - b) * 0.18));
-    }
-    function h(x) { x = Math.max(0, Math.min(255, Math.round(x))); return (x < 16 ? '0' : '') + x.toString(16); }
-    return '#' + h(r) + h(g) + h(b);
-}
 
 function loadMushaf() {
     if (MUSHAF) return;
@@ -2802,7 +2779,6 @@ function qjumpSheet() {
 
 var IMGZ = { z: 1, x: 0, y: 0, active: false, moved: false };
 function imgClamp() {
-    var im = document.getElementById('qpageimg'), box = document.getElementById('qbody');
     if (!im || !box) return;
     var w = box.clientWidth, h = box.clientHeight;
     var iw = im.offsetWidth * IMGZ.z, ih = im.offsetHeight * IMGZ.z;
@@ -2811,13 +2787,11 @@ function imgClamp() {
     IMGZ.y = Math.max(-my, Math.min(0, IMGZ.y));
 }
 function imgApply() {
-    var im = document.getElementById('qpageimg');
     if (!im) return;
     imgClamp();
     im.style.transform = 'translate3d(' + IMGZ.x.toFixed(1) + 'px,' + IMGZ.y.toFixed(1) + 'px,0) scale(' + IMGZ.z.toFixed(3) + ')';
 }
 function imgGlide(vx, vy) {                 // momentum after a flick
-    var im = document.getElementById('qpageimg');
     if (!im) return;
     function step() {
         vx *= 0.92; vy *= 0.92;
@@ -2830,79 +2804,8 @@ function imgGlide(vx, vy) {                 // momentum after a flick
 }
 function imgSettle() {
     var wrap = document.querySelector('.qwrap');
-    if (wrap) wrap.classList.remove('is-panning');
     state.mushafZoom = Math.max(1, Math.min(3, IMGZ.z));
     save();
-}
-function imgInit() { return;   // fixed size: no zoom, no pan
-    
-    var box = document.getElementById('qbody'), im = document.getElementById('qpageimg');
-    if (!box || !im || box.__z) return;
-    box.__z = 1;
-    IMGZ.z = Math.max(1, Math.min(3, Number(state.mushafZoom) || 1.3));
-    IMGZ.x = 0; IMGZ.y = 0;
-    imgApply();
-    var pts = new Map(), start = null, last = null, vel = { x: 0, y: 0 }, pinch0 = 0, z0 = 1, lastTap = 0;
-    function two() { var a = []; pts.forEach(function (v) { a.push(v); }); return a; }
-    box.addEventListener('pointerdown', function (e) {
-        box.setPointerCapture(e.pointerId);
-        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        var wrap = document.querySelector('.qwrap');
-        if (wrap) wrap.classList.add('is-panning');
-        if (pts.size === 1) {
-            start = { x: e.clientX, y: e.clientY, ix: IMGZ.x, iy: IMGZ.y };
-            last = { x: e.clientX, y: e.clientY, t: Date.now() };
-            vel = { x: 0, y: 0 };
-            IMGZ.moved = false;
-        } else if (pts.size === 2) {
-            var p = two();
-            pinch0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-            z0 = IMGZ.z;
-        }
-    });
-    box.addEventListener('pointermove', function (e) {
-        if (!pts.has(e.pointerId)) return;
-        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pts.size >= 2) {
-            var p = two();
-            var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-            if (pinch0 > 0) { IMGZ.z = Math.max(1, Math.min(3, z0 * d / pinch0)); imgApply(); }
-            IMGZ.moved = true;
-            return;
-        }
-        if (!start) return;
-        var dx = e.clientX - start.x, dy = e.clientY - start.y;
-        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) IMGZ.moved = true;
-        IMGZ.x = start.ix + dx; IMGZ.y = start.iy + dy;
-        var now = Date.now();
-        if (last && now > last.t) { vel.x = (e.clientX - last.x) / (now - last.t) * 0.85; vel.y = (e.clientY - last.y) / (now - last.t) * 0.85; }
-        last = { x: e.clientX, y: e.clientY, t: now };
-        imgApply();
-    });
-    function up(e) {
-        pts.delete(e.pointerId);
-        if (pts.size === 0) {
-            if (!IMGZ.moved) {                       // tap: double tap toggles fit width <-> his zoom
-                var now = Date.now();
-                if (now - lastTap < 320) {
-                    IMGZ.z = IMGZ.z > 1.02 ? 1 : (Number(state.mushafZoom) || 1.3);
-                    IMGZ.x = 0; IMGZ.y = 0;
-                    imgApply();
-                    imgSettle();
-                    lastTap = 0;
-                    return;
-                }
-                lastTap = now;
-            } else if (Math.abs(vel.x) > 0.05 || Math.abs(vel.y) > 0.05) {
-                imgGlide(vel.x, vel.y);
-                return;
-            }
-            imgSettle();
-        }
-        if (pts.size < 2) { pinch0 = 0; }
-    }
-    box.addEventListener('pointerup', up);
-    box.addEventListener('pointercancel', up);
 }
 function readerView() {
     var index = mushafPage() - 1;
@@ -2943,8 +2846,6 @@ function quranView() {
 }
 
 function checkOverflow() { /* fixed 604-page layout */ }
-function repaginateKeepingPlace() { /* fixed 604-page layout */ }
-
 /* ---------- tafsir (الميسر), bundled in 30 juz chunks, loaded on demand ---------- */
 var TAFSIR = {};
 var TAFSIR_BUSY = {};
@@ -4398,6 +4299,7 @@ function verseText(s, a) {
     }
     function tasmee3View() {
         loadMushaf();
+    loadPanelSections();
         var c = tasCfg();
         var h = '<header class="phead"><h1>التسميع</h1><div class="appbar-tools">' +
             '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
@@ -4501,12 +4403,6 @@ function verseText(s, a) {
     }
 
     var NAV = [['#/quran', 'المصحف', 'quran'], ['#/khatma', 'ختمة', 'flag'], ['#/index', 'الفهرس', 'layers'], ['#/bookmarks', 'علاماتي', 'mark']];
-
-    function hijriBlock(now, here) {
-        var h = hijriLabel(now, here);
-        if (!h) return '';
-        return '<div class="hijri"><span class="hijri-day">' + esc(h.day) + '</span><span class="hijri-txt"><b>' + esc(h.month) + '</b><small>' + esc(h.year) + ' هـ</small></span></div>';
-    }
 
     // ---------- actions ----------
     document.addEventListener('click', function (event) {
@@ -4642,7 +4538,7 @@ function verseText(s, a) {
             ayahToast(state.khatma.pos > KH_TOTAL ? 'تمت الختمة' : 'تم ورد اليوم');
             return;
         }
-        if (act === 'kh-edit') { view.khEdit = true; view.khPick = state.khatma ? state.khatma.days : 30; view.khCustom = ''; render(); window.scrollTo(0, 0); return; }
+        if (act === 'kh-edit') { view.khEdit = true; view.khPick = state.khatma ? state.khatma.days : (PANEL_KHATMA && PANEL_KHATMA.days ? PANEL_KHATMA.days : 30); view.khCustom = ''; render(); window.scrollTo(0, 0); return; }
         if (act === 'kh-cancel') { view.khEdit = false; view.khCustom = ''; render(); window.scrollTo(0, 0); return; }
         if (act === 'kh-reset') { state.khatma = null; view.khEdit = false; view.khCustom = ''; save(); render(); window.scrollTo(0, 0); return; }
         if (act === 'open-adhkar') {
