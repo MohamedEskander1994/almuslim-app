@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>المسلم</title>
+<title>المُسْلِم</title>
 <style>
 /* ===== المسلم · dark navy + gold ===== */
 :root{
@@ -1725,6 +1725,8 @@ function countdown(ms) {
                 if (n) { n.textContent = view.notice; n.hidden = false; }
                 continue;
             }
+            // جوه التطبيق الأذان بيتشغّل من النيتف؛ الصفحة متشغّلش نسخة تانية
+            if (window.AlmuslimApp) { continue; }
             playAdhan();
         }
     }
@@ -1972,7 +1974,7 @@ function countdown(ms) {
 
     /* ===== shared bits ===== */
     function appbar(title, withTheme) {
-        return '<header class="appbar"><div class="brand"><b>المسلم</b><span>' + esc(title) + '</span></div>' +
+        return '<header class="appbar"><div class="brand"><b>المُسْلِم</b><span>' + esc(title) + '</span></div>' +
             '<div class="appbar-tools">' +
             (withTheme ? '<button type="button" class="icon-btn" data-act="theme" aria-label="تبديل الوضع الليلي والنهاري">' + icon(themeIcon()) + '</button>' : '') +
             '<a class="icon-btn" href="#/settings" aria-label="الإعدادات">' + icon('gear') + '</a></div></header>';
