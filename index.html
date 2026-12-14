@@ -50,7 +50,7 @@ html[data-theme="light"]{
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);
-  line-height:1.6;-webkit-font-smoothing:antialiased;
+  line-height:1.68;-webkit-font-smoothing:antialiased;
 }
 body::before{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--pattern);
@@ -65,7 +65,7 @@ button{font-family:inherit}
 /* ===== app header ===== */
 .appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px}
 .brand{display:flex;flex-direction:column;gap:1px}
-.brand b{font-size:17px;font-weight:700;color:var(--gold);letter-spacing:.2px}
+.brand b{font-size:17px;font-weight:700;color:var(--gold);letter-spacing:0}
 .brand span{font-size:11px;color:var(--ink-3)}
 .appbar-tools{display:flex;align-items:center;gap:8px}
 .icon-btn{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -99,13 +99,8 @@ button{font-family:inherit}
 .quick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 4px;padding:16px 10px 6px}
 .quick::-webkit-scrollbar{display:none}
 .qitem{flex:0 0 22%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 1px 6px;background:none;border:0;color:var(--ink-2);font:inherit;font-size:11px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.qic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tink);background:var(--t1)}
+.qic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:var(--gold-wash);border:1px solid var(--line-2)}
 .qic svg{width:24px;height:24px}
-.qitem:nth-child(2) .qic{background:var(--t2)}
-.qitem:nth-child(3) .qic{background:var(--t3)}
-.qitem:nth-child(4) .qic{background:var(--t4)}
-.qitem:nth-child(5) .qic{background:var(--t5)}
-.qitem:nth-child(6) .qic{background:var(--t6)}
 .qitem[aria-current="page"]{color:var(--ink)}
 .qitem[aria-current="page"] .qic{box-shadow:0 0 0 2px var(--gold) inset,0 0 0 3px var(--bg)}
 .qitem:active .qic{transform:scale(.95)}
@@ -114,7 +109,7 @@ button{font-family:inherit}
 /* ===== sections ===== */
 .sec{padding:14px 16px 2px}
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
-.sec-title{margin:0;font-size:16px;font-weight:700;color:var(--gold);letter-spacing:.2px}
+.sec-title{margin:0;font-size:16px;font-weight:700;color:var(--gold);letter-spacing:0}
 .sec-link{font-size:12px;color:var(--ink-2);background:none;border:0;padding:4px 0;cursor:pointer;font-family:inherit}
 
 /* wide cards */
@@ -135,7 +130,7 @@ button{font-family:inherit}
 .check-text{display:grid;gap:1px;flex:1;text-align:start}
 .check-text b{font-size:14px;font-weight:700}
 .check-text span{font-size:11.5px;color:var(--ink-2)}
-.check-row .tile-ic{width:44px;height:44px;border-radius:12px;background:var(--t4);color:var(--tink);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.check-row .tile-ic{width:44px;height:44px;border-radius:12px;background:var(--gold-wash);border:1px solid var(--line-2);color:var(--gold);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 .check-row .tile-ic svg{width:22px;height:22px}
 .bar{height:4px;border-radius:99px;background:var(--raised);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold-2),var(--gold))}
@@ -337,10 +332,7 @@ button{font-family:inherit}
 .ad-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 16px 0}
 .ad-card{display:grid;justify-items:center;gap:6px;padding:18px 12px 16px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);color:var(--ink);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ad-card:active{transform:scale(.985)}
-.ad-ic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--t2);color:var(--tink);margin-bottom:2px}
-.ad-card:nth-child(2) .ad-ic{background:var(--t1)}
-.ad-card:nth-child(3) .ad-ic{background:var(--t3)}
-.ad-card:nth-child(4) .ad-ic{background:var(--t4)}
+.ad-ic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--gold-wash);border:1px solid var(--line-2);color:var(--gold);margin-bottom:2px}
 .ad-ic svg{width:27px;height:27px}
 .ad-name{font-size:14.5px;font-weight:700;text-align:center}
 .ad-count{font-size:11.5px;color:var(--ink-2)}
@@ -369,8 +361,8 @@ button{font-family:inherit}
 .ar-size{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--ink-2);font:inherit;font-size:12px;cursor:pointer;padding:0}
 .ar-size svg{width:15px;height:15px}
 .ar-body{flex:1;display:grid;align-content:center;gap:12px;padding:22px 18px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
-.ar-text{margin:0;font-family:var(--quran);line-height:2.05;color:var(--ink);font-size:var(--dhikr,21px)}
-.ar-ref{margin:0;font-family:var(--quran);font-size:calc(var(--dhikr,21px) * .68);line-height:1.9;color:var(--ink-2)}
+.ar-text{margin:0;font-family:"App Naskh Arabic",var(--qm);line-height:2.05;color:var(--ink);font-size:var(--dhikr,21px)}
+.ar-ref{margin:0;font-family:"App Naskh Arabic",var(--qm);font-size:calc(var(--dhikr,21px) * .68);line-height:1.9;color:var(--ink-2)}
 .ar-tap{margin:0;font-size:11.5px;color:var(--ink-3)}
 .ar-count{margin:0 auto 18px;display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;border:1px solid var(--line-2);background:var(--raised);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 .ar-count.is-done{background:var(--gold);border-color:transparent;color:var(--gold-ink)}
@@ -383,7 +375,7 @@ button{font-family:inherit}
 .ar-sheet{margin:0 14px;padding:12px 14px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line-2);display:grid;gap:8px}
 /* ===== tasbih ===== */
 .tas-wrap{display:grid;justify-items:center;gap:16px;padding:6px 16px 0;text-align:center}
-.tas-dhikr{font-family:var(--quran);font-size:24px;margin:0;color:var(--ink)}
+.tas-dhikr{font-family:"App Naskh Arabic",var(--qm);font-size:24px;margin:0;color:var(--ink)}
 .tas-count{width:min(74vw,268px);aspect-ratio:1;border-radius:50%;border:0;display:grid;place-content:center;gap:2px;cursor:pointer;font:inherit;color:var(--ink);background:radial-gradient(circle at 50% 30%,var(--card),var(--card-2));box-shadow:inset 0 0 0 1px var(--line-2),0 24px 50px -34px rgba(0,0,0,.9);position:relative;-webkit-tap-highlight-color:transparent}
 .tas-count::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed var(--line-2);opacity:.7}
 .tas-count.is-complete{color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-2),0 24px 50px -34px rgba(0,0,0,.9)}
@@ -635,7 +627,10 @@ html[data-theme="light"] .qpage{background:var(--qpage-bg,#fbf5e6)}
 .tayat{margin:0;font-family:var(--qm);font-size:19px;line-height:1.95;color:var(--ink);text-align:justify;border-inline-start:2px solid var(--gold-2);padding-inline-start:10px}
 .ttext{margin:0;font-size:15px;line-height:1.95;color:var(--ink);text-align:justify}
 
-@font-face{font-family:'App Sans Arabic';src:url('fonts/notosans-var.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'App Sans Arabic';src:url('fonts/plex-400.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'App Sans Arabic';src:url('fonts/plex-500.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'App Sans Arabic';src:url('fonts/plex-600.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'App Sans Arabic';src:url('fonts/plex-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:'App Naskh Arabic';src:url('fonts/naskh-var.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
 @font-face{font-family:'KFGQPC Hafs';src:url('fonts/kfgqpc_hafs_uthmanic_script.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'Amiri Quran';src:url('fonts/AmiriQuran.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -1904,20 +1899,46 @@ function countdown(ms) {
 
 
     var ICONS = {
-        home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-        quran: '<path d="M2 5.5C4 4 7 4 12 6c5-2 8-2 10-.5V19c-2-1.5-5-1.5-10 .5C7 17.5 4 17.5 2 19z"/><path d="M12 6v13.5"/>',
-        adhkar: '<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
-        tasbih: '<circle cx="12" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="19" cy="15" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="5" cy="15" r="2"/><circle cx="6" cy="8" r="2"/>',
-        adhan: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
-        mosque: '<path d="M3 20.5h18"/><path d="M5.2 20.5v-6.8a6.8 6.8 0 0 1 13.6 0v6.8"/><path d="M12 3.2v2.6"/><path d="M9.7 20.5v-4a2.3 2.3 0 0 1 4.6 0v4"/>',
-        radio: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>',
-        mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
-        vibrate: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6"/><path d="M20 9v6"/>',
-        'arrow-down': '<path d="M6 9l6 6 6-6"/>',
-        gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.3 14.2a7.6 7.6 0 0 0 0-4.4l1.9-1.5-1.9-3.3-2.3 1a7.6 7.6 0 0 0-3.8-2.2L12.7 1.5h-3.8L8.4 3.8A7.6 7.6 0 0 0 4.6 6l-2.3-1L.4 8.3l1.9 1.5a7.6 7.6 0 0 0 0 4.4L.4 15.7l1.9 3.3 2.3-1a7.6 7.6 0 0 0 3.8 2.2l.5 2.3h3.8l.5-2.3a7.6 7.6 0 0 0 3.8-2.2l2.3 1 1.9-3.3z"/>'
+        home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+        quran: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/><path d="M6.6 9.4 7.9 10.7 6.6 12 5.3 10.7Z"/>',
+        adhkar: '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />',
+        tasbih: '<circle cx="12" cy="10.6" r="6.2" stroke-dasharray="0.01 3.9" stroke-width="2.3"/><path d="M12 17v3"/><path d="M10.9 20h2.2"/>',
+        adhan: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /> <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /> <path d="M4 2C2.8 3.7 2 5.7 2 8" /> <path d="M22 8c0-2.3-.8-4.3-2-6" />',
+        mosque: '<path d="M3 21h18"/><path d="M7 21v-6.6a5 5 0 0 1 10 0V21"/><path d="M10.2 21v-3a1.8 1.8 0 0 1 3.6 0v3"/><path d="M4.2 21v-5.2"/><path d="M19.8 21v-5.2"/><path d="M4.2 15.8a.9.9 0 0 1 0-1.8"/><path d="M19.8 15.8a.9.9 0 0 0 0-1.8"/><path d="M12 5.2v1.6"/>',
+        radio: '<path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9" /> <path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5" /> <circle cx="12" cy="9" r="2" /> <path d="M16.2 4.8c2 2 2.26 5.11.8 7.47" /> <path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1" /> <path d="M9.5 18h5" /> <path d="m8 22 4-11 4 11" />',
+        mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <line x1="12" x2="12" y1="19" y2="22" />',
+        vibrate: '<rect x="8" y="4.5" width="8" height="15" rx="1.8" /> <path d="M4.8 8.5v7" /> <path d="M19.2 8.5v7" />',
+        'arrow-down': '<path d="m6 9 6 6 6-6" />',
+        gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" />',
+        sun: '<circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" />',
+        moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />',
+        sunrise: '<path d="M12 2v8" /> <path d="m4.93 10.93 1.41 1.41" /> <path d="M2 18h2" /> <path d="M20 18h2" /> <path d="m19.07 10.93-1.41 1.41" /> <path d="M22 22H2" /> <path d="m8 6 4-4 4 4" /> <path d="M16 18a4 4 0 0 0-8 0" />',
+        night: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9" /> <path d="M20 3v4" /> <path d="M22 5h-4" />',
+        hands: '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" /><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />',
+        pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" />',
+        clock: '<circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" />',
+        check: '<path d="M20 6 9 17l-5-5" />',
+        search: '<circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" />',
+        bookopen: '<path d="M10 2v8l3-3 3 3V2" /> <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />',
+        flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /> <line x1="4" x2="4" y1="22" y2="15" />',
+        headphones: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />',
+        library: '<path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" />',
+        hadith: '<path d="M15 12h-5" /> <path d="M15 8h-5" /> <path d="M19 17V5a2 2 0 0 0-2-2H4" /> <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" />',
+        mark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />',
+        layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /> <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /> <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />',
+        refresh: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" />',
+        mute: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <line x1="22" x2="16" y1="9" y2="15" /> <line x1="16" x2="22" y1="9" y2="15" />',
+        sound: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
+        play: '<polygon points="6 3 20 12 6 21 6 3" />',
+        pause: '<rect x="14" y="4" width="4" height="16" rx="1" /> <rect x="6" y="4" width="4" height="16" rx="1" />',
+        'arrow-left': '<path d="m15 18-6-6 6-6" />',
+        'arrow-right': '<path d="m9 18 6-6-6-6" />',
+        minus: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+        more: '<circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" />',
+        sunburst: '<circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" />'
     };
     function icon(name) {
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
     }
     /* ===== theme ===== */
     var THEME_KEY = STORE_KEY + '.theme';
@@ -2022,7 +2043,7 @@ function countdown(ms) {
             quickItem('#/hadith', 'hadith', 'الحديث') +
             quickItem('#/adhkar', 'adhkar', 'الأذكار') +
             quickItem('#/tasbih', 'tasbih', 'المسبحة') +
-            quickItem('#/tasmee3', 'bookopen', 'التسميع') +
+            quickItem('#/tasmee3', 'mic', 'التسميع') +
             quickItem('#/radio', 'radio', 'الإذاعة') +
             quickItem('#/library', 'library', 'المكتبة') +
             '</nav>';
@@ -3379,35 +3400,7 @@ function verseText(s, a) {
                 : 'مختارة تلقائي حسب الدولة (' + esc(place.country) + '). دوس على طريقة الحساب تختار غيرها.') + '</p></div>';
         return html;
     }
-    Object.assign(ICONS, {
-        sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M2.4 12h2.4M19.2 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M5.2 18.8l1.7-1.7M17.1 6.9l1.7-1.7"/>',
-        moon: '<path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.6 8.6 0 1 0 10.4 10.4z"/>',
-        sunrise: '<path d="M4 18h16M7 18a5 5 0 0 1 10 0"/><path d="M12 4v4M5.6 8.6l2 2M18.4 8.6l-2 2"/><path d="M3 21h18"/>',
-        night: '<path d="M19 13.5A7.5 7.5 0 0 1 10.5 5 7.7 7.7 0 1 0 19 13.5z"/><path d="M16 4l.7 1.6L18.3 6l-1.6.7L16 8.3l-.7-1.6L13.7 6l1.6-.4z"/>',
-        hands: '<path d="M8 20c-1.6-2-2.6-4-2.6-6.4V8.2a1.4 1.4 0 0 1 2.8 0v4"/><path d="M8.2 12V6.4a1.4 1.4 0 0 1 2.8 0V12"/><path d="M11 12V7.4a1.4 1.4 0 0 1 2.8 0V12"/><path d="M13.8 12V9a1.4 1.4 0 0 1 2.8 0v5.4c0 2.4-1 4.4-2.6 5.6"/>',
-        pin: '<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>',
-        clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/>',
-        check: '<path d="M4.5 12.5l5 5 10-11"/>',
-        search: '<circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.4 4.4"/>',
-        bookopen: '<path d="M2.5 5.5C4.5 4 7.5 4 12 6c4.5-2 7.5-2 9.5-.5V19c-2-1.5-5-1.5-9.5.5C7.5 17.5 4.5 17.5 2.5 19z"/><path d="M12 6v13.5"/>',
-        flag: '<path d="M6 21V4"/><path d="M6 5.2h11.4l-2.3 4.1 2.3 4.1H6"/>',
-        headphones: '<path d="M4 14.5v-2.3a8 8 0 0 1 16 0v2.3"/><rect x="2.4" y="13.6" width="4.2" height="6.6" rx="2.1"/><rect x="17.4" y="13.6" width="4.2" height="6.6" rx="2.1"/>',
-        search: '<circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L21 21"/>',
-        library: '<path d="M4 20.5V6.2A1.7 1.7 0 0 1 5.7 4.5H8"/><path d="M9 20.5V4.5h4v16"/><path d="M15 20.5l1.4-14.6 3.9.4-1.4 14.2"/><path d="M3 20.5h18"/>',
-        hadith: '<path d="M4 5.5h7.5a2.5 2.5 0 0 1 2.5 2.5v11a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-5.5"/><path d="M20 5.5v11h-5.5"/><path d="M7 9h4"/>',
-        mark: '<path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/>',
-        layers: '<path d="M12 3.4l8.6 4.6L12 12.6 3.4 8z"/><path d="M3.4 12.6L12 17.2l8.6-4.6"/><path d="M3.4 16.6L12 21.2l8.6-4.6"/>',
-        refresh: '<path d="M20 11.5a8 8 0 1 1-2.4-5.4"/><path d="M20 4.5V10h-5.4"/>',
-        mute: '<path d="M11 5.5L6.6 9.2H3.4v5.6h3.2L11 18.5z"/><path d="M16 9.4l4.4 5.2M20.4 9.4L16 14.6"/>',
-        sound: '<path d="M11 5.5L6.6 9.2H3.4v5.6h3.2L11 18.5z"/><path d="M15 9a4.4 4.4 0 0 1 0 6M17.8 6.4a8.4 8.4 0 0 1 0 11.2"/>',
-        play: '<path d="M8 5.5l11 6.5-11 6.5z"/>',
-        pause: '<path d="M9 5.5v13M15 5.5v13"/>',
-        'arrow-left': '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
-        'arrow-right': '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
-        minus: '<circle cx="12" cy="12" r="8.4"/><path d="M8.2 12h7.6"/>',
-        more: '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>',
-        sunburst: '<circle cx="12" cy="12" r="3.4"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/>'
-    });
+
 
     // شريطين: شريط المصحف (اسمع/علاماتي/الفهرس/ختمة/المصحف)، وشريط باقي التطبيق (الرئيسية/القرآن/الأذكار)
     var APP_NAV = [['#/', 'الرئيسية', 'home'], ['#/prayer', 'الصلاة', 'mosque'], ['#/quran', 'القرآن', 'quran'], ['#/adhkar', 'الأذكار', 'adhkar']];
