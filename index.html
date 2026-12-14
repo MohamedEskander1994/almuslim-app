@@ -4219,7 +4219,22 @@ function verseText(s, a) {
 
     /* ===== tasmee3 (manual mode first) ===== */
     var TS = { on: false, words: [], ayahOf: [], pos: 0, wrong: {}, t0: 0, done: false };
-    var TS_MIC = { rec: null, on: false, note: '', local: false };
+    var TS_MIC = { rec: null, on: false, note: '', local: false, langIdx: 0, lastAt: 0, seen: 0, watchdog: null };
+    var TAS_MIC_LANGS = ['ar-EG', 'ar-SA', ''];
+    function tasMicWatch() {
+        if (TS_MIC.watchdog) return;
+        TS_MIC.watchdog = setInterval(function () {
+            if (!TS_MIC.on) { clearInterval(TS_MIC.watchdog); TS_MIC.watchdog = null; return; }
+            var quiet = Date.now() - (TS_MIC.lastAt || 0);
+            if (TS_MIC.lastAt && quiet > 12000) {
+                TS_MIC.note = 'مش سامع صوت من ١٢ ثانية. اتأكد إن المايك مفتوح وإن الموبايل قريب منك.';
+                render();
+            } else if (!TS_MIC.lastAt && TS_MIC.note === 'المايك شغال — اتكلم بالآية.' && quiet > 9000) {
+                TS_MIC.note = 'المايك شغال بس مفيش كلام وصل. اتكلم بصوت أعلى أو قرّب الموبايل.';
+                render();
+            }
+        }, 4000);
+    }
     function tasNormWord(w) {
         return String(w || '')
             .replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g, '')
@@ -4237,29 +4252,66 @@ function verseText(s, a) {
     }
     function tasMicStop() {
         TS_MIC.on = false;
+        if (TS_MIC.watchdog) { clearInterval(TS_MIC.watchdog); TS_MIC.watchdog = null; }
         if (TS_MIC.rec) { try { TS_MIC.rec.onend = null; TS_MIC.rec.stop(); } catch (e) {} }
         TS_MIC.rec = null;
         render();
     }
+    function tasMicSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
     function tasMicStart() {
         var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        TS_MIC.note = '';
         if (!SR) {
-            TS_MIC.note = 'المتصفح ده مش بيدعم التعرّف على الكلام. استخدم الوضع اليدوي.';
+            TS_MIC.on = false;
+            TS_MIC.note = 'المتصفح ده مش فيه تعرّف على الكلام. استخدم الوضع اليدوي — شغال أوفلاين ومن غير مايك.';
             render();
             return;
         }
-        try {
-            var rec = new SR();
-            rec.lang = 'ar-SA';
-            rec.continuous = true;
-            rec.interimResults = false;
-            rec.onresult = function (e) {
-                var txt = '';
-                for (var i = 0; i < e.results.length; i++) {
-                    if (e.results[i].isFinal === false) continue;
-                    txt += ' ' + e.results[i][0].transcript;
+        TS_MIC.on = true;
+        TS_MIC.note = 'بستنى إذن المايك…';
+        render();
+        // لو الإذن مرفوض قبل كده، المتصفح مش هيسأل تاني — نقول له الخطوات بدل ما يفضل يستنى
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'microphone' }).then(function (st) {
+                if (st && st.state === 'denied' && TS_MIC.on) {
+                    TS_MIC.on = false;
+                    TS_MIC.note = 'المايك مرفوض للجزم من قبل. اضغط القفل (أو أيقونة السلiders) جنب عنوان الموقع → المايكروفون → السماح، وبعدين أعد تحميل الصفحة.';
+                    render();
                 }
-                var words = txt.split(/\s+/).map(tasKey).filter(function (w) { return w.length > 1; });
+            }).catch(function () {});
+        }
+        // بنطلب إذن المايك الأول، عشان لو اترفض تطلع رسالة واضحة بدل ما يفشل بصمت
+        var ask = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+            ? navigator.mediaDevices.getUserMedia({ audio: true })
+            : Promise.resolve(null);
+        ask.then(function (stream) {
+            if (stream && stream.getTracks) stream.getTracks().forEach(function (t) { t.stop(); });
+            if (!TS_MIC.on) { render(); return; }
+            var rec;
+            try {
+                rec = new SR();
+            } catch (e) {
+                TS_MIC.on = false;
+                TS_MIC.note = 'مش قادر أشغّل التعرّف على الكلام: ' + (e && e.message ? e.message : 'خطأ');
+                render();
+                return;
+            }
+            var started = false;
+            rec.lang = TAS_MIC_LANGS[TS_MIC.langIdx] || 'ar-EG';
+            rec.continuous = true;
+            rec.interimResults = true;   // أندرويد بيرجّع نتايج مؤقتة، ومن غيرها مفيش كلام بيظهر
+            rec.maxAlternatives = 1;
+            rec.onstart = function () { started = true; TS_MIC.seen = 0; TS_MIC.lastAt = 0; TS_MIC.note = 'المايك شغال — اتكلم بالآية.'; tasMicWatch(); render(); };
+            rec.onresult = function (e) {
+                TS_MIC.lastAt = Date.now();
+                TS_MIC.note = '';
+                var txt = '';
+                for (var i = 0; i < e.results.length; i++) txt += ' ' + e.results[i][0].transcript;
+                var toks = txt.split(/\s+/).filter(Boolean).map(tasKey).filter(function (w) { return w.length > 1; });
+                if (TS_MIC.seen > toks.length) TS_MIC.seen = 0;
+                var words = toks.slice(TS_MIC.seen || 0);
+                TS_MIC.seen = toks.length;
+                if (!words.length) return;
                 words.forEach(function (w) {
                     if (TS.pos >= TS.words.length) return;
                     var hit = -1;
@@ -4274,22 +4326,56 @@ function verseText(s, a) {
             rec.onerror = function (e) {
                 TS_MIC.on = false;
                 try { rec.onend = null; rec.stop(); } catch (err) {}
+                if (e.error === 'language-not-supported' && TS_MIC.langIdx < TAS_MIC_LANGS.length - 1) {
+                    TS_MIC.langIdx++;
+                    TS_MIC.on = true;
+                    TS_MIC.note = 'بلغة تانية…';
+                    try { var r2 = rec; r2.lang = TAS_MIC_LANGS[TS_MIC.langIdx]; r2.start(); return; } catch (err2) {}
+                }
                 TS_MIC.note = (e.error === 'not-allowed' || e.error === 'service-not-allowed')
-                    ? 'محتاج إذن المايك من المتصفح.'
+                    ? 'إذن المايك مرفوض. من كروم: القفل جنب العنوان → المايكروفون → السماح، وبعدين «شغّل المايك» تاني.'
                     : (e.error === 'audio-capture'
                         ? 'مفيش مايك متاح على الجهاز ده. استخدم الوضع اليدوي.'
-                        : (e.error === 'network' ? 'التعرّف على الكلام محتاج نت على المتصفح ده.' : 'حصلت مشكلة في المايك: ' + e.error));
+                        : (e.error === 'network'
+                            ? 'التعرّف على الكلام محتاج نت. الوضع اليدوي شغال أوفلاين.'
+                            : (e.error === 'no-speech'
+                                ? 'مسمعتش صوت. قرّب المايك واتكلم بصوت أعلى.'
+                                : 'حصلت مشكلة في المايك: ' + e.error)));
                 render();
             };
-            rec.onend = function () { if (TS_MIC.on) { try { rec.start(); } catch (e) {} } };
+            rec.onend = function () {
+                TS_MIC.seen = 0;
+                if (!TS_MIC.on) return;
+                if (!started) {
+                    TS_MIC.on = false;
+                    TS_MIC.note = 'المتصفح ماشغّلش المايك. دوس «شغّل المايك» تاني ووافق على طلب الإذن.';
+                    render();
+                    return;
+                }
+                try { rec.start(); } catch (err) {
+                    TS_MIC.on = false;
+                    TS_MIC.note = 'المايك وقف. دوس «شغّل المايك» تاني.';
+                    render();
+                }
+            };
             TS_MIC.rec = rec;
-            TS_MIC.on = true;
-            TS_MIC.note = 'المايك شغال — اتكلم بالآية.';
-            rec.start();
-        } catch (e) {
-            TS_MIC.note = 'مش قادر أشغّل المايك: ' + (e && e.message ? e.message : 'خطأ');
-        }
-        render();
+            try { rec.start(); } catch (e) {
+                TS_MIC.on = false;
+                TS_MIC.note = 'مش قادر أشغّل المايك: ' + (e && e.message ? e.message : 'خطأ');
+            }
+            render();
+        }, function (err) {
+            TS_MIC.on = false;
+            var name = err && err.name;
+            TS_MIC.note = (name === 'NotAllowedError' || name === 'SecurityError')
+                ? 'إذن المايك مرفوض. من كروم: القفل جنب العنوان → المايكروفون → السماح، وبعدين «شغّل المايك» تاني.'
+                : (name === 'NotFoundError' || name === 'DevicesNotFoundError')
+                    ? 'مفيش مايك في الجهاز.'
+                    : (name === 'NotReadableError'
+                        ? 'المايك مشغول بتطبيق تاني. اقفله وجرّب تاني.'
+                        : 'مش قادر أوصل للمايك: ' + (name || 'خطأ'));
+            render();
+        });
     }
     var AYAH_WORDS = null;
     function tasAyahPhrase(n) {
@@ -4484,12 +4570,15 @@ function verseText(s, a) {
                 '<span class="chev">' + (c.vib ? icon('check') : '') + '</span></button>' +
                 '</div></div>';
 
-            var micOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            var micOK = tasMicSupported();
             h += '<div class="set-group"><p class="set-label">المايك</p><div class="set-list">' +
                 '<button type="button" class="set-row" data-act="ts-mic-toggle"><span class="sico">' + icon('mic') + '</span>' +
                 '<span class="set-txt"><b>التسميع بالمايك</b><small>' + (micOK ? (c.mic ? 'مفعّل — الكلمة تظهر لما تقولها' : 'مقفول — بتكشف الكلمة بإيدك') : 'المتصفح ده مش بيدعم التعرّف على الكلام') + '</small></span>' +
                 '<span class="chev">' + (c.mic ? icon('check') : '') + '</span></button></div>' +
-                '<p class="note" style="margin:8px 16px 10px">التعرّف على الكلام في كروم محتاج نت، ومن غيره التسميع شغال بالوضع اليدوي.</p></div>';
+                '<p class="note" style="margin:8px 16px 10px">التعرّف على الكلام في كروم محتاج نت، ومن غيره التسميع شغال بالوضع اليدوي.</p>' +
+                (TS_MIC.note ? '<p class="note" style="margin:0 16px 10px;color:#a23b3b">' + esc(TS_MIC.note) + '</p>' : '') +
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches ? '<p class="note" style="margin:0 16px 10px">التطبيق متثبت على الشاشة. لو المايك مش شغال هنا، افتح نفس الصفحة في تاب كروم — المايك بيتحل هناك غالبًا.</p>' : '') +
+                '</div>';
             var logN = tasLog().length;
             var presets = (PANEL_TASMI3 || []).filter(function (p) { return p && Number(p.surah) >= 1 && Number(p.surah) <= 114; }).slice(0, 6);
             if (presets.length) {
