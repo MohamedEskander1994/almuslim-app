@@ -4019,19 +4019,13 @@ function verseText(s, a) {
         var h = '<header class="phead"><h1>' + esc(s ? s.name : 'المكتبة') + '</h1><div class="appbar-tools">' +
             '<a class="icon-btn" href="#/library" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
         if (!s) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل القسم…</p>';
-        // أبواب الفقه: من فهرس الكتاب اللي عنده عناوين أبواب في مصدره
+        // الأبواب: شاشة لوحدها فيها أبواب كل كتاب
         if (id === 'fiqh') {
-            var bt = libToc('9006');
-            h += '<div class="set-group"><p class="set-label">الأبواب · متن أبي شجاع</p><div class="set-list lib-list">';
-            if (!bt) h += '<p class="note" style="margin:10px 16px">بنحمّل الأبواب…</p>';
-            else (bt.headings || []).forEach(function (x) {
-                if (!x.t || Number(x.l) > 2) return;
-                h += '<a class="set-row" href="#/library/b/9006/' + (x.p || 1) + '">' +
-                    '<span class="sico">' + icon('bookopen') + '</span>' +
-                    '<span class="set-txt"><b>' + esc(x.t) + '</b><small>صفحة ' + ar(x.p || 1) + '</small></span>' +
-                    '<span class="chev">' + icon('arrow-left') + '</span></a>';
-            });
-            h += '</div></div>';
+            h += '<div class="set-group"><p class="set-label">الأبواب</p><div class="set-list lib-list">' +
+                '<a class="set-row" href="#/library/bab/fiqh"><span class="sico">' + icon('layers') + '</span>' +
+                '<span class="set-txt"><b>أبواب الفقه</b><small>الطهارة والصلاة والزكاة… في الأربع كتب</small></span>' +
+                '<span class="chev">' + icon('arrow-left') + '</span></a>' +
+                '</div></div>';
         }
         h += '<div class="set-group"><p class="set-label">الكتب · ' + booksCount((s.books || []).length) + '</p><div class="set-list lib-list">';
         (s.books || []).forEach(function (b) {
@@ -4040,6 +4034,27 @@ function verseText(s, a) {
                 '<span class="chev">' + icon('arrow-left') + '</span></a>';
         });
         h += '</div></div>';
+        return h;
+    }
+    function libraryBabView(secId) {
+        libLoadManifest();
+        var s = libSection(secId);
+        var h = '<header class="phead"><h1>أبواب الفقه</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/library/s/' + esc(secId) + '" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!s) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل القسم…</p>';
+        (s.books || []).forEach(function (b) {
+            var toc = libToc(b.id);
+            h += '<div class="set-group"><p class="set-label">' + esc(b.name) + (b.author ? ' · ' + esc(b.author) : '') + '</p><div class="set-list lib-list">';
+            if (!toc) h += '<p class="note" style="margin:10px 16px">بنحمّل الأبواب…</p>';
+            else if (!(toc.headings || []).length) h += '<p class="note" style="margin:10px 16px">الكتاب ده نص متصل من غير عناوين أبواب في مصدره.</p>';
+            else (toc.headings || []).forEach(function (x) {
+                if (!x.t || Number(x.l) > 2) return;
+                h += '<a class="set-row" href="#/library/b/' + b.id + '/' + (x.p || 1) + '">' +
+                    '<span class="set-txt"><b>' + esc(x.t) + '</b><small>صفحة ' + ar(x.p || 1) + '</small></span>' +
+                    '<span class="chev">' + icon('arrow-left') + '</span></a>';
+            });
+            h += '</div></div>';
+        });
         return h;
     }
     function libraryBookView(id, p) {
@@ -4556,6 +4571,7 @@ function verseText(s, a) {
         if (route.indexOf('/more') === 0) return moreView();
         if (route.indexOf('/library') === 0) {
             var lp = libRoute();
+            if (lp.view === 'bab' && lp.a) return libraryBabView(lp.a);
             if (lp.view === 's' && lp.a) return librarySectionView(lp.a);
             if (lp.view === 'b' && lp.a) return libraryBookView(lp.a, lp.b || 1);
             return libraryHomeView();
