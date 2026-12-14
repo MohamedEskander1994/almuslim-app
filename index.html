@@ -1996,13 +1996,14 @@ function countdown(ms) {
             '</a>';
 
         html += '<nav class="quick" aria-label="الأقسام">' +
-            quickItem('#/', 'home', 'الرئيسية', true) +
-            quickItem('#/quran', 'quran', 'القرآن') +
             quickItem('#/prayer', 'mosque', 'الصلاة') +
+            quickItem('#/quran', 'quran', 'القرآن') +
+            quickItem('#/hadith', 'hadith', 'الحديث') +
             quickItem('#/adhkar', 'adhkar', 'الأذكار') +
-            quickItem('#/tasbih', 'tasbih', 'تسابيح') +
+            quickItem('#/tasbih', 'tasbih', 'المسبحة') +
             quickItem('#/tasmee3', 'bookopen', 'التسميع') +
             quickItem('#/radio', 'radio', 'الإذاعة') +
+            quickItem('#/library', 'library', 'المكتبة') +
             '</nav>';
 
         html += '<section class="sec"><div class="wcard is-cta">' + bookArt() +
