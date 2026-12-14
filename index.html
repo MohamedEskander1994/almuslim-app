@@ -216,11 +216,6 @@ button{font-family:inherit}
 .hd-card{margin:0;padding:12px 14px 11px;border:1px solid var(--line);border-radius:15px;background:var(--card);box-shadow:var(--shadow)}
 .hd-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .hd-num{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 8px;border-radius:99px;background:var(--gold-wash);color:var(--gold);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.hd-grade{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line-2);color:var(--ink-3)}
-.hd-grade.g-sahih{color:#1f6b47;border-color:#1f6b4740;background:#1f6b4710}
-.hd-grade.g-hasan{color:#8a6a12;border-color:#8a6a1240;background:#8a6a1210}
-.hd-grade.g-daif{color:#a23b3b;border-color:#a23b3b40;background:#a23b3b10}
-.hd-grade.g-maudu{color:#8c2f2f;border-color:#8c2f2f55;background:#8c2f2f14}
 .hd-fav{margin-inline-start:auto;background:none;border:0;padding:2px;color:var(--ink-3);cursor:pointer}
 .hd-fav.is-on{color:var(--gold)}
 .hd-fav svg{width:19px;height:19px}
@@ -229,18 +224,28 @@ button{font-family:inherit}
 .hd-chapter{margin:10px 0 -2px;font-size:12.5px;font-weight:700;color:var(--gold);text-align:center}
 
 /* ===== library reader ===== */
-.lib-page{margin:6px 16px 0;padding:14px 16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.lib-page{margin:6px 16px 0;height:auto;max-height:none;padding:14px 16px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
 .lib-head{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--gold);text-align:center}
-.lib-text{margin:0;font-family:"App Naskh Arabic",var(--qm);font-size:17px;line-height:1.85;color:var(--ink);white-space:pre-wrap}
-.lib-foot{margin:14px 0 0;text-align:center;font-size:12px;color:var(--ink-3)}
+.lib-text{margin:0 0 10px;font-family:"App Naskh Arabic",var(--qm);font-size:17px;line-height:1.85;color:var(--ink);white-space:pre-wrap}
+.lib-page .lib-text:last-of-type{margin-bottom:0}
+.lib-text .ayah-in{white-space:nowrap;font-family:"Amiri Quran","App Naskh Arabic",serif}
+.lib-foot{margin:8px 0 0;text-align:center;font-size:12px;color:var(--ink-3)}
 .lib-source{margin:10px 0 0;text-align:center;font-size:11.5px;font-weight:700;color:var(--gold)}
 .lib-dl-row{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px 0}
 .lib-dl-row .note{margin:0;text-align:center}
 .lib-done{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1f6b47}
 .lib-done svg{width:16px;height:16px}
-.lib-nav{display:flex;gap:8px;justify-content:center;padding:12px 16px 8px}
+.lib-nav{display:flex;gap:8px;justify-content:center;padding:12px 16px 96px}
 .lib-nav .gold-pill{font-size:13px;padding:9px 16px}
 .lib-nav .gold-pill[disabled]{opacity:.45}
+/* sources & licenses */
+.lic-p{margin:0 0 10px;direction:ltr;text-align:left;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.lic-p:last-child{margin-bottom:0}
+.lic-rule{height:1px;background:var(--line);margin:12px 0}
+.lic-list{margin:0;padding:0 18px 0 0;font-size:13.5px;line-height:1.9;color:var(--ink-2)}
+.lic-list li{margin:0 0 6px}
+.lic-tag{flex:none;font-size:10.5px;font-weight:700;color:#1f6b47;background:rgba(31,107,71,.12);border-radius:6px;padding:3px 7px;letter-spacing:.3px}
+.lic-ltr{direction:ltr;unicode-bidi:isolate;font-weight:700}
 
 /* ===== page header (inner pages) ===== */
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px}
@@ -3096,6 +3101,9 @@ function verseText(s, a) {
             '<a class="set-row" href="privacy.html" style="text-decoration:none"><span class="sico">' + icon('bookopen') + '</span>' +
             '<span class="set-txt"><b>سياسة الخصوصية</b><small>إيه البيانات اللي بتتسجل وإزاي</small></span>' +
             '<span class="chev">' + icon('arrow-left') + '</span></a>' +
+            '<a class="set-row" href="#/sources" style="text-decoration:none"><span class="sico">' + icon('bookopen') + '</span>' +
+            '<span class="set-txt"><b>المصادر والتراخيص</b><small>مصدر الكتب ورخصتها والتعديلات</small></span>' +
+            '<span class="chev">' + icon('arrow-left') + '</span></a>' +
             '</div></div>';
 
         var place = placeNow();
@@ -3425,11 +3433,6 @@ function verseText(s, a) {
         if (!HAD_NORM[key]) HAD_NORM[key] = hadNorm(text);
         return HAD_NORM[key];
     }
-    var GRADE_AR = { sahih: 'صحيح', hasan: 'حسن', daif: 'ضعيف', maudu: 'موضوع' };
-    function gradeBadge(g) {
-        var label = GRADE_AR[g] || 'لم يُذكر';
-        return '<span class="hd-grade g-' + (GRADE_AR[g] ? g : 'none') + '">' + label + '</span>';
-    }
     function hadFavKey(c, b, n) { return c + '|' + b + '|' + n; }
     function isFav(c, b, n) { return (state.hadithFavs || []).indexOf(hadFavKey(c, b, n)) >= 0; }
     function toggleFav(c, b, n) {
@@ -3445,15 +3448,15 @@ function verseText(s, a) {
         var parts = (location.hash || '#/hadith').replace(/^#\/?/, '').split('/');
         return { view: parts[1] || '', a: parts[2] || '', b: parts[3] === 'b' ? (parts[4] || '') : (parts[3] || '') };
     }
-    function hadCard(coll, bk, h) {
+    function hadCard(coll, bk, h, seq) {
         var c = hadCollection(coll) || { name: coll };
         var key = coll + '/' + bk.b;
         var fav = isFav(coll, bk.b, h.n);
         return '<article class="hd-card">' +
-            '<div class="hd-top"><span class="hd-num">' + esc(String(h.n)) + '</span>' + gradeBadge(h.g) +
+            '<div class="hd-top"><span class="hd-num">' + esc(ar(String(seq || h.n))) + '</span>' +
             '<button type="button" class="hd-fav' + (fav ? ' is-on' : '') + '" data-act="had-fav" data-c="' + esc(coll) + '" data-b="' + bk.b + '" data-n="' + esc(String(h.n)) + '" aria-label="مفضلة">' + icon('mark') + '</button></div>' +
             '<p class="hd-text">' + esc(h.t) + '</p>' +
-            '<p class="hd-src">' + esc(c.name) + ' · حديث ' + esc(String(h.n)) + '</p>' +
+            '<p class="hd-src">' + esc(c.name) + ' · حديث ' + esc(ar(String(h.n))) + '</p>' +
             '</article>';
     }
     var AR_COUNT = ['مفيش كتب', 'كتاب واحد', 'كتابان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة'];
@@ -3490,7 +3493,11 @@ function verseText(s, a) {
         if (HAD.error) return h + '<p class="warn" style="margin:14px 16px">' + esc(HAD.error) + '</p>';
         if (!HAD.manifest) return h + '<p class="note" style="text-align:center;margin:24px 0">بنجهّز فهرس الحديث…</p>';
         var favs = state.hadithFavs || [];
-        h += '<div class="had-hero"><p>موسوعة الحديث: ' + arNum(HAD.manifest.total || 0) + ' حديث في ' + ar((HAD.manifest.collections || []).length) + ' كتاب، كلها على جهازك بعد التنزيل.</p></div>';
+        var hcols0 = HAD.manifest.collections || [];
+        var htotal = hcols0.reduce(function (a, c) { return a + (Number(c.count) || 0); }, 0);
+        var hon = hcols0.reduce(function (a, c) { return a + (c.cached || 0); }, 0);
+        h += '<div class="had-hero"><p>موسوعة الحديث: ' + arNum(htotal) + ' حديث في ' + ar(hcols0.length) + ' كتاب.</p>' +
+            '<p class="note" style="margin:6px 0 0">' + (hon ? 'منهم ' + arNum(hon) + ' حديث على جهازك' : 'بتتنزّل مرة واحدة وتفضل على جهازك') + '.</p></div>';
         if (favs.length) {
             h += '<div class="set-group"><p class="set-label">المفضلة</p><div class="set-list">' +
                 '<a class="set-row" href="#/hadith/favs"><span class="sico">' + icon('mark') + '</span><span class="set-txt"><b>أحاديث محفوظة</b><small>' + ar(favs.length) + ' حديث</small></span><span class="chev">' + icon('arrow-left') + '</span></a></div></div>';
@@ -3499,11 +3506,11 @@ function verseText(s, a) {
         (HAD.manifest.collections || []).forEach(function (c) {
             h += '<a class="had-tile" href="#/hadith/c/' + c.id + '"><b>' + esc(c.name) + '</b>' +
                 '<small>' + arNum(c.count) + ' حديث</small>' +
-                '<em>' + booksWord(c.books) + '</em></a>';
+                (Number(c.books) > 1 ? '<em>' + booksWord(c.books) + '</em>' : '') + '</a>';
         });
         h += '</div></div>';
         h += '<div class="had-actions"><button type="button" class="gold-pill" data-act="had-dl-all">' + icon('refresh') + 'نزّل كل الحديث</button>' +
-            '<span class="note" id="had-prog">' + (HAD.prog ? '' : 'المجموع حوالي ٤٦ ميجا، بيتنزّل مرة واحدة ويفضل على الجهاز.') + '</span></div>';
+            '<span class="note" id="had-prog">' + (HAD.prog ? '' : 'المجموع حوالي ' + arNum(Math.round(((HAD.manifest && HAD.manifest.collections) || []).reduce(function (a, c) { return a + (c.bytes || 0); }, 0) / 1048576)) + ' ميجا، بيتنزّل مرة واحدة ويفضل على الجهاز.') + '</span></div>';
         return h;
     }
     function hadithCollectionView(id) {
@@ -3535,7 +3542,7 @@ function verseText(s, a) {
         (idx.books || []).forEach(function (bk) {
             var cached = !!HAD.books[id + '/' + bk.b];
             h += '<a class="set-row" href="#/hadith/c/' + id + '/b/' + bk.b + '"><span class="sico">' + icon('bookopen') + '</span>' +
-                '<span class="set-txt"><b>' + esc(bk.t || ('باب ' + bk.b)) + '</b><small>' + ar(bk.n) + ' حديث · ' + arNum(Math.round(bk.z / 1024)) + ' ك.ب</small></span>' +
+                '<span class="set-txt"><b>' + esc(ar(bk.t || ('باب ' + bk.b))) + '</b><small>' + ar(bk.n) + ' حديث · ' + arNum(Math.round(bk.z / 1024)) + ' ك.ب</small></span>' +
                 '<span class="chev">' + (cached ? icon('check') : icon('arrow-left')) + '</span></a>';
         });
         h += '</div></div>';
@@ -3553,10 +3560,10 @@ function verseText(s, a) {
         (bk.ch || []).forEach(function (ch) { chapters[String(ch.n)] = ch.t; });
         var lastCh = null;
         h += '<div class="had-list">';
-        (bk.h || []).forEach(function (x) {
+        (bk.h || []).forEach(function (x, i) {
             var ch = x.ch === undefined ? null : String(x.ch);
             if (ch && ch !== lastCh && chapters[ch]) { h += '<p class="hd-chapter">' + esc(chapters[ch]) + '</p>'; lastCh = ch; }
-            h += hadCard(id, bk, x);
+            h += hadCard(id, bk, x, i + 1);
         });
         h += '</div>';
         return h;
@@ -3703,12 +3710,16 @@ function verseText(s, a) {
             .replace(/_{2,}|-{3,}|\u2014{2,}/g, ' ')     // underscore / dash rules
             .replace(/[\uE000-\uF8FF]/g, ' ')            // private-use glyphs
             .replace(/[\uFD40-\uFDCF\uFDFE\uFDFF]/g, ' ')   // footnote ligature placeholders from turath
-            .replace(/[\uFD3E\uFD3F]/g, function (ch) { return ch === '\uFD3E' ? '(' : ')'; })
             .replace(/"(\s*[^"\n]{1,60}\s*)"/g, '\u00AB$1\u00BB')  // turath wraps headings in straight quotes
             .replace(/\(\s*\)/g, ' ')                  // empty brackets
             .replace(/\u060C{2,}/g, '\u060C')
             .replace(/[\u061B\u061F]{2,}/g, ' ')
-            .replace(/\s+/g, ' ')
+            .replace(/[ \t\u00A0]+/g, ' ')
+            .replace(/\s*\n\s*/g, '\n')
+            .replace(/\n{2,}/g, '\n')
+            // القرآن: الأقواس المزخرفة تلتصق بأول وآخر كلمة، فمينفعش تنفصل في سطر لوحدها
+            .replace(/\uFD3F[ \t\u00A0]*/g, '\uFD3F\u00A0')
+            .replace(/[ \t\u00A0]*\uFD3E/g, '\u00A0\uFD3E')
             .trim();
     }
     function libPageData(book, p) {
@@ -3781,9 +3792,10 @@ function verseText(s, a) {
         if (!data) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل الصفحة…</p>';
         h += '<article class="lib-page">';
         (data.h || []).forEach(function (t) { if (t) h += '<h2 class="lib-head">' + esc(t) + '</h2>'; });
-        h += '<p class="lib-text">' + esc(libClean(data.t)) + '</p>';
+        var paras = libClean(data.t).split('\n');
+        paras.forEach(function (pt) { if (pt) h += '<p class="lib-text">' + libPara(pt) + '</p>'; });
         h += '<p class="lib-foot">صفحة ' + ar(page) + ' من ' + ar(b.pages) + (data.v && data.v !== '1' ? ' · المجلد ' + ar(data.v) : '') + '</p>';
-        if (page >= b.pages) h += '<p class="lib-source">المصدر: تراث</p>';
+        if (page >= b.pages) h += '<p class="lib-source">المصدر: <bdi dir="ltr">' + esc(b.src || 'تراث') + (b.lic === 'nc' ? ' · CC BY-NC-SA 4.0' : '') + '</bdi></p>';
         h += '</article>';
         var cached = libCachedCount(b);
         var totalFiles = (b.files || []).length;
@@ -3800,6 +3812,107 @@ function verseText(s, a) {
             '<button type="button" class="gold-pill" data-act="lib-next" data-b="' + b.id + '" data-p="' + page + '"' + (page >= b.pages ? ' disabled' : '') + '>التالي</button></div>';
         if (view.libToc) h += libTocSheet(b, toc);
         return h;
+    }
+    // آية قصيرة تفضل على سطر واحد، عشان الأقواس مايتقطعوش
+    function libPara(pt) {
+        return esc(pt).replace(/\uFD3F([^\uFD3E]{1,44})\uFD3E/g, function (m, inner) {
+            return '<span class="ayah-in">\uFD3F' + inner + '\uFD3E</span>';
+        });
+    }
+    /* ===== sources & licenses ===== */
+    var LIC = { text: null, busy: false, err: '' };
+    function onSourcesRoute() { return (location.hash || '').indexOf('#/sources') === 0; }
+    function licLoad() {
+        if (LIC.text || LIC.busy) return;
+        LIC.busy = true;
+        fetch('data/licenses/cc-by-nc-sa-4.0.txt').then(function (r) { return r.text(); })
+            .then(function (t) { LIC.text = t; LIC.busy = false; if (onSourcesRoute()) render(); })
+            .catch(function () { LIC.busy = false; LIC.err = 'مش قادر أحمّل نص الرخصة. جرّب وانت متصل بالنت.'; if (onSourcesRoute()) render(); });
+    }
+    function sourcesView() {
+        var route = (location.hash || '').replace(/^#/, '');
+        if (route.indexOf('/sources/license') === 0) return licenseTextView();
+        libLoadManifest();
+        var h = '<header class="phead"><h1>المصادر والتراخيص</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/settings" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+
+        h += '<div class="set-group"><p class="set-label">مصدر نصوص المكتبة</p><div class="set-list">' +
+            '<div class="set-row"><span class="sico">' + icon('bookopen') + '</span><span class="set-txt"><b>OpenITI — مشروع النصوص الإسلامية المفتوحة</b><small>Open Islamicate Texts Initiative</small></span></div>' +
+            '<div class="set-row"><span class="sico">' + icon('layers') + '</span><span class="set-txt"><b>الإصدار</b><small class="lic-ltr">v2025.1.9</small></span></div>' +
+            '<a class="set-row" href="https://github.com/OpenITI/RELEASE/releases/tag/v2025.1.9" target="_blank" rel="noopener" style="text-decoration:none"><span class="sico">' + icon('arrow-left') + '</span><span class="set-txt"><b>صفحة الإصدار</b><small class="lic-ltr">github.com/OpenITI/RELEASE</small></span><span class="chev">' + icon('arrow-left') + '</span></a>' +
+            '<div class="set-row"><span class="sico">' + icon('bookmark') + '</span><span class="set-txt"><b>المعرّف الدائم</b><small class="lic-ltr">doi:10.5281/zenodo.3082463</small></span></div>' +
+            '<a class="set-row" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener" style="text-decoration:none"><span class="sico">' + icon('check') + '</span><span class="set-txt"><b>الرخصة</b><small class="lic-ltr">CC BY-NC-SA 4.0</small></span><span class="chev">' + icon('arrow-left') + '</span></a>' +
+            '</div><p class="note">كل الكتب في قسم المكتبة من إصدار OpenITI ده. المشروع بينشر النصوص تحت رخصة المشاع الإبداعي: نسبة العمل لصاحبه، غير تجاري، والمشاركة بالمثل. المشروع كمان بيشيل المواد التحريرية من الطبعات اللي حقوقها لسه سارية.</p></div>';
+
+        h += '<div class="set-group"><p class="set-label">التعديلات اللي عملناها على النصوص</p>' +
+            '<ul class="lic-list">' +
+            '<li>قسّمنا النص لصفحات قراءة (حوالي ٧٠٠ حرف للصفحة) عند حدود الفقرات، مش عند حدود الكلمات.</li>' +
+            '<li>حوّلنا ترميز OpenITI (mARkdown) لصيغة عربية عادية: علامات العناوين بقت عناوين، وأقواس الآيات بقت ﴿ ﴾.</li>' +
+            '<li>شيلنا علامات الحواشي وأرقام الصفحات المصدَّرة للنص ورموز التنسيق.</li>' +
+            '<li>حوّلنا الأرقام اللاتينية لأرقام عربية.</li>' +
+            '<li>كلمات النص نفسها ما اتغيرتش ولا اتحذف منها حرف. التعديلات تنسيقية بس.</li>' +
+            '<li>مفيش نص اتضاف من عندنا ولا شرح أو حاشية.</li>' +
+            '</ul><p class="note">التطبيق مجاني ومفيش فيه بيع ولا إعلانات، فالاستخدام غير تجاري زي ما الرخصة بتشترط.</p></div>';
+
+        var secs = (LIB.manifest || {}).sections || [];
+        if (!secs.length) h += '<div class="set-group"><p class="set-label">الكتب</p><p class="note">بنحمّل قائمة الكتب…</p></div>';
+        else {
+            h += '<div class="set-group"><p class="set-label">الكتب ورخصتها</p><div class="set-list">';
+            secs.forEach(function (sec) {
+                (sec.books || []).forEach(function (b) {
+                    h += '<div class="set-row"><span class="sico">' + icon('bookopen') + '</span><span class="set-txt"><b>' + esc(b.name) + '</b>' +
+                        '<small>' + esc(b.author || '') + ' · ' + ar(b.pages) + ' صفحة</small></span>' +
+                        '<span class="lic-tag" title="CC BY-NC-SA 4.0">' + (b.lic === 'nc' ? 'NC' : 'آمن') + '</span></div>';
+                });
+            });
+            h += '</div><p class="note">كل كتاب هنا من إصدار OpenITI المذكور فوق. علامة NC معناها رخصة CC BY-NC-SA 4.0: نسبة العمل لصاحبه، غير تجاري، والمشاركة بالمثل.</p></div>';
+        }
+
+        hadLoadManifest();
+        h += '<div class="set-group"><p class="set-label">مصدر نصوص الحديث</p><div class="set-list">' +
+            '<div class="set-row"><span class="sico">' + icon('bookopen') + '</span><span class="set-txt"><b>OpenITI — نفس الإصدار</b><small class="lic-ltr">v2025.1.9 · CC BY-NC-SA 4.0</small></span></div>' +
+            '</div><p class="note">كل نصوص الحديث من إصدار OpenITI المذكور فوق، بنفس الرخصة. النصوص غير مشكولة لأن الطبعات الأصلية في المشروع غير مشكولة، وما أضفناش تشكيلًا من عندنا.</p>' +
+            '<ul class="lic-list">' +
+            '<li>ترقيم الأحاديث من المتن نفسه (ترقيم الطبعة)، مش ترقيم أي موقع تاني. ورقم الكارت في القارئ متسلسل جوه الباب.</li>' +
+            '<li>شيلنا علامات الصفحات والأجزاء والحواشي ورموز التنسيق، وحوّلنا أقواس الآيات لـ ﴿ ﴾.</li>' +
+            '<li>مفيش أحكام (صحيح/حسن/ضعيف) في التطبيق، ومافيش أي شارة حكم في الواجهة.</li>' +
+            '<li>كلمات الحديث نفسها ما اتغيرتش.</li>' +
+            '</ul></div>';
+
+        var hcols = (HAD.manifest && HAD.manifest.collections) || [];
+        if (hcols.length) {
+            h += '<div class="set-group"><p class="set-label">كتب الحديث ورخصتها</p><div class="set-list">';
+            hcols.forEach(function (c) {
+                h += '<div class="set-row"><span class="sico">' + icon('bookopen') + '</span><span class="set-txt"><b>' + esc(c.name) + '</b>' +
+                    '<small>' + esc(c.author || '') + ' · ' + ar(c.count) + ' حديث</small></span>' +
+                    '<span class="lic-tag" title="CC BY-NC-SA 4.0">NC</span></div>';
+            });
+            h += '</div><p class="note">كل كتاب هنا من إصدار OpenITI المذكور فوق، بنفس الرخصة.</p></div>';
+        }
+
+        h += '<div class="set-group"><p class="set-label">نص الرخصة كامل</p><div class="set-list">' +
+            '<a class="set-row" href="#/sources/license" style="text-decoration:none"><span class="sico">' + icon('bookopen') + '</span>' +
+            '<span class="set-txt"><b>اقرأ نص الرخصة كامل</b><small>CC BY-NC-SA 4.0 — النص الرسمي بالإنجليزي</small></span>' +
+            '<span class="chev">' + icon('arrow-left') + '</span></a></div>' +
+            '<p class="note">النص الإنجليزي هو النص الرسمي الملزم. لو حصل خلاف في الترجمة، يرجّع للنص الإنجليزي.</p></div>';
+        return h;
+    }
+    function licFormat(t) {
+        return String(t || '').split(/\n\s*\n/).map(function (b) {
+            var one = b.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).join(' ');
+            if (!one) return '';
+            if (/^[=\-]{5,}$/.test(one)) return '<div class="lic-rule"></div>';
+            return '<p class="lic-p">' + esc(one.replace(/\s+/g, ' ')) + '</p>';
+        }).join('');
+    }
+    function licenseTextView() {
+        licLoad();
+        var h = '<header class="phead"><h1>نص الرخصة</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/sources" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (LIC.err) return h + '<p class="note" style="text-align:center;margin:24px 16px">' + esc(LIC.err) + '</p>';
+        if (!LIC.text) return h + '<p class="note" style="text-align:center;margin:24px 0">بنحمّل نص الرخصة…</p>';
+        return h + '<article class="lib-page">' + licFormat(LIC.text) + '</article>' +
+            '<div class="lib-nav"><a class="gold-pill" href="#/sources" style="text-decoration:none">رجوع للمصادر</a></div>';
     }
     function libSectionOf(id) {
         var secs = (LIB.manifest || {}).sections || [];
@@ -3834,6 +3947,7 @@ function verseText(s, a) {
         if (route.indexOf('/radio') === 0) return radioView();
         if (route.indexOf('/prayer') === 0) return prayerView();
         if (route.indexOf('/settings') === 0) return settingsView();
+        if (route.indexOf('/sources') === 0) return sourcesView();
         if (route.indexOf('/country') === 0) return countryView();
         if (route.indexOf('/place') === 0) return placeView();
         if (route.indexOf('/method') === 0) return methodView();
