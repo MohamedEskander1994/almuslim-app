@@ -1548,11 +1548,6 @@ function countdown(ms) {
         return out;
     }
     function pageList(page) {
-        if (imgMode()) {
-            var from = imgAyah(page);
-            if (!from) return [];
-            return ayahRun(from, imgAyah(page + 1));
-        }
         return pageAyahs(page);
     }
     function startIndex(list, sel) {
@@ -1567,7 +1562,7 @@ function countdown(ms) {
         if (!sel) return { list: list, page: page };
         var at = startIndex(list, sel);
         if (at < 0) {                              // the chosen ayah lives on another page: start there
-            var selPage = imgMode() ? (AYAH_PAGE[sel.s * 1000 + sel.a] || page) : (AYAH_PAGE[sel.s * 1000 + sel.a] || page);
+            var selPage = AYAH_PAGE[sel.s * 1000 + sel.a] || page;
             if (selPage !== page) {
                 var other = pageList(selPage);
                 var at2 = startIndex(other, sel);
@@ -2096,57 +2091,10 @@ function mushafPage() {
     return Math.max(1, Math.min(total, p));
 }
 
-/* ---------- the printed Madinah pages (one image per page, 1..569) ---------- */
-var IMG_TOTAL = 569;
-var IMG_MAP = null;
-var IMG_BUSY = false;
-function loadImgMap() {
-    if (IMG_MAP || IMG_BUSY) return;
-    IMG_BUSY = true;
-    fetch('mushaf-pages.json').then(function (r) { return r.json(); }).then(function (m) {
-        IMG_BUSY = false;
-        IMG_MAP = m;
-        if (onQuranRoute()) render();
-    }).catch(function () { IMG_BUSY = false; IMG_MAP = null; });
-}
-function imgMode() { return state.mushafMode !== 'text' && !!IMG_MAP; }
-function imgPage() {
-    var p = Number(state.mushafImgPage) || 1;
-    return Math.max(1, Math.min(IMG_TOTAL, p));
-}
-function curPage() { return imgMode() ? imgPage() : mushafPage(); }
-function imgSurahOf(page) {
-    var best = 1, bestP = -1;
-    for (var s = 1; s <= 114; s++) {
-        var sp = Number((IMG_MAP.surahPage || {})[s]) || 0;
-        if (sp && sp <= page && sp >= bestP) { bestP = sp; best = s; }
-    }
-    return best;
-}
-function imgJuzOf(page) {
-    var best = 1;
-    for (var j = 1; j <= 30; j++) {
-        var jp = Number((IMG_MAP.juzPage || {})[j]) || 0;
-        if (jp && jp <= page) best = j;
-    }
-    return best;
-}
-function imgAyah(page) {                    // the first ayah on a page, once the word map knows it
-    var t = IMG_MAP && IMG_MAP.pageAyah && IMG_MAP.pageAyah[page];
-    if (!t) return null;
-    return { s: Number(t[0]) || 0, a: Number(t[1]) || 0 };
-}
-function imgSrc(page) { var n = String(page); while (n.length < 4) n = '0' + n; return 'mushaf/p' + n + '.jpg'; }
-function imgZoom() { var f = effectiveQuranFont(); return f === 'large' ? 1.2 : f === 'small' ? 0.86 : 1; }
-function pageBgColor() {
-    if (typeof remote !== 'undefined' && remote && remote.quranBg) return remote.quranBg;
-    return document.documentElement.getAttribute('data-theme') === 'dark' ? '#0b1016' : '#fbf5e6';
-}
-function imgFail() {
-    state.mushafMode = 'text';
-    save();
-    render();
-}
+/* the printed-page image mode was removed: the text mushaf is the only view */
+function imgMode() { return false; }
+function curPage() { return mushafPage(); }
+
 function tintHex(raw) {                        // the chosen page colour, lightened if it would bury the ink
     var v = String(raw || '').trim();
     var m = /^#?([0-9a-f]{6})$/i.exec(v);
@@ -2218,14 +2166,6 @@ function gotoPage(page) {
     var nowMs = Date.now();
     if (nowMs - lastTurnAt < 160) return;
     lastTurnAt = nowMs;
-    if (imgMode()) {
-        state.mushafImgPage = Math.max(1, Math.min(IMG_TOTAL, Number(page) || 1));
-        save();
-        view.markNote = '';
-        if (!onQuranRoute()) { location.hash = '#/quran'; return; }
-        render();
-        return;
-    }
     var total = MUSHAF ? MUSHAF.pages.length : MUSHAF_TOTAL;
     var next = Math.max(1, Math.min(total, Number(page) || 1));
     state.mushafPage = next;
@@ -2241,17 +2181,6 @@ function gotoPage(page) {
 }
 
 function jumpTo(page) {              // index jump: one tap, closes the sheet and lands on the page
-    if (imgMode()) {
-        state.mushafImgPage = Math.max(1, Math.min(IMG_TOTAL, Number(page) || 1));
-        save();
-        view.qjump = false;
-        view.tafsir = null;
-        view.markNote = '';
-        if (!onQuranRoute()) { location.hash = '#/quran'; return; }
-        render();
-        window.scrollTo(0, 0);
-        return;
-    }
     var total = MUSHAF ? MUSHAF.pages.length : MUSHAF_TOTAL;
     var next = Math.max(1, Math.min(total, Number(page) || 1));
     state.mushafPage = next;
@@ -2690,7 +2619,6 @@ function worstGapEm(lines, fontPx) {
 }
 
 function fitMushaf() {
-    if (imgMode()) return;
     var body = document.getElementById('qbody');
     if (!body) return;
     var lines = [].slice.call(body.querySelectorAll('.qline:not(.is-empty)'));
@@ -2853,33 +2781,25 @@ function qjumpSheet() {
         [['small', 'صغير'], ['medium', 'متوسط'], ['large', 'كبير']].map(function (pair) {
             return '<button type="button" class="choice' + (effectiveQuranFont() === pair[0] ? ' is-on' : '') + '" data-act="qsize" data-v="' + pair[0] + '">' + pair[1] + '</button>';
         }).join('') + '</div>' +
-        '<div class="jsize"><span>طريقة العرض</span>' +
-        '<button type="button" class="choice' + (imgMode() ? ' is-on' : '') + '" data-act="qmimg" data-v="image">صفحات المصحف</button>' +
-        '<button type="button" class="choice' + (!imgMode() ? ' is-on' : '') + '" data-act="qmimg" data-v="text">نص</button>' +
-        '</div>' +
-        '<div class="jsize"><span>شكل الصفحة</span>' +
-        '<button type="button" class="choice' + (imgFillEdge() ? ' is-on' : '') + '" data-act="qfill" data-v="edge">بدون إطار</button>' +
-        '<button type="button" class="choice' + (!imgFillEdge() ? ' is-on' : '') + '" data-act="qfill" data-v="frame">بإطار</button>' +
         '</div>' +
         '<div class="jsheet-list">';
     if (tab === 'juz') {
         for (var j = 1; j <= 30; j++) {
             html += '<button type="button" class="jrow" data-act="goto-juz" data-n="' + j + '">' +
                 '<span class="jrow-n">' + ar(j) + '</span><span class="jrow-t">الجزء ' + ar(j) + '</span>' +
-                '<span class="jrow-p">صفحة ' + ar(imgMode() ? (Number((IMG_MAP.juzPage || {})[j]) || 1) : (JUZ_PAGE[j] || 1)) + '</span></button>';
+                '<span class="jrow-p">صفحة ' + ar(JUZ_PAGE[j] || 1) + '</span></button>';
         }
     } else {
         for (var s = 1; s <= 114; s++) {
             html += '<button type="button" class="jrow" data-act="goto-surah" data-n="' + s + '">' +
                 '<span class="jrow-n">' + ar(s) + '</span><span class="jrow-t">' + esc(plainName(s)) + '</span>' +
-                '<span class="jrow-p">صفحة ' + ar(imgMode() ? (Number((IMG_MAP.surahPage || {})[s]) || 1) : (SURAH_PAGE[s] || 1)) + '</span></button>';
+                '<span class="jrow-p">صفحة ' + ar(SURAH_PAGE[s] || 1) + '</span></button>';
         }
     }
     html += '</div></div></div>';
     return html;
 }
 
-function imgFillEdge() { return state.mushafFill !== 'frame'; }
 var IMGZ = { z: 1, x: 0, y: 0, active: false, moved: false };
 function imgClamp() {
     var im = document.getElementById('qpageimg'), box = document.getElementById('qbody');
@@ -2984,47 +2904,7 @@ function imgInit() { return;   // fixed size: no zoom, no pan
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
 }
-function imgCenter() {                     // start the full-screen page centred: one short pan reaches either end of a line
-    var b = document.getElementById('qbody');
-    if (!b) return;
-    var over = b.scrollWidth - b.clientWidth;
-    if (over > 0) b.scrollLeft = over / 2;
-}
-function imgPageHtml(page) {
-    var z = imgZoom();
-    var w = Math.round(z * 100);
-    return '<div class="qframe is-img"><div class="qbody is-img" id="qbody" style="--imgbg:' + tintHex(pageBgColor()) + '">' +
-        '<img id="qpageimg" alt="صفحة ' + ar(page) + '" src="' + imgSrc(page) + '" style="width:' + w + '%" ' +
-        'onload="imgCenter()" onerror="imgFail()">' +
-        '</div></div>';
-}
-function imgReaderView() {
-    var page = imgPage();
-    var s = imgSurahOf(page);
-    var html = '<div class="qwrap is-img">' +
-        '<div class="qbar">' +
-        '<a class="qbar-b" href="#/" aria-label="الرئيسية">' + icon('home') + '</a>' +
-        '<div class="qbar-title"><b>' + ar(page) + '</b><small>' + esc(plainName(s)) + '</small></div>' +
-        '<span class="qbar-tools">' +
-        '<button type="button" class="qbar-b" data-act="qmimg" aria-label="وضع النص">' + icon('quran') + '</button>' +
-        '<button type="button" class="qbar-b" data-act="qjump" aria-label="فهرس">' + icon('layers') + '</button>' +
-        '<button type="button" class="qbar-b" data-act="theme" aria-label="تبديل الوضع">' + icon(themeIcon()) + '</button>' +
-        '</span></div>' +
-        '<div class="qpage is-img' + (imgFillEdge() ? ' is-edge' : '') + '" id="mpage">' + imgPageHtml(page) + '</div>' +
-        '<div class="qfootbar">' +
-        '<button type="button" class="qpill" data-act="page-prev"' + (page <= 1 ? ' disabled' : '') + ' aria-label="الصفحة السابقة">' + icon('arrow-right') + '</button>' +
-        '<button type="button" class="qpill" id="qplaybtn" data-act="play-ayah-here" aria-label="اسمع الآية" title="اسمع الآية">' + icon('play') + '</button>' +
-        '<button type="button" class="qpill qpill-mid" data-act="qjump" aria-label="صفحة ' + ar(page) + ' من ' + ar(IMG_TOTAL) + '"><span>' + ar(page) + '</span></button>' +
-        '<button type="button" class="qpill" data-act="open-tafsir" aria-label="التفسير" title="التفسير">' + icon('quran') + '</button>' +
-        '<button type="button" class="qpill" data-act="page-next"' + (page >= IMG_TOTAL ? ' disabled' : '') + ' aria-label="الصفحة التالية">' + icon('arrow-left') + '</button>' +
-        '</div></div>';
-    if (view.qjump) html += qjumpSheet();
-    setTimeout(function () { imgCenter(); imgInit(); }, 60);
-    return html;
-}
-
 function readerView() {
-    if (imgMode()) return imgReaderView();
     var index = mushafPage() - 1;
     var total = MUSHAF ? MUSHAF.pages.length : MUSHAF_TOTAL;
     var first = pageFirst(index);
@@ -3464,7 +3344,7 @@ function verseText(s, a) {
         for (var s = 1; s <= 114; s++) {
             html += '<li><button type="button" class="ix-row" data-act="ix-open" data-n="' + s + '">' +
                 '<span class="ix-n">' + ar(s) + '</span><span class="ix-t">' + esc(plainName(s)) + '</span>' +
-                '<span class="ix-p">صفحة ' + ar(imgMode() ? (Number((IMG_MAP.surahPage || {})[s]) || 1) : (SURAH_PAGE[s] || 1)) + '</span></button></li>';
+                '<span class="ix-p">صفحة ' + ar(SURAH_PAGE[s] || 1) + '</span></button></li>';
         }
         return html + '</ul>';
     }
@@ -4661,11 +4541,6 @@ function verseText(s, a) {
         if (act === 'play-word') { playWord(Number(target.getAttribute('data-s')), Number(target.getAttribute('data-a')), Number(target.getAttribute('data-w'))); return; }
         if (act === 'page-listen') { listenPage(); return true; }
         if (act === 'play-ayah-here') {
-            if (imgMode()) {
-                var ia = imgAyah(imgPage());
-                if (ia) playAyah(ia.s, ia.a);
-                return;
-            }
             var here = selectedAyah || pageFirst(mushafPage() - 1);
             playAyah(here.s, here.a);
             return;
@@ -4709,7 +4584,7 @@ function verseText(s, a) {
         }
         if (act === 'ix-open') {
             var surahNo = Number(target.getAttribute('data-n')) || 1;
-            jumpTo(imgMode() ? (Number((IMG_MAP.surahPage || {})[surahNo]) || 1) : (SURAH_PAGE[surahNo] || 1));
+            jumpTo(SURAH_PAGE[surahNo] || 1);
             if (!onQuranRoute()) location.hash = '#/quran';
             return;
         }
@@ -5021,10 +4896,10 @@ function verseText(s, a) {
             render(); return true;
         }
         if (act === 'qjump') { view.qjump = !view.qjump; view.tafsir = null; render(); return true; }
-        if (act === 'goto-surah') { var ns = Number(target.getAttribute('data-n')) || 1; jumpTo(imgMode() ? (Number((IMG_MAP.surahPage || {})[ns]) || 1) : (SURAH_PAGE[ns] || 1)); return true; }
-        if (act === 'goto-juz') { var nj = Number(target.getAttribute('data-n')) || 1; jumpTo(imgMode() ? (Number((IMG_MAP.juzPage || {})[nj]) || 1) : (JUZ_PAGE[nj] || 1)); return true; }
+        if (act === 'goto-surah') { var ns = Number(target.getAttribute('data-n')) || 1; jumpTo(SURAH_PAGE[ns] || 1); return true; }
+        if (act === 'goto-juz') { var nj = Number(target.getAttribute('data-n')) || 1; jumpTo(JUZ_PAGE[nj] || 1); return true; }
         if (act === 'open-tafsir') {
-            var ia2 = imgMode() ? imgAyah(imgPage()) : null;
+            var ia2 = null;
             if (!ia2) return true;
             view.tafsir = { s: ia2.s, a: ia2.a };
             ensureTafsir(ia2.s, ia2.a);
@@ -5039,19 +4914,6 @@ function verseText(s, a) {
         }
         if (act === 'tafsir-close') { view.tafsir = null; render(); return true; }
         if (act === 'qsize') { state.quranFont = target.getAttribute('data-v') || 'medium'; state.quranFontSet = true; save(); render(); return true; }
-        if (act === 'qfill') {
-            state.mushafFill = target.getAttribute('data-v') === 'frame' ? 'frame' : 'edge';
-            save();
-            render();
-            return true;
-        }
-        if (act === 'qmimg') {
-            var want = target.getAttribute('data-v') || (imgMode() ? 'text' : 'image');
-            state.mushafMode = want === 'text' ? 'text' : 'image';
-            save();
-            render();
-            return true;
-        }
         if (act === 'reload-mushaf') { MUSHAF = null; MUSHAF_ERROR = ''; loadMushaf(); render(); return true; }
         if (act === 'dhikr-sheet') { view.dhikrSheet = !view.dhikrSheet; render(); return true; }
         if (act === 'dhikr-vibrate') { state.vibrate = state.vibrate === false; save(); render(); return true; }
@@ -5065,7 +4927,6 @@ function verseText(s, a) {
     applyTheme(currentTheme());
     render();
     loadMushaf();
-    loadImgMap();
     track('open');
     fetchRemote();
     window.setInterval(tick, 1000);
