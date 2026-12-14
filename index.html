@@ -58,6 +58,7 @@ body::before{
   background-size:72px 72px;
 }
 #app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 0 108px;min-height:100vh}
+#app:not(.reading){padding-bottom:136px}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -246,6 +247,40 @@ button{font-family:inherit}
 .lic-list li{margin:0 0 6px}
 .lic-tag{flex:none;font-size:10.5px;font-weight:700;color:#1f6b47;background:rgba(31,107,71,.12);border-radius:6px;padding:3px 7px;letter-spacing:.3px}
 .lic-ltr{direction:ltr;unicode-bidi:isolate;font-weight:700}
+/* ===== tasmee3 ===== */
+.ts-ayah{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-family:"App Naskh Arabic",var(--qm);font-size:18px;line-height:2.1;color:var(--ink);text-align:right}
+.ts-ayah .ts-num{display:inline-block;font-size:11px;font-weight:700;color:var(--gold);margin-inline-end:6px;font-family:inherit}
+.ts-word{display:inline-block;margin:0 1px;padding:1px 3px;border-radius:7px;cursor:pointer}
+.ts-word.is-hide{background:rgba(0,0,0,.05);border-bottom:1px dotted var(--ink-3);color:transparent}
+.ts-word.is-cur{box-shadow:inset 0 -2px 0 var(--gold)}
+.ts-word.is-wrong{background:rgba(162,59,59,.12);border-bottom:1px solid #a23b3b;color:transparent}
+.ts-bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 16px 10px;display:flex;align-items:center;gap:10px}
+.ts-bar .ts-count{font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.ts-bar .ts-track{flex:1;height:7px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden}
+.ts-bar .ts-track i{display:block;height:100%;background:var(--gold);width:0}
+.ts-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 16px 96px}
+.ts-actions .gold-pill{font-size:13px;padding:9px 14px}
+.ts-sum{margin:0 16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:center}
+.ts-sum b{display:block;font-size:24px;color:var(--gold);margin:0 0 4px}
+.ts-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.ts-row:last-child{border-bottom:0}
+.ts-row label{font-size:14px;color:var(--ink)}
+.ts-row input{width:74px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:14px;text-align:center}
+.ts-row select{max-width:190px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:14px}
+.ts-pick{max-width:210px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:14px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.ts-pick svg{width:14px;height:14px;color:var(--ink-2);flex:0 0 auto}
+.ts-sheet-list{overflow:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+.ts-srow{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid var(--line);background:none;border-inline:0;border-top:0;font:inherit;color:var(--ink);text-align:start;cursor:pointer;width:100%}
+.ts-srow:last-child{border-bottom:0}
+.ts-srow.is-on{background:rgba(0,0,0,.04)}
+.ts-srow-n{flex:0 0 auto;min-width:32px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.ts-srow b{flex:1 1 auto;font-weight:600;font-size:15px}
+.ts-srow small{flex:0 0 auto;font-size:11.5px;color:var(--ink-2)}
+.ts-page .set-group{margin:10px 16px 0}
+.ts-page .set-label{margin:0 0 6px}
+.ts-page .set-row{padding:10px 16px}
+.ts-page .ts-row{padding:7px 16px}
+.ts-page .lib-dl-row{padding:6px 16px 0}
 
 /* ===== page header (inner pages) ===== */
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 8px}
@@ -455,6 +490,25 @@ html[data-theme="light"] .hero-art{color:#8fb0cd;opacity:.55}
 html[data-theme="light"] .hijri-pill{background:rgba(255,255,255,.62)}
 .tas-count{width:min(66vw,240px)}
 .ar-card{min-height:min(60vh,480px)}
+/* ===== khatma ===== */
+.kh-hero{margin:12px 16px 0;padding:14px 16px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line-2)}
+.kh-hero b{display:block;font-size:12.5px;color:var(--ink-2);font-weight:600}
+.kh-range{display:block;font-size:20px;font-weight:700;color:var(--gold);margin:4px 0 2px;line-height:1.4}
+.kh-sub{display:block;font-size:12px;color:var(--ink-2);line-height:1.7}
+.kh-hero .bar{margin:12px 0 6px}
+.kh-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 16px 0}
+.kh-stat{padding:11px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center;min-width:0}
+.kh-stat b{display:block;font-size:15.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kh-stat span{display:block;font-size:10.5px;color:var(--ink-3);margin-top:3px}
+.kh-actions{display:grid;gap:8px;margin:12px 16px 0}
+.kh-actions .gold-pill{width:100%}
+.kh-ghost{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border-radius:999px;background:var(--card);border:1px solid var(--line-2);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.kh-ghost svg{width:17px;height:17px;color:var(--gold)}
+.kh-ghost:active{transform:scale(.985)}
+.kh-custom{margin:10px 16px 0;display:grid;gap:6px}
+.kh-custom label{font-size:12px;color:var(--ink-2);font-weight:600}
+.kh-custom input{width:100%;min-height:44px;padding:10px 14px;border-radius:14px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-align:center}
+.kh-custom input:focus{outline:2px solid var(--gold-wash);border-color:var(--gold)}
 a.wcard{color:inherit;text-decoration:none}
 /* ===== mushaf page (604-page Madinah layout) ===== */
 .qwrap{display:flex;flex-direction:column;height:100vh;height:100dvh;width:100%;max-width:620px;margin:0 auto;overflow:hidden}
@@ -499,6 +553,8 @@ a.wcard{color:inherit;text-decoration:none}
 .qwrap.is-img .qpill{height:30px;min-width:30px;padding:0 8px}
 .qwrap.is-img .qpage{padding-bottom:84px}
 .qline{display:flex;justify-content:space-between;align-items:center;gap:.1em;direction:rtl;white-space:nowrap;font-family:var(--qm);font-size:var(--q);line-height:var(--lh);color:var(--qpage-ink,var(--ink));min-height:0;min-width:0}
+/* one fixed height for the ayah lines only: the surah band and the bismillah keep their own box */
+.qline:not(.qbasm):not(.qtitle){height:calc(var(--q) * var(--lh))}
 .qline .qv{flex:0 0 auto;display:inline-flex;align-items:center}
 /* a hair of stroke so the ink reads heavier without closing counters */
 .qline .qv{-webkit-text-stroke:.15px currentColor}
@@ -1105,16 +1161,17 @@ function nextPrayer(now, lat, lng, timeZone = PRAYER_CALC.timeZone) {
   return { entry: tomorrow[0], tomorrow: true };
 }
 function formatTime(date, timeZone = PRAYER_CALC.timeZone) {
-  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-arab", {
     timeZone,
     hour: "numeric",
     minute: "2-digit",
     hour12: true
   }).format(date);
 }
-const hourWord = (n) => n === 1 ? "ساعة" : n === 2 ? "ساعتين" : n <= 10 ? `${n} ساعات` : `${n} ساعة`;
-const minuteWord = (n) => n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? `${n} دقايق` : `${n} دقيقة`;
-const secondWord = (n) => n === 1 ? "ثانية" : n === 2 ? "ثانيتين" : n <= 10 ? `${n} ثواني` : `${n} ثانية`;
+const arDigits = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+const hourWord = (n) => n === 1 ? "ساعة" : n === 2 ? "ساعتين" : n <= 10 ? `${arDigits(n)} ساعات` : `${arDigits(n)} ساعة`;
+const minuteWord = (n) => n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? `${arDigits(n)} دقائق` : `${arDigits(n)} دقيقة`;
+const secondWord = (n) => n === 1 ? "ثانية" : n === 2 ? "ثانيتين" : n <= 10 ? `${arDigits(n)} ثوانٍ` : `${arDigits(n)} ثانية`;
 function countdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1e3));
   const h = Math.floor(total / 3600);
@@ -1179,11 +1236,12 @@ function countdown(ms) {
         quranFont: 'medium',
         quranFontSet: false,
         tasbih: { id: 'subhanallah', count: 0, targets: {}, custom: [] },
+        khatma: null,
     };
 
     var storageOk = true;
     var state = load();
-    var view = { libToc: false, page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', countrySearch: '', placeSearch: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33' };
+    var view = { tasSheet: false, libToc: false, page: null, panelOpen: false, openSurah: null, order: 'mushaf', qtab: 'surah', search: '', countrySearch: '', placeSearch: '', qjump: false, tafsir: null, openAdhkar: null, adhkarIndex: 0, dhikrFont: 'm', dhikrSheet: false, citySearch: '', notice: '', markNote: '', formNotice: '', targetDraft: '', customText: '', customTarget: '33', khPick: 30, khCustom: '', khEdit: false };
     var radio = { status: 'idle', message: '', index: 0 };
     var played = {};
 
@@ -1345,6 +1403,8 @@ function countdown(ms) {
                     quranFont: ['small', 'medium', 'large'].indexOf(parsed.quranFont) >= 0 ? parsed.quranFont : 'medium',
                     quranFontSet: parsed.quranFontSet === true,
                     tasbih: parsed.tasbih && typeof parsed.tasbih === 'object' ? Object.assign({}, DEFAULTS.tasbih, parsed.tasbih) : DEFAULTS.tasbih,
+                    tas: parsed.tas && typeof parsed.tas === 'object' ? parsed.tas : null,
+                    khatma: parsed.khatma && typeof parsed.khatma === 'object' && typeof parsed.khatma.pos === 'number' && typeof parsed.khatma.days === 'number' && typeof parsed.khatma.startPage === 'number' ? parsed.khatma : null,
                 };
             }
             window.localStorage.setItem(STORE_KEY + '.probe', '1');
@@ -1767,7 +1827,7 @@ function countdown(ms) {
     }
 
     function dateLabel(date) {
-        return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+        return new Intl.DateTimeFormat('ar-EG-u-nu-arab', {
             weekday: 'long', day: 'numeric', month: 'long', timeZone: PRAYER_TIME_ZONE,
         }).format(date);
     }
@@ -1801,6 +1861,9 @@ function countdown(ms) {
         adhan: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
         mosque: '<path d="M3 20.5h18"/><path d="M5.2 20.5v-6.8a6.8 6.8 0 0 1 13.6 0v6.8"/><path d="M12 3.2v2.6"/><path d="M9.7 20.5v-4a2.3 2.3 0 0 1 4.6 0v4"/>',
         radio: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>',
+        mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
+        vibrate: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6"/><path d="M20 9v6"/>',
+        'arrow-down': '<path d="M6 9l6 6 6-6"/>',
         gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.3 14.2a7.6 7.6 0 0 0 0-4.4l1.9-1.5-1.9-3.3-2.3 1a7.6 7.6 0 0 0-3.8-2.2L12.7 1.5h-3.8L8.4 3.8A7.6 7.6 0 0 0 4.6 6l-2.3-1L.4 8.3l1.9 1.5a7.6 7.6 0 0 0 0 4.4L.4 15.7l1.9 3.3 2.3-1a7.6 7.6 0 0 0 3.8 2.2l.5 2.3h3.8l.5-2.3a7.6 7.6 0 0 0 3.8-2.2l2.3 1 1.9-3.3z"/>'
     };
     function icon(name) {
@@ -1930,22 +1993,22 @@ function countdown(ms) {
 
         html += '<section class="sec"><div class="wcard is-cta">' + bookArt() +
             '<div class="wcard-inner"><h2 class="wcard-title">ابدأ رحلتك مع القرآن</h2>' +
-            '<p class="wcard-sub">واقف عند صفحة ' + ar(mushafPage()) + ' من ' + ar(604) + ' · سورة ' + esc(surahName(readFirst.s)) + '</p>' +
+            '<p class="wcard-sub">واقف عند صفحة ' + ar(mushafPage()) + ' من ' + ar(604) + ' · سورة ' + esc(plainName(readFirst.s)) + '</p>' +
             '<a class="gold-pill" href="#/quran">' + icon('arrow-left') + 'ابدأ الآن</a></div></div>';
 
-        html += '<div class="wcard"><div class="wcard-inner" style="max-width:100%">' +
+        html += '<a class="wcard" href="#/adhkar" data-act="open-adhkar" data-id="morning"><div class="wcard-inner" style="max-width:100%">' +
             '<h2 class="wcard-title">أذكار الصباح</h2>' +
             '<div class="bar"><i style="width:' + (morning ? Math.round(mDone / morning.items.length * 100) : 0) + '%"></i></div>' +
             '</div>' +
             '<div class="check-row' + (morning && mDone >= morning.items.length ? ' is-done' : '') + '">' +
             '<span class="check-dot">' + icon('check') + '</span>' +
             '<span class="check-text"><b>' + (morning && mDone >= morning.items.length ? 'تم إكمال أذكار الصباح' : 'أكمل أذكار الصباح') + '</b>' +
-            '<span>' + ar(mDone) + ' من ' + ar(morning ? morning.items.length : 0) + ' أذكار</span></span>' +
-            '<span class="tile-ic">' + icon('sunburst') + '</span></div></div></a>';
+            '<span>' + (mDone > 0 ? ar(mDone) + ' من ' + dhikrCount(morning ? morning.items.length : 0) : dhikrCount(morning ? morning.items.length : 0)) + '</span></span>' +
+            '<span class="tile-ic">' + icon('sunburst') + '</span></div></a>';
 
         html += '<div class="wcard"><div class="wcard-inner" style="max-width:100%">' +
             '<h2 class="wcard-title">كمّل القراءة</h2>' +
-            '<p class="wcard-sub">سورة ' + esc(surahName(readFirst.s)) + ' · صفحة ' + ar(mushafPage()) + '</p>' +
+            '<p class="wcard-sub">سورة ' + esc(plainName(readFirst.s)) + ' · صفحة ' + ar(mushafPage()) + '</p>' +
             '<div class="bar"><i style="width:' + Math.min(100, readPct) + '%"></i></div></div>' +
             '<button type="button" class="gold-pill" data-act="open-last" style="justify-self:start">' + icon('arrow-left') + 'افتح المصحف</button></div></section>';
 
@@ -1955,7 +2018,7 @@ function countdown(ms) {
                 var isNext = prayer.key === next.entry.key && !next.tomorrow;
                 return row(prayer.label, isNext ? 'الصلاة الجاية' : '', formatTime(prayer.at), isNext);
             }).join('') + '</div>' +
-            '<p class="note">' + esc(here.name) + ' · الهيئة المصرية العامة للمساحة</p></section>';
+            '<p class="note">الهيئة المصرية العامة للمساحة</p></section>';
 
         if (radio.status === 'error') html += '<p class="warn" style="margin:10px 16px 0">' + esc(radio.message) + '</p>';
         return html;
@@ -1983,7 +2046,19 @@ function countdown(ms) {
     try { var savedAdjust = Number(window.localStorage.getItem(STORE_KEY + '.wa2')); if (savedAdjust >= 0.7 && savedAdjust <= 1) widthAdjust = savedAdjust; } catch (error) { /* ignore */ }
 
     function ar(value) { return String(value).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(d)); }); }
-    function plainName(n) { return surahName(n).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/\u0671/g, 'ا'); }
+    function dhikrCount(n) {
+        var k = Number(n) || 0;
+        if (k === 1) return 'ذكر واحد';
+        if (k === 2) return 'ذكرين';
+        if (k >= 3 && k <= 10) return ar(k) + ' أذكار';
+        return ar(k) + ' ذكرًا';
+    }
+    function plainName(n) {
+        return surahName(n).replace(/\u0627\u0653/g, '\u0622')
+            .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/\u0671/g, 'ا')
+            .replace(/\s+/g, ' ');
+    }
     function juzOf(s, a) {
         var j = 1;
         for (var i = 0; i < JUZ_START.length; i++) {
@@ -2363,6 +2438,17 @@ function pageHtml(index) {
         it.atoms = atoms.filter(function (at) { return at.w !== undefined; });
     });
 
+    // ---- pass 1.6: a page with few words to a line is re-flowed in fitMushaf so its lines fill the column
+    // (see reflowSparsePage), the way a normal page's lines do, instead of stretching a short line across it.
+    // The test is taken from the page's own line data, so a second fit pass on the re-flowed page still knows.
+    var avgWords = 0;
+    if (textItems.length) {
+        var pageWordCount = 0;
+        textItems.forEach(function (it) { pageWordCount += it.atoms.length; });
+        avgWords = pageWordCount / textItems.length;
+    }
+    lastPageSparse = textItems.length > 1 && avgWords <= MUSHAF_SPARSE;
+
     var html = '<div class="qmast"><div class="qh">' +
         '<span class="qh-r">' + ar(first.s) + ' ' + esc(plainName(first.s)) + ' <i>(' + ar(surahAyahCount(first.s)) + ')</i></span>' +
         '<span class="qh-c">' + ar(index + 1) + '</span>' +
@@ -2407,6 +2493,12 @@ var MUSHAF_FLOOR = 0.62;      // most horizontal condensation allowed
 var MUSHAF_PITCH_DIV = 1.8;   // glyph size against the line pitch
 var PAGE_ASPECT = 0.715;        // width / height of a printed Madinah page
 var MUSHAF_MAXEXTRA = 1.2;    // widest word gap accepted before a line is scaled instead, in em
+var MUSHAF_MAXGAP = 1.3;       // widest inter-word gap a justified line may show, in em
+var MUSHAF_SPARSE = 5;
+var MUSHAF_LEAD_MAX = 1.15;
+var MUSHAF_LEAD_FREE = { 79: 1, 205: 1, 246: 1, 256: 1, 458: 1 };   // pages allowed to stretch their leading past the usual cap
+var MUSHAF_LEAD_LH = 2.10;     // the widest line leading allowed on those pages, in em of the glyph size      // most a re-flowed page may stretch its line leading to fill its own height
+var MUSHAF_GAP_MAX = 1.10;      // widest word gap a justified line may keep, in em (a page above it is re-flowed)         // average words to a line below which a page breaks on ayah ends
 
 function measureLines(body, lines) {
     var page = mushafPage();
@@ -2424,6 +2516,177 @@ function measureLines(body, lines) {
     }
     MEASURE_CACHE[page] = widths;
     return widths;
+}
+
+// A page with few words to a line (Al-Fatiha above all) has lines far shorter than the column, so
+// justifying them opens word gaps several times the normal one. Such a page is re-flowed here: its
+// words are packed into as few lines as the column takes, the way a normal page's lines are packed,
+// and the page is condensed as much as it has to be for those lines to fill the column, so the word
+// gaps stay at the natural space. Line breaks prefer an ayah end.
+var lastPageSparse = false;
+
+function reflowSparsePage(body, W, fontPx, force) {
+    var textLines = [].slice.call(body.children).filter(function (el) {
+        return el.classList.contains('qline') && !el.classList.contains('is-empty') &&
+            !el.classList.contains('qtitle') && !el.classList.contains('qbasm');
+    });
+    if ((!lastPageSparse && !force) || textLines.length < 2) return false;   // a normal page keeps its own line breaks
+    var baseLines = [].slice.call(body.children).filter(function (el) {
+        return el.classList.contains('qline') && !el.classList.contains('is-empty');
+    }).length;                                                 // the page's own line slots, bands included
+    var extraLines = baseLines - textLines.length;             // title and basmala bands, which never change
+    var minText = Math.max(1, Math.ceil(baseLines / MUSHAF_LEAD_MAX - extraLines));
+    body.style.setProperty('--q', '20px');
+    body.style.setProperty('--lh', '2');
+    var W20 = W * 20 / (fontPx || 20);
+    var gap = 2;                                                  // the line's own 0.1em gap, at 20px
+    var blocks = [], cur = [];                                    // consecutive text lines: never mix two surahs
+    [].slice.call(body.children).forEach(function (el) {
+        if (textLines.indexOf(el) >= 0) cur.push(el);
+        else if (cur.length) { blocks.push(cur); cur = []; }
+    });
+    if (cur.length) blocks.push(cur);
+    var prepared = blocks.map(function (bl) {
+        var ws = [];
+        bl.forEach(function (l) {
+            [].slice.call(l.children).forEach(function (ch) {
+                ws.push({ el: ch, w: ch.getBoundingClientRect().width, s: ch.dataset.s, a: ch.dataset.a });
+            });
+        });
+        return ws;
+    });
+    // Walk the line counts from the page's own downwards: the fewest lines that still fill the page with
+    // the leading cap are the ones that leave the smallest word gaps without a blank foot.
+    function search(N) {
+        var bk = 1, bg = Infinity;
+        for (var k = 1; k >= 0.85; k -= 0.01) {
+            var A = W20 / k, worst = 0, total = 0;
+            prepared.forEach(function (ws) {
+                var lines = packWords(ws, A, gap);
+                total += lines.length;
+                lines.forEach(function (ln, idx) {
+                    if (idx === lines.length - 1 || ln.length < 2 || ln.centred) return;   // a centred line is never stretched
+                    var sum = 0;
+                    ln.forEach(function (wd, j) { sum += wd.w + (j ? gap : 0); });
+                    worst = Math.max(worst, (A - sum) / (ln.length - 1));
+                });
+            });
+            if (total > textLines.length) continue;                // never push the page past its own line count
+            if (N && total !== N) continue;                        // this pass packs exactly N lines
+            if (worst < bg) { bg = worst; bk = k; }
+            if (worst <= 6) break;                                 // gaps already at the natural word space
+        }
+        return { k: bk, gap: bg };
+    }
+    var freeLead = !!MUSHAF_LEAD_FREE[mushafPage()];
+    var best, bestN;
+    if (freeLead) {
+        // these pages may breathe: take the layout with the smallest word gap, within the wider leading first
+        var capped = { k: 1, gap: Infinity }, cappedN = 0, anyBest = { k: 1, gap: Infinity }, anyN = 0;
+        for (var FN = textLines.length; FN >= 1; FN--) {
+            var fc = search(FN);
+            if (fc.gap === Infinity) continue;
+            var lhAt = 1.8 * baseLines / (FN + extraLines);
+            if (lhAt <= MUSHAF_LEAD_LH && fc.gap < capped.gap) { capped = fc; cappedN = FN; }
+            if (fc.gap < anyBest.gap) { anyBest = fc; anyN = FN; }
+        }
+        if (capped.gap <= MUSHAF_GAP_MAX * 20) { best = capped; bestN = cappedN; }
+        else { best = anyBest; bestN = anyN; body.dataset.overLead = '1'; }
+        if (best.gap === Infinity) return false;
+        body.dataset.baseLines = String(baseLines);
+    } else if (lastPageSparse) {
+        // the sparse page (Al-Fatiha) keeps the layout it was approved with: the fewest lines the column takes
+        best = search(0);
+        bestN = 0;
+        if (best.gap === Infinity) return false;
+    } else {
+        best = { k: 1, gap: Infinity };
+        bestN = textLines.length;
+        for (var N = textLines.length; N >= minText; N--) {
+            var cand = search(N);
+            if (cand.gap === Infinity) continue;
+            best = cand; bestN = N;
+            if (cand.gap <= 12) break;                             // 0.6em: small enough, and the most lines that give it
+        }
+        if (best.gap === Infinity) return false;                   // no line count in the allowed range fits: leave the page alone
+        body.dataset.baseLines = String(baseLines);                // the page's own height, for the leading spread
+    }
+    var bestK = best.k, bestGap = best.gap;
+    if (bestGap === Infinity) return false;                        // nothing fits the page's line count: leave it alone
+    var target = W20 / bestK;
+    window.__reflowDbg = { k: bestK, gap: bestGap, W20: W20, fontPx: fontPx, blocks: blocks.length, words: prepared.map(function(w){return w.length;}) };
+    blocks.forEach(function (bl, bi) { reflowBlock(bl, target, gap, prepared[bi]); });
+    return true;
+}
+
+// Greedy fill to the column, the way a normal page's lines are packed, preferring to break on an ayah
+// end when the line stays full that way.
+function packWords(ws, A, gap) {
+    var out = [], i = 0;
+    // Al-Fatiha's ayah 1 is the bismillah: it keeps its own centred line, the way the basmala band does
+    // on every other surah, so it is never packed together with the ayah below it
+    var lead = 0;
+    while (lead < ws.length && lead < 6 && ws[lead].s === '1' && ws[lead].a === '1') lead++;
+    var rest = ws;
+    if (lead && lead < ws.length) { var first = ws.slice(0, lead); first.centred = true; out.push(first); rest = ws.slice(lead); }
+    function endsAyah(k) {
+        return k < 0 || k >= rest.length - 1 || rest[k + 1].s !== rest[k].s || rest[k + 1].a !== rest[k].a;
+    }
+    while (i < rest.length) {
+        var line = [], sum = 0;
+        while (i < rest.length) {
+            var add = (line.length ? gap : 0) + rest[i].w;
+            if (line.length && sum + add > A * 0.995) break;
+            line.push(rest[i]); sum += add; i++;
+        }
+        if (i < rest.length && line.length > 2 && !endsAyah(i - 1)) {   // prefer to break on an ayah end
+            var shrunk = sum - gap - rest[i - 1].w;
+            if (endsAyah(i - 2) && shrunk >= A * 0.80) { line.pop(); sum = shrunk; i--; }
+        }
+        out.push(line);
+    }
+    return out;
+}
+
+function reflowBlock(blockLines, A, gap, ws) {
+    var out = packWords(ws, A, gap);
+    if (!out.length) return;
+    var hosts = blockLines.slice();
+    while (out.length > hosts.length) {
+        var nd = document.createElement('div');
+        nd.className = 'qline';
+        hosts[hosts.length - 1].parentNode.insertBefore(nd, hosts[hosts.length - 1].nextSibling);
+        hosts.push(nd);
+    }
+    out.forEach(function (line, idx) {
+        var l = hosts[idx];
+        while (l.firstChild) l.removeChild(l.firstChild);
+        line.forEach(function (wd) { l.appendChild(wd.el); });
+        l.classList.remove('is-empty');
+        if (line.centred) l.dataset.center = '1'; else delete l.dataset.center;
+    });
+    for (var x = out.length; x < hosts.length; x++) {
+        while (hosts[x].firstChild) hosts[x].removeChild(hosts[x].firstChild);
+        hosts[x].classList.add('is-empty');
+    }
+}
+
+// The widest word gap a page actually shows, in em. A line that is centred rather than stretched
+// shows no gap, so it does not count.
+function worstGapEm(lines, fontPx) {
+    var worst = 0;
+    lines.forEach(function (el) {
+        if (el.classList.contains('qtitle') || el.classList.contains('qbasm')) return;
+        var kids = el.children, n = kids.length;
+        if (n < 2 || el.dataset.center === '1') return;
+        if (getComputedStyle(el).justifyContent !== 'space-between') return;
+        var sum = 0, i;
+        for (i = 0; i < n; i++) sum += kids[i].getBoundingClientRect().width;
+        var w = el.getBoundingClientRect().width;
+        var g = (w - sum) / (n - 1);
+        if (g / fontPx > worst) worst = g / fontPx;
+    });
+    return worst;
 }
 
 function fitMushaf() {
@@ -2457,63 +2720,123 @@ function fitMushaf() {
     var pitch = Math.floor(H / 15);   // whole pixels: keeps every line and badge on the same rendering phase
     var sizeName = effectiveQuranFont();
     var sizeScale = QURAN_SIZE_SCALE[sizeName] || 1;
-    var key = mushafPage() + '|' + Math.round(W) + '|' + Math.round(H) + '|' + sizeName;
-    var fit = FIT_CACHE[key];
-    if (!fit) {
-        var at20 = measureLines(body, lines);
-        var widest20 = 0, i;
-        for (i = 0; i < at20.length; i++) if (at20[i] > widest20) widest20 = at20[i];
-        if (!widest20) return;
-        var font = pitch / MUSHAF_PITCH_DIV * sizeScale;
-        var k = W / (widest20 * font / 20);
-        if (k < MUSHAF_FLOOR) {          // very dense page: shrink the glyphs rather than over-squeeze
-            font = font * k / MUSHAF_FLOOR;
-            k = MUSHAF_FLOOR;
-        }
-        if (k > 1 && window.innerWidth > window.innerHeight) {   // landscape: let the page grow to fill its frame
-            var grow = Math.min(k, MUSHAF_PITCH_DIV / 1.35);
-            font = font * grow;
-            k = W / (widest20 * font / 20);
-        }
-        if (k > 1) k = 1;
-        var scale = font / 20;
-        var widest = widest20 * scale;
-        var capExtra = Math.min(MUSHAF_MAXEXTRA * font, 30);   // 1.2em, and never more than 30px: past that the line is stretched instead
-        var plan = [], lastIdx = lines.length - 1;
-        for (i = 0; i < lines.length; i++) {
-            var el = lines[i];
-            if (el.classList.contains('qtitle') || el.classList.contains('qbasm')) { plan.push({ m: '' }); continue; }
-            var n = el.children.length;
-            var nw = at20[i] * scale;
-            if (i === lastIdx || n < 2 || nw >= widest) { plan.push({ m: 'short' }); continue; }
-            if ((widest - nw) / (n - 1) <= capExtra) { plan.push({ m: 'fill' }); continue; }
-            plan.push({ m: 'scale', w: nw, s: widest / nw });   // too few words to spread: scale this line only
-        }
-        fit = FIT_CACHE[key] = { font: font, k: k, bodyW: widest, plan: plan };
+    var sparse = reflowSparsePage(body, W, pitch / MUSHAF_PITCH_DIV * sizeScale) || body.dataset.reflowed === '1';
+    if (sparse) {
+        lines = [].slice.call(body.querySelectorAll('.qline:not(.is-empty)'));
+        MEASURE_CACHE[mushafPage()] = null;
     }
-    body.style.width = Math.ceil(fit.bodyW) + 'px';
-    body.style.setProperty('--q', fit.font.toFixed(2) + 'px');
-    body.style.setProperty('--lh', (pitch / fit.font).toFixed(3));
-    body.style.setProperty('--med', Math.round(fit.font * 1.15) + 'px');
-    body.style.justifyContent = (lines.length < 15) ? 'flex-start' : '';   // a page that ends a surah keeps its blank at the bottom, like the printed page
-    body.style.alignSelf = (fit.k >= 0.999) ? 'center' : 'flex-start';   // short pages sit centred, not pushed to one side
-    body.style.transform = 'scaleX(' + fit.k.toFixed(4) + ')';
-    body.style.transformOrigin = 'top right';
-    for (var j = 0; j < lines.length; j++) {
-        var el2 = lines[j], step = fit.plan[j];
-        el2.style.width = '';
-        el2.style.transform = '';
-        el2.style.justifyContent = '';
-        if (step.m === 'fill') { el2.style.justifyContent = 'space-between'; }
-        else if (step.m === 'short') { el2.style.justifyContent = 'flex-start'; }
-        else if (step.m === 'scale') {
-            el2.style.width = step.w + 'px';
-            el2.style.transformOrigin = 'top right';
-            el2.style.transform = 'scaleX(' + step.s.toFixed(4) + ')';
-            el2.style.justifyContent = 'flex-start';
-            var meds = el2.querySelectorAll('.qmed');
-            for (var q2 = 0; q2 < meds.length; q2++) meds[q2].style.transform = 'scaleX(' + (1 / step.s).toFixed(4) + ')';
+    var key = mushafPage() + '|' + Math.round(W) + '|' + Math.round(H) + '|' + sizeName;
+    var f0 = pitch / MUSHAF_PITCH_DIV * sizeScale;
+    var originalHTML = null, originalStyle = null, gapBefore = 0;
+    for (var pass = 0; pass < 3; pass++) {
+        body.style.transform = 'none';                    // measure at the body's own scale, never through a previous pass's scaleX
+        var fit = FIT_CACHE[key];
+        if (!fit) {
+            var at20 = measureLines(body, lines);
+            var widest20 = 0, i;
+            for (i = 0; i < at20.length; i++) if (at20[i] > widest20) widest20 = at20[i];
+            if (!widest20) return;
+            var font = f0;                                 // the tallest the glyphs may be for this line pitch
+            var fitW = 20 * W / widest20;                  // the size at which the widest line just fits the column
+            var k = 1;
+            if (font > fitW) {                             // a dense page: condense evenly, and only shrink if that is not enough
+                k = fitW / font;
+                if (k < MUSHAF_FLOOR) { font = fitW / MUSHAF_FLOOR; k = MUSHAF_FLOOR; }
+            }
+            fit = FIT_CACHE[key] = { font: font, k: k, target: W / k };   // target: the column width in the body's own px
         }
+        var target = fit.target;
+        body.style.width = Math.ceil(target) + 'px';
+        body.style.setProperty('--q', fit.font.toFixed(2) + 'px');
+        body.style.setProperty('--lh', (pitch / fit.font).toFixed(3));
+        body.style.setProperty('--med', Math.round(fit.font * 1.15) + 'px');
+        body.style.justifyContent = (lines.length < 15) ? 'flex-start' : '';   // a page that ends a surah keeps its blank at the bottom, like the printed page
+        body.style.alignSelf = (fit.k >= 0.999) ? 'center' : 'flex-start';
+        body.style.transform = 'scaleX(' + fit.k.toFixed(4) + ')';
+        body.style.transformOrigin = 'top right';
+        justifyMushafLines(lines, target, fit.k, sparse);
+        var gapNow = worstGapEm(lines, fit.font * fit.k);
+        if (pass === 0) {
+            gapBefore = gapNow;
+            if (sparse || gapNow <= MUSHAF_GAP_MAX || body.dataset.reflowed) break;
+            // the page's own line breaks leave a word gap wider than the cap: try it re-flowed like a sparse page
+            originalHTML = body.innerHTML;
+            originalStyle = body.getAttribute('style');
+            body.dataset.reflowed = '1';
+            if (!reflowSparsePage(body, W, f0, true)) break;
+            lines = [].slice.call(body.querySelectorAll('.qline:not(.is-empty)'));
+            MEASURE_CACHE[mushafPage()] = null;
+            FIT_CACHE[key] = null;
+            sparse = true;
+            continue;
+        }
+        break;
+    }
+    // the re-flow is kept only when the page really ended up better; otherwise it goes back to its own
+    // line breaks and is fitted again as it was (dataset.reflowed stops a second attempt)
+    // a re-flowed page turns its freed lines into leading, evenly, so the text still fills the page
+    if (body.dataset.reflowed === '1' && body.dataset.baseLines) {
+        var nowL = [].slice.call(body.children).filter(function (el) {
+            return el.classList.contains('qline') && !el.classList.contains('is-empty');
+        }).length;
+        var contentH = 0, ci;
+        for (ci = 0; ci < body.children.length; ci++) {
+            var ce = body.children[ci];
+            if (ce.classList.contains('qline') && !ce.classList.contains('is-empty')) contentH += ce.getBoundingClientRect().height;
+        }
+        var capLh = (body.dataset.overLead === '1') ? 99 : ((MUSHAF_LEAD_FREE[mushafPage()] ? MUSHAF_LEAD_LH : 1.8 * MUSHAF_LEAD_MAX));
+        var grow = contentH > 0 ? Math.min(capLh / 1.8, H / contentH) : 1;
+        if (grow > 1.001) {
+            var lhNow = parseFloat(body.style.getPropertyValue('--lh')) || 1.8;
+            body.style.setProperty('--lh', (lhNow * grow).toFixed(3));
+        }
+    }
+    if (originalHTML) {
+        var finalGap = worstGapEm(lines, fit.font * fit.k);
+        var good = finalGap < gapBefore * 0.9 || (finalGap <= MUSHAF_GAP_MAX && finalGap < gapBefore);
+        if (!good || pageOverflows(lines)) {
+            body.setAttribute('style', originalStyle || '');   // the page goes back exactly as it was
+            body.innerHTML = originalHTML;
+            body.dataset.reflowed = '2';
+            delete body.dataset.baseLines;
+        }
+    }
+}
+
+// Does any line run past the column (a word crossing the frame edge)?
+function pageOverflows(lines) {
+    for (var i = 0; i < lines.length; i++) {
+        var el = lines[i];
+        if (el.classList.contains('qtitle') || el.classList.contains('qbasm')) continue;
+        var kids = el.children, sum = 0, c;
+        for (c = 0; c < kids.length; c++) sum += kids[c].getBoundingClientRect().width;
+        if (sum > el.getBoundingClientRect().width + 1) return true;
+    }
+    return false;
+}
+
+// Every line of a page is filled to the same column width, so the block has one straight edge.
+// The glyphs keep one size for the whole page (a line is never stretched on its own), and a page's
+// short last line sits centred, the way a printed mushaf ends a surah.
+function justifyMushafLines(lines, target, k, sparse) {
+    var texts = [], i, el;
+    for (i = 0; i < lines.length; i++) {
+        el = lines[i];
+        el.style.width = '';
+        el.style.transform = '';
+        el.style.justifyContent = '';
+        if (!el.classList.contains('qtitle') && !el.classList.contains('qbasm')) texts.push(el);
+    }
+    var lastIdx = texts.length - 1;
+    var fontPx = parseFloat(getComputedStyle(document.getElementById('qbody')).getPropertyValue('--q')) || 24;
+    for (i = 0; i < texts.length; i++) {
+        el = texts[i];
+        if (el.children.length < 2) { el.style.justifyContent = 'center'; continue; }
+        var sum = 0, kids = el.children;
+        for (var c = 0; c < kids.length; c++) sum += kids[c].getBoundingClientRect().width;
+        if (i === lastIdx && sum < target * 0.94) { el.style.justifyContent = 'center'; continue; }   // a page's short last line sits centred
+        if (sparse && (sum < target * 0.55 || el.dataset.center === '1')) { el.style.justifyContent = 'center'; continue; }
+        el.style.justifyContent = 'space-between';   // flush to both edges, like a printed page
     }
 }
 
@@ -2861,7 +3184,7 @@ function verseText(s, a) {
             return '<button type="button" class="ad-card" data-act="open-adhkar" data-id="' + esc(item.id) + '">' +
                 '<span class="ad-ic">' + icon(ADH_ICONS[item.id] || 'adhkar') + '</span>' +
                 '<span class="ad-name">' + esc(item.title) + '</span>' +
-                '<span class="ad-count">' + ar(item.items.length) + ' أذكار' + (done ? ' · تم ' + ar(done) : '') + '</span></button>';
+                '<span class="ad-count">' + dhikrCount(item.items.length) + (done ? ' · تم ' + ar(done) : '') + '</span></button>';
         }).join('') + '</div>';
         html += '<p class="note" style="margin:14px 16px 0;text-align:center">' + esc(ADHKAR.length ? 'اضغط على أي قسم وابدأ الذكر، والعداد بيتحفظ على جهازك.' : '') + '</p>';
         return html;
@@ -3018,7 +3341,7 @@ function verseText(s, a) {
             '<span class="pcard-row"><span class="pcard-name">' + esc(next.entry.label) + '</span><span class="pcard-time">' + esc(formatTime(next.entry.at)) + '</span></span>' +
             '<span class="pcard-note" id="next-count">' + icon('clock') + esc(nextText(next, now)) + '</span></div>' +
             '</div>';
-        html += '<p class="caption">' + esc(h.day + ' ' + h.month + ' ' + h.year + ' هـ') + ' · ' + esc(here.name) + '</p>';
+
         html += '<div class="set-group"><p class="set-label">تنبيه الصلوات</p>' + prayerToggleList() +
             '<p class="note" id="adhan-notice"' + (view.notice ? '' : ' hidden') + '>' + esc(view.notice || '') + '</p>' +
             (inAppShell() ? '' : '<p class="note">الأذان بصوت الشيخ ناصر القطامي بيشتغل بس والتطبيق مفتوح. لو قفلت التطبيق، أو الموبايل صامت، مش هيشتغل — ده حد المتصفح مش التطبيق. الشروق بيوصلك تنبيه من غير صوت.</p>') + '</div>';
@@ -3052,9 +3375,89 @@ function verseText(s, a) {
         }
         return html;
     }
+    var KH_TOTAL = 604;
+    function khKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    function khDays(a, b) {
+        var pa = String(a).split('-'), pb = String(b).split('-');
+        var da = new Date(Number(pa[0]), Number(pa[1]) - 1, Number(pa[2]));
+        var db = new Date(Number(pb[0]), Number(pb[1]) - 1, Number(pb[2]));
+        return Math.round((db.getTime() - da.getTime()) / 86400000);
+    }
+    function khPerDay(startPage, days) {
+        var left = Math.max(1, KH_TOTAL + 1 - Math.max(1, Math.min(KH_TOTAL, startPage)));
+        return Math.max(1, Math.ceil(left / Math.max(1, days)));
+    }
+    function khPlan() {
+        var k = state.khatma;
+        if (!k || typeof k.pos !== 'number') return null;
+        var perDay = k.perDay || khPerDay(k.startPage, k.days);
+        var pos = Math.max(k.startPage, Math.min(KH_TOTAL + 1, k.pos));
+        var total = Math.max(1, KH_TOTAL + 1 - k.startPage);
+        var done = Math.max(0, Math.min(total, pos - k.startPage));
+        var left = Math.max(0, KH_TOTAL + 1 - pos);
+        var doneDays = Math.ceil(done / perDay);
+        var elapsed = Math.max(0, khDays(k.start, khKey(new Date())));
+        return {
+            k: k, perDay: perDay, pos: pos, from: pos, to: Math.min(KH_TOTAL, pos + perDay - 1),
+            done: done, total: total, left: left, daysLeft: Math.ceil(left / perDay),
+            doneDays: doneDays, elapsed: elapsed, delta: doneDays - elapsed,
+            finished: pos > KH_TOTAL, pct: Math.round(done / total * 100)
+        };
+    }
+    function khDelta(p) {
+        if (p.finished) return 'تمت';
+        if (p.delta > 0) return 'متقدم ' + ar(p.delta);
+        if (p.delta < 0) return 'متأخر ' + ar(-p.delta);
+        return 'زي الخطة';
+    }
     function khatmaView() {
-        return '<header class="phead"><h1>ختمة</h1></header>' +
-            '<div class="soon"><b>هنبنيها بعد شوية.</b><br>هتكون فيها خطة ختمة (كام جزء في اليوم)، ومتابعة الورد، والجزء اللى وصلت له.</div>';
+        var p = khPlan();
+        if (!p || view.khEdit) return khPlanView(p);
+        var html = '<header class="phead"><h1>ختمة</h1>' +
+            '<div class="appbar-tools"><button type="button" class="icon-btn" data-act="kh-edit" aria-label="تعديل الخطة">' + icon('refresh') + '</button></div></header>';
+        if (p.finished) {
+            html += '<div class="kh-hero"><b>ختمة ' + ar(p.k.days) + ' يوم</b><span class="kh-range">تمت الختمة</span>' +
+                '<span class="kh-sub">خلصت ' + ar(p.total) + ' صفحة.</span></div>' +
+                '<div class="kh-actions"><button type="button" class="gold-pill" data-act="kh-reset">' + icon('refresh') + 'ابدأ ختمة جديدة</button></div>';
+            return html;
+        }
+        var here = pageFirst(Math.min(KH_TOTAL, p.from) - 1);
+        html += '<div class="kh-hero"><b>ورد اليوم</b>' +
+            '<span class="kh-range">من صفحة ' + ar(p.from) + ' إلى ' + ar(p.to) + '</span>' +
+            '<span class="kh-sub">' + ar(p.to - p.from + 1) + ' صفحة · تبدأ من سورة ' + esc(plainName(here.s)) + '</span>' +
+            '<div class="bar"><i style="width:' + Math.min(100, p.pct) + '%"></i></div>' +
+            '<span class="kh-sub">خلصت ' + ar(p.done) + ' من ' + ar(p.total) + ' صفحة · ' + ar(p.pct) + '٪</span></div>';
+        html += '<div class="kh-stats">' +
+            '<div class="kh-stat"><b>' + ar(p.done) + '</b><span>صفحة خلصت</span></div>' +
+            '<div class="kh-stat"><b>' + ar(p.daysLeft) + '</b><span>يوم فاضل</span></div>' +
+            '<div class="kh-stat"><b>' + khDelta(p) + '</b><span>عن الخطة</span></div></div>';
+        html += '<div class="kh-actions">' +
+            '<button type="button" class="gold-pill" data-act="kh-open">' + icon('bookopen') + 'افتح المصحف على ورد اليوم</button>' +
+            '<button type="button" class="kh-ghost" data-act="kh-done">' + icon('check') + 'تم ورد اليوم</button></div>';
+        html += '<p class="note" style="margin:12px 16px 0;text-align:center">الخطة ' + ar(p.k.days) + ' يوم · ' + ar(p.perDay) + ' صفحة في اليوم. الورد بيتحفظ على جهازك.</p>';
+        return html;
+    }
+    function khPlanView(p) {
+        var startPage = p ? p.pos : Math.max(1, Math.min(KH_TOTAL, state.mushafPage));
+        var custom = view.khCustom;
+        var typed = tasNum(custom);
+        var pick = tasNum(view.khPick) || 30;
+        var days = typed ? Math.max(1, Math.min(KH_TOTAL, typed)) : pick;
+        var perDay = khPerDay(startPage, days);
+        var html = '<header class="phead"><h1>' + (p ? 'تعديل الخطة' : 'ابدأ ختمة') + '</h1>' +
+            '<div class="appbar-tools">' + (p ? '<button type="button" class="icon-btn" data-act="kh-cancel" aria-label="رجوع">' + icon('arrow-right') + '</button>' : '') + '</div></header>';
+        html += '<div class="kh-hero"><b>عايز تختم القرآن في كام يوم؟</b>' +
+            '<span class="kh-sub">تبدأ من صفحة ' + ar(startPage) + ' · فاضل ' + ar(KH_TOTAL + 1 - startPage) + ' صفحة</span></div>';
+        html += '<div class="segs">' + [30, 60, 90].map(function (d) {
+            return '<button type="button" class="seg' + (!typed && pick === d ? ' is-on' : '') + '" data-act="kh-days" data-n="' + d + '">' + ar(d) + ' يوم</button>';
+        }).join('') + '</div>';
+        html += '<div class="kh-custom"><label for="kh-days-input">أو اكتب عدد الأيام</label>' +
+            '<input id="kh-days-input" type="text" inputmode="numeric" value="' + esc(custom) + '" placeholder="اكتب عدد الأيام"></div>';
+        html += '<div class="kh-hero"><b>وردك اليومي</b><span class="kh-range">' + ar(perDay) + ' صفحة في اليوم</span>' +
+            '<span class="kh-sub">من صفحة ' + ar(startPage) + ' إلى ' + ar(Math.min(KH_TOTAL, startPage + perDay - 1)) + ' · ' + ar(days) + ' يوم</span></div>';
+        html += '<div class="kh-actions"><button type="button" class="gold-pill" data-act="kh-start" data-n="' + days + '">' + icon('check') + 'ابدأ الختمة</button></div>';
+        if (p) html += '<div class="kh-actions"><button type="button" class="kh-ghost" data-act="kh-reset">إلغاء الخطة</button></div>';
+        return html;
     }
     function indexView() {
         var html = '<header class="phead"><h1>فهرس المصحف</h1></header><ul class="ix-list">';
@@ -3071,6 +3474,7 @@ function verseText(s, a) {
             '<a class="set-row" href="#/prayer"><span class="sico">' + icon('mosque') + '</span><span class="set-txt"><b>الصلاة</b><small>المواقيت والقبلة</small></span></a>' +
             '<a class="set-row" href="#/adhkar"><span class="sico">' + icon('adhkar') + '</span><span class="set-txt"><b>الأذكار</b><small>الصباح والمساء</small></span></a>' +
             '<a class="set-row" href="#/tasbih"><span class="sico">' + icon('tasbih') + '</span><span class="set-txt"><b>المسبحة</b><small>عدّ التسبيح</small></span></a>' +
+            '<a class="set-row" href="#/tasmee3"><span class="sico">' + icon('bookopen') + '</span><span class="set-txt"><b>التسميع</b><small>سمّع لنفسك آية آية</small></span></a>' +
             '<a class="set-row" href="#/radio"><span class="sico">' + icon('radio') + '</span><span class="set-txt"><b>الإذاعة</b><small>القرآن الكريم</small></span></a>' +
             '<a class="set-row" href="#/settings"><span class="sico">' + icon('gear') + '</span><span class="set-txt"><b>الإعدادات</b><small>المظهر والمكان</small></span></a>' +
             '</div></div>' +
@@ -3187,14 +3591,11 @@ function verseText(s, a) {
         var bareTabs = ['#/bookmarks', '#/khatma', '#/index', '#/more', '#/hadith', '#/library'].some(function (p) { return bareActive.indexOf(p) === 0; });
         if (!readingNow) {
             var here = city();
-            if (!bareTabs) {
-                html += '<p class="caption">' + esc(dateLabel(new Date())) + ' · ' + esc(here.name) + '</p>';
-            }
             if (!storageOk) html += '<p class="note" style="text-align:center">المتصفح مش بيحفظ التغييرات في الصفحة دي، فهتضيع لما تقفلها.</p>';
-            if (!bareTabs) {
-                html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل، والأذكار من حصن المسلم.' +
-                    '<span class="closing-line">Mohamed Eskander</span>' +
-                    '<a class="closing-line" href="tel:01013940384">01013940384</a></footer>';
+            var isSettingsPage = (location.hash || '').indexOf('#/settings') === 0;
+            if (!bareTabs && isSettingsPage) {
+                html += '<footer class="closing">المواقيت محسوبة على جهازك بطريقة ' + esc(activeMethod().name) + ' لمكان ' + esc(here.name) + '. نص المصحف من مصحف التنزيل.' +
+                    '<span class="closing-line">Mohamed Eskander · <a href="tel:01013940384">01013940384</a></span></footer>';
             }
         }
         if (!readingNow && pagePlay) { pagePlay = null; stopAyah(); }
@@ -3939,6 +4340,253 @@ function verseText(s, a) {
         return h;
     }
 
+    /* ===== tasmee3 (manual mode first) ===== */
+    var TS = { on: false, words: [], ayahOf: [], pos: 0, wrong: {}, t0: 0, done: false };
+    var TS_MIC = { rec: null, on: false, note: '', local: false };
+    function tasNormWord(w) {
+        return String(w || '')
+            .replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+            .replace(/\u0649/g, '\u064A')
+            .replace(/\u0629/g, '\u0647')
+            .replace(/[^\u0621-\u064A]/g, '');
+    }
+    function tasNum(v) {
+        var s = String(v || '').replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 1632); }).replace(/[^\d]/g, '');
+        return s ? parseInt(s, 10) : 0;
+    }
+    function tasKey(w) {
+        return tasNormWord(w).replace(/\u0627/g, '').replace(/(.)\1+/g, '$1');
+    }
+    function tasMicStop() {
+        TS_MIC.on = false;
+        if (TS_MIC.rec) { try { TS_MIC.rec.onend = null; TS_MIC.rec.stop(); } catch (e) {} }
+        TS_MIC.rec = null;
+        render();
+    }
+    function tasMicStart() {
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+            TS_MIC.note = 'المتصفح ده مش بيدعم التعرّف على الكلام. استخدم الوضع اليدوي.';
+            render();
+            return;
+        }
+        try {
+            var rec = new SR();
+            rec.lang = 'ar-SA';
+            rec.continuous = true;
+            rec.interimResults = false;
+            rec.onresult = function (e) {
+                var txt = '';
+                for (var i = 0; i < e.results.length; i++) {
+                    if (e.results[i].isFinal === false) continue;
+                    txt += ' ' + e.results[i][0].transcript;
+                }
+                var words = txt.split(/\s+/).map(tasKey).filter(function (w) { return w.length > 1; });
+                words.forEach(function (w) {
+                    if (TS.pos >= TS.words.length) return;
+                    var hit = -1;
+                    for (var k = 0; k < 3 && TS.pos + k < TS.words.length; k++) {
+                        if (tasKey(TS.words[TS.pos + k]) === w) { hit = TS.pos + k; break; }
+                    }
+                    if (hit >= 0) { TS.pos = hit + 1; if (TS.pos >= TS.words.length) TS.done = true; }
+                    else { TS.wrong[TS.pos] = true; }
+                });
+                render();
+            };
+            rec.onerror = function (e) {
+                TS_MIC.on = false;
+                try { rec.onend = null; rec.stop(); } catch (err) {}
+                TS_MIC.note = (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+                    ? 'محتاج إذن المايك من المتصفح.'
+                    : (e.error === 'audio-capture'
+                        ? 'مفيش مايك متاح على الجهاز ده. استخدم الوضع اليدوي.'
+                        : (e.error === 'network' ? 'التعرّف على الكلام محتاج نت على المتصفح ده.' : 'حصلت مشكلة في المايك: ' + e.error));
+                render();
+            };
+            rec.onend = function () { if (TS_MIC.on) { try { rec.start(); } catch (e) {} } };
+            TS_MIC.rec = rec;
+            TS_MIC.on = true;
+            TS_MIC.note = 'المايك شغال — اتكلم بالآية.';
+            rec.start();
+        } catch (e) {
+            TS_MIC.note = 'مش قادر أشغّل المايك: ' + (e && e.message ? e.message : 'خطأ');
+        }
+        render();
+    }
+    var AYAH_WORDS = null;
+    function tasAyahPhrase(n) {
+        var k = Number(n) || 0;
+        if (k === 1) return 'آية واحدة';
+        if (k === 2) return 'آيتين';
+        if (k >= 3 && k <= 10) return ar(k) + ' آيات';
+        return ar(k) + ' آية';
+    }
+    function tasSurahLabel(n) {
+        var raw = surahName(n).replace(/\u0627\u0653/g, '\u0622');
+        return raw.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+            .replace(/\u0671/g, '\u0627')
+            .replace(/\s+/g, ' ');
+    }
+    function tasCfg() {
+        var d = { s: 1, from: 1, to: 7, hide: true, vib: true, mic: false };
+        var c = state.tas || {};
+        for (var k in d) if (c[k] !== undefined) d[k] = c[k];
+        d.s = Math.min(114, Math.max(1, Math.round(Number(d.s) || 1)));
+        d.from = Math.max(1, Math.round(Number(d.from) || 1));
+        d.to = Math.max(1, Math.round(Number(d.to) || 1));
+        d.hide = d.hide !== false; d.vib = d.vib !== false; d.mic = d.mic === true;
+        return d;
+    }
+    function tasSet(patch) {
+        var c = tasCfg();
+        for (var k in patch) c[k] = patch[k];
+        state.tas = c;
+        save();
+        render();
+    }
+    function tasBuildIndex() {
+        if (AYAH_WORDS || !MUSHAF) return;
+        AYAH_WORDS = {};
+        (MUSHAF.pages || []).forEach(function (pg) {
+            (pg.l || []).forEach(function (row) {
+                (row || []).forEach(function (run) {
+                    if (!run || typeof run[0] !== 'number') return;
+                    if (!run[2] || !run[2].length) return;
+                    var key = run[0] + ':' + run[1];
+                    if (!AYAH_WORDS[key]) AYAH_WORDS[key] = [];
+                    AYAH_WORDS[key] = AYAH_WORDS[key].concat(run[2]);
+                });
+            });
+        });
+    }
+    function tasAyahCount(s) {
+        if (!MUSHAF || !MUSHAF.surahs) return 7;
+        var row = MUSHAF.surahs[Number(s) - 1];
+        return row ? row[1] : 7;
+    }
+    function tasStart() {
+        tasBuildIndex();
+        var c = tasCfg();
+        var max = tasAyahCount(c.s);
+        var from = Math.max(1, Math.min(Number(c.from) || 1, max));
+        var to = Math.max(from, Math.min(Number(c.to) || from, max));
+        TS.words = []; TS.ayahOf = []; TS.wrong = {}; TS.pos = 0; TS.done = false; TS.t0 = Date.now();
+        for (var a = from; a <= to; a++) {
+            var ws = AYAH_WORDS[c.s + ':' + a] || [];
+            for (var i = 0; i < ws.length; i++) { TS.words.push(ws[i]); TS.ayahOf.push(a); }
+        }
+        TS.on = true;
+        view.tasSheet = false;
+        TS_MIC.note = '';
+        render();
+        if (c.mic) tasMicStart();
+    }
+    function tasExit() { tasMicStop(); TS.on = false; TS.done = false; render(); }
+    function tasReveal() {
+        if (TS.pos >= TS.words.length) { TS.done = true; render(); return; }
+        TS.pos++;
+        if (TS.pos >= TS.words.length) TS.done = true;
+        render();
+    }
+    function tasWrong() {
+        if (TS.pos >= TS.words.length) return;
+        TS.wrong[TS.pos] = true;
+        if (tasCfg().vib && navigator.vibrate) navigator.vibrate(30);
+        render();
+    }
+    function tasTapWord(i) {
+        if (i === TS.pos) { tasReveal(); return; }
+        if (i < TS.pos) { delete TS.wrong[i]; render(); }
+    }
+    function tasAyahBlocks(hide) {
+        var c = tasCfg();
+        var out = '', cur = 0;
+        var lastA = 0;
+        for (var i = 0; i < TS.words.length; i++) {
+            if (TS.ayahOf[i] !== lastA) {
+                if (lastA) out += '</p>';
+                out += '<p class="ts-ayah"><span class="ts-num">' + ar(TS.ayahOf[i]) + '</span>';
+                lastA = TS.ayahOf[i];
+            }
+            var shown = !hide || i < TS.pos;
+            var cls = 'ts-word' + (shown ? '' : ' is-hide') + (i === TS.pos ? ' is-cur' : '') + (TS.wrong[i] ? ' is-wrong' : '');
+            out += '<span class="' + cls + '" data-act="ts-word" data-i="' + i + '">' + esc(TS.words[i]) + '</span> ';
+        }
+        if (lastA) out += '</p>';
+        return out;
+    }
+    function tasmee3View() {
+        loadMushaf();
+        var c = tasCfg();
+        var h = '<header class="phead"><h1>التسميع</h1><div class="appbar-tools">' +
+            '<a class="icon-btn" href="#/more" aria-label="رجوع">' + icon('arrow-right') + '</a></div></header>';
+        if (!MUSHAF) return h + '<p class="note" style="text-align:center;margin:24px 0">' + (MUSHAF_ERROR || 'بنحمّل المصحف…') + '</p>';
+        tasBuildIndex();
+        if (!TS.on) {
+            var maxA = tasAyahCount(c.s);
+            h += '<div class="ts-page">';
+            h += '<div class="set-group"><p class="set-label">السورة</p><div class="ts-row"><label>السورة</label>' +
+                '<button type="button" class="ts-pick" data-act="ts-sheet-open"><span>' + ar(c.s) + ' · ' + esc(tasSurahLabel(c.s)) + '</span>' + icon('arrow-down') + '</button></div>' +
+                '<div class="ts-row"><label for="ts-f">من آية</label><input id="ts-f" type="text" inputmode="numeric" value="' + ar(Number(c.from) || 1) + '" data-act="ts-from"></div>' +
+                '<div class="ts-row"><label for="ts-t">إلى آية</label><input id="ts-t" type="text" inputmode="numeric" value="' + ar(Number(c.to) || 1) + '" data-act="ts-to"></div>' +
+                '<p class="note" style="margin:10px 16px 14px">السورة فيها ' + tasAyahPhrase(maxA) + '.</p></div>';
+
+            h += '<div class="set-group"><p class="set-label">طريقة التسميع</p><div class="set-list">' +
+                '<button type="button" class="set-row" data-act="ts-hide"><span class="sico">' + icon('bookopen') + '</span>' +
+                '<span class="set-txt"><b>إخفاء النص</b><small>' + (c.hide ? 'الكلمات مخفية لحد ما تكشفها' : 'النص ظاهر وانت بتسمّع') + '</small></span>' +
+                '<span class="chev">' + (c.hide ? icon('check') : '') + '</span></button>' +
+                '<button type="button" class="set-row" data-act="ts-vib"><span class="sico">' + icon('vibrate') + '</span>' +
+                '<span class="set-txt"><b>اهتزاز عند الغلط</b><small>' + (c.vib ? 'مفعّل' : 'مقفول') + '</small></span>' +
+                '<span class="chev">' + (c.vib ? icon('check') : '') + '</span></button>' +
+                '</div></div>';
+
+            var micOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            h += '<div class="set-group"><p class="set-label">المايك</p><div class="set-list">' +
+                '<button type="button" class="set-row" data-act="ts-mic-toggle"><span class="sico">' + icon('mic') + '</span>' +
+                '<span class="set-txt"><b>التسميع بالمايك</b><small>' + (micOK ? (c.mic ? 'مفعّل — الكلمة تظهر لما تقولها' : 'مقفول — بتكشف الكلمة بإيدك') : 'المتصفح ده مش بيدعم التعرّف على الكلام') + '</small></span>' +
+                '<span class="chev">' + (c.mic ? icon('check') : '') + '</span></button></div>' +
+                '<p class="note" style="margin:8px 16px 10px">التعرّف على الكلام في كروم محتاج نت، ومن غيره التسميع شغال بالوضع اليدوي.</p></div>';
+            h += '<div class="lib-dl-row"><button type="button" class="gold-pill" data-act="ts-start">' + icon('play') + 'ابدأ التسميع</button></div>';
+            h += '</div>';
+            if (view.tasSheet) {
+                var rows = '';
+                for (var si = 1; si <= 114; si++) {
+                    rows += '<button type="button" class="ts-srow' + (si === Number(c.s) ? ' is-on' : '') + '" data-act="ts-surah" data-n="' + si + '">' +
+                        '<span class="ts-srow-n">' + ar(si) + '</span><b>' + esc(tasSurahLabel(si)) + '</b>' +
+                        '<small>' + tasAyahPhrase(SURAHS[si - 1].c) + '</small></button>';
+                }
+                h += '<div class="tsheet" role="dialog" aria-label="اختار السورة"><div class="tsheet-card">' +
+                    '<div class="tsheet-top"><span class="tsheet-who"><b>اختار السورة</b><small>١١٤ سورة</small></span>' +
+                    '<button type="button" class="icon-btn" data-act="ts-sheet-close" aria-label="إغلاق">' + icon('arrow-right') + '</button></div>' +
+                    '<div class="ts-sheet-list">' + rows + '</div></div></div>';
+            }
+            return h;
+        }
+        if (TS.done) {
+            var secs = Math.max(0, Math.round((Date.now() - TS.t0) / 1000));
+            var mins = Math.floor(secs / 60), rem = secs % 60;
+            var wrongN = Object.keys(TS.wrong).length;
+            var timeTxt = secs < 60 ? ar(secs) + ' ث' : ((mins < 10 ? ar(0) : '') + ar(mins) + ':' + (rem < 10 ? ar(0) : '') + ar(rem));
+            h += '<div class="ts-sum"><b>' + ar(TS.words.length) + '</b><span>' + ((TS.words.length >= 3 && TS.words.length <= 10) ? 'كلمات اتسمّعت' : 'كلمة اتسمّعت') + '</span>' +
+                '<p class="note" style="margin:12px 0 0">الأخطاء: ' + ar(wrongN) + '</p>' +
+                '<p class="note" style="margin:4px 0 0">الوقت: <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + timeTxt + '</span></p></div>' +
+                '<div class="ts-actions"><button type="button" class="gold-pill" data-act="ts-start">من الأول</button>' +
+                '<button type="button" class="gold-pill" data-act="ts-exit">خروج</button></div>';
+            return h;
+        }
+        h += '<div class="ts-bar"><span class="ts-count">' + ar(TS.pos) + ' من ' + ar(TS.words.length) + '</span>' +
+            '<div class="ts-track"><i style="width:' + (TS.words.length ? Math.round(TS.pos * 100 / TS.words.length) : 0) + '%"></i></div></div>';
+        if (TS_MIC.note) h += '<p class="note" style="margin:0 16px 8px;text-align:center">' + esc(TS_MIC.note) + '</p>';
+        h += '<div style="padding:0 12px">' + tasAyahBlocks(!!c.hide) + '</div>';
+        h += '<div class="ts-actions">' +
+            '<button type="button" class="gold-pill" data-act="ts-reveal">' + icon('check') + 'الكلمة اللي بعدها</button>' +
+            '<button type="button" class="gold-pill" data-act="ts-wrong">غلط</button>' +
+            '<button type="button" class="gold-pill" data-act="ts-mic">' + (TS_MIC.on ? 'وقّف المايك' : 'شغّل المايك') + '</button>' +
+            '<button type="button" class="gold-pill" data-act="ts-finish">خلصت</button>' +
+            '<button type="button" class="gold-pill" data-act="ts-exit">خروج</button></div>';
+        return h;
+    }
     function routeView() {
         var route = (location.hash || '#/').replace(/^#/, '');
         if (route.indexOf('/quran') === 0) return quranView();
@@ -3948,6 +4596,7 @@ function verseText(s, a) {
         if (route.indexOf('/prayer') === 0) return prayerView();
         if (route.indexOf('/settings') === 0) return settingsView();
         if (route.indexOf('/sources') === 0) return sourcesView();
+        if (route.indexOf('/tasmee3') === 0) return tasmee3View();
         if (route.indexOf('/country') === 0) return countryView();
         if (route.indexOf('/place') === 0) return placeView();
         if (route.indexOf('/method') === 0) return methodView();
@@ -4089,11 +4738,45 @@ function verseText(s, a) {
             save();
             var pageNode = document.getElementById('mpage'); if (pageNode) pageNode.innerHTML = pageHtml(view.page);
             var noteNode = document.getElementById('mnote');
-            if (noteNode) noteNode.textContent = state.mark ? 'تم وضع علامة: سورة ' + surahName(markSurah) + '، آية ' + ar(number) : 'تم إزالة العلامة';
+            if (noteNode) noteNode.textContent = state.mark ? 'تم وضع علامة: سورة ' + plainName(markSurah) + '، آية ' + ar(number) : 'تم إزالة العلامة';
             return;
         }
         if (act === 'set-order') { view.order = target.getAttribute('data-v'); render(); return; }
-        if (act === 'open-adhkar') { cancelAutoAdvance(); view.openAdhkar = id; view.adhkarIndex = 0; view.dhikrSheet = false; render(); window.scrollTo(0, 0); return; }
+        if (act === 'kh-days') { view.khPick = tasNum(target.getAttribute('data-n')) || 30; view.khCustom = ''; render(); return; }
+        if (act === 'kh-start') {
+            var khDaysWanted = tasNum(target.getAttribute('data-n')) || 30;
+            var khPrev = khPlan();
+            state.khatma = {
+                days: khDaysWanted,
+                startPage: khPrev ? khPrev.k.startPage : Math.max(1, Math.min(KH_TOTAL, state.mushafPage)),
+                pos: khPrev ? khPrev.pos : Math.max(1, Math.min(KH_TOTAL, state.mushafPage)),
+                perDay: khPerDay(khPrev ? khPrev.pos : Math.max(1, Math.min(KH_TOTAL, state.mushafPage)), khDaysWanted),
+                start: khKey(new Date())
+            };
+            view.khEdit = false; view.khCustom = '';
+            save(); render(); window.scrollTo(0, 0);
+            ayahToast('بدأت خطة ' + ar(khDaysWanted) + ' يوم');
+            return;
+        }
+        if (act === 'kh-open') { var khOpen = khPlan(); if (khOpen) gotoPage(Math.min(KH_TOTAL, khOpen.from)); return; }
+        if (act === 'kh-done') {
+            var khNow = khPlan();
+            if (!khNow || khNow.finished) return;
+            state.khatma.pos = Math.min(KH_TOTAL + 1, khNow.pos + khNow.perDay);
+            save(); render(); window.scrollTo(0, 0);
+            ayahToast(state.khatma.pos > KH_TOTAL ? 'تمت الختمة' : 'تم ورد اليوم');
+            return;
+        }
+        if (act === 'kh-edit') { view.khEdit = true; view.khPick = state.khatma ? state.khatma.days : 30; view.khCustom = ''; render(); window.scrollTo(0, 0); return; }
+        if (act === 'kh-cancel') { view.khEdit = false; view.khCustom = ''; render(); window.scrollTo(0, 0); return; }
+        if (act === 'kh-reset') { state.khatma = null; view.khEdit = false; view.khCustom = ''; save(); render(); window.scrollTo(0, 0); return; }
+        if (act === 'open-adhkar') {
+            cancelAutoAdvance(); view.openAdhkar = id; view.adhkarIndex = 0; view.dhikrSheet = false;
+            if ((location.hash || '').indexOf('#/adhkar') !== 0) location.hash = '#/adhkar';
+            else render();
+            window.scrollTo(0, 0);
+            return;
+        }
         if (act === 'close-adhkar') { cancelAutoAdvance(); view.openAdhkar = null; view.dhikrSheet = false; render(); window.scrollTo(0, 0); return; }
         if (act === 'bump') {
             var category = ADHKAR.filter(function (c) { return c.id === view.openAdhkar; })[0];
@@ -4183,6 +4866,24 @@ function verseText(s, a) {
         if (act === 'open-country') { view.countrySearch = ''; location.hash = '#/country'; return; }
         if (act === 'open-place') { view.placeSearch = ''; location.hash = '#/place'; return; }
         if (act === 'open-method') { location.hash = '#/method'; return; }
+        if (act === 'ts-start') { tasStart(); return; }
+        if (act === 'ts-exit') { tasExit(); return; }
+        if (act === 'ts-reveal') { tasReveal(); return; }
+        if (act === 'ts-wrong') { tasWrong(); return; }
+        if (act === 'ts-finish') { TS.done = true; render(); return; }
+        if (act === 'ts-word') { tasTapWord(Number(el.getAttribute('data-i'))); return; }
+        if (act === 'ts-sheet-open') { view.tasSheet = true; render(); return; }
+        if (act === 'ts-sheet-close') { view.tasSheet = false; render(); return; }
+        if (act === 'ts-surah') {
+            var sn = Number(target.getAttribute('data-n')) || 1;
+            view.tasSheet = false;
+            tasSet({ s: sn, from: 1, to: tasAyahCount(sn) });
+            return;
+        }
+        if (act === 'ts-mic-toggle') { tasSet({ mic: !tasCfg().mic }); return; }
+        if (act === 'ts-mic') { if (TS_MIC.on) tasMicStop(); else tasMicStart(); return; }
+        if (act === 'ts-hide') { tasSet({ hide: !tasCfg().hide }); return; }
+        if (act === 'ts-vib') { tasSet({ vib: !tasCfg().vib }); return; }
         if (act === 'set-country') {
             var country = target.getAttribute('data-name');
             state.country = country;
@@ -4215,10 +4916,26 @@ function verseText(s, a) {
         if (event.target && event.target.id === 'custom-dhikr') view.customText = event.target.value;
         if (event.target && event.target.id === 'custom-target') view.customTarget = event.target.value;
         if (event.target && event.target.id === 'tasbih-target') view.targetDraft = event.target.value;
+        if (event.target && event.target.id === 'kh-days-input') {
+            view.khCustom = event.target.value;
+            var khPos = event.target.selectionStart;
+            render();
+            var khNext = document.getElementById('kh-days-input');
+            if (khNext) { khNext.focus(); try { khNext.setSelectionRange(khPos, khPos); } catch (error) { /* ignore */ } }
+        }
     });
 
     document.addEventListener('input', function (event) {
         if (event.target && event.target.id === 'pslider') gotoPage(Number(event.target.value) - 1, true);
+    });
+
+    // tasmee3 settings fields commit on change (select + arabic-digit inputs)
+    document.addEventListener('change', function (event) {
+        var el = event.target && event.target.closest ? event.target.closest('[data-act]') : null;
+        if (!el) return;
+        var act = el.getAttribute('data-act');
+        if (act === 'ts-from') { tasSet({ from: tasNum(el.value) || 1 }); return; }
+        if (act === 'ts-to') { tasSet({ to: tasNum(el.value) || 1 }); return; }
     });
     var touchStart = null;
     var swipeAt = 0;
@@ -4340,7 +5057,11 @@ function verseText(s, a) {
         if (act === 'dhikr-vibrate') { state.vibrate = state.vibrate === false; save(); render(); return true; }
         return false;
     }
-    window.addEventListener('hashchange', function () { stopAyah(); view.markNote = ''; render(); window.scrollTo(0, 0); });
+    window.addEventListener('hashchange', function () {
+        stopAyah(); view.markNote = '';
+        if ((location.hash || '').indexOf('#/adhkar') !== 0) { cancelAutoAdvance(); view.openAdhkar = null; view.dhikrSheet = false; }
+        render(); window.scrollTo(0, 0);
+    });
     applyTheme(currentTheme());
     render();
     loadMushaf();
