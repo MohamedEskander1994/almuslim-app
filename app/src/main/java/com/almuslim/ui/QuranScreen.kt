@@ -84,7 +84,8 @@ fun QuranScreen(
     initialPage: Int = 1,
     previewSelect: Pair<Int, Int>? = null,
     previewSheet: String? = null,
-    showSurahBand: Boolean = true
+    showSurahBand: Boolean = true,
+    demoHighlight: String? = null
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(initialSurah) }
@@ -124,7 +125,7 @@ fun QuranScreen(
                 )
             } else {
                 if (remember { com.almuslim.app.data.Settings(context).mushafImagePages }) {
-                    MushafImagePage(page = page, bottomPad = 78.dp, showBand = showSurahBand)
+                    MushafImagePage(page = page, bottomPad = 78.dp, showBand = showSurahBand, demo = demoHighlight)
                 } else {
                     MushafPage(
                         page = page,
@@ -531,7 +532,7 @@ internal fun MushafPage(
                     val isTitleLine = lines.getOrElse(index) { "" }.startsWith("@")
                     return androidx.compose.ui.text.buildAnnotatedString {
                         if (isTitleLine && line.startsWith("سورة")) {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFFF6DC)))
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFF2E5F58)))
                             append(line)
                             pop()
                         } else if (line.contains('\u06DE')) {
@@ -711,41 +712,35 @@ internal fun MushafPage(
                                     }
                             ) {
                                 if (isTitle && line.startsWith("سورة")) {
-                                    // برواز اسم السورة: أخضر مزخرف زي مصحف المدينة
+                                    // برواز اسم السورة: نفس برواز 2.4.21 — كريمي بإطار تركوازي ووردتين ذهبيتين
                                     val bandW = size.width - 2 * insetPx
-                                    // ارتفاع ثابت لبرواز رأس السورة في كل الصفحات، مستقل عن توزيع الأسطر
                                     val bandH = stdRowPx - 6f
                                     val top = (size.height - bandH) / 2f
-                                    val deep = Color(0xFF14603C)
-                                    val leaf = Color(0xFF2F8B57)
-                                    drawRoundRect(
-                                        androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(deep, leaf, deep)),
-                                        Offset(insetPx, top),
-                                        androidx.compose.ui.geometry.Size(bandW, bandH),
-                                        androidx.compose.ui.geometry.CornerRadius(16f)
-                                    )
-                                    drawRoundRect(AlColors.gold, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), androidx.compose.ui.geometry.CornerRadius(16f), style = Stroke(3f))
-                                    drawRoundRect(Color(0xFFFFE9A8), Offset(insetPx + 7f, top + 7f), androidx.compose.ui.geometry.Size(bandW - 14f, bandH - 14f), androidx.compose.ui.geometry.CornerRadius(11f), style = Stroke(1.2f))
-                                    // وردة زخرفية على الطرفين
+                                    val teal = Color(0xFF35695F)
+                                    val cream = Color(0xFFFBF7EA)
+                                    val goldLeaf = Color(0xFFB98F4A)
+                                    val cr = androidx.compose.ui.geometry.CornerRadius(bandH * 0.30f)
+                                    drawRoundRect(cream, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr)
+                                    drawRoundRect(teal, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr, style = Stroke(2.4f))
+                                    drawRoundRect(teal.copy(alpha = 0.45f), Offset(insetPx + 5f, top + 5f), androidx.compose.ui.geometry.Size(bandW - 10f, bandH - 10f), androidx.compose.ui.geometry.CornerRadius(bandH * 0.26f), style = Stroke(1f))
                                     fun rosette(cx: Float, cy: Float, r: Float) {
+                                        drawCircle(goldLeaf, r, Offset(cx, cy))
+                                        drawCircle(cream, r * 0.68f, Offset(cx, cy))
+                                        drawCircle(goldLeaf, r * 0.22f, Offset(cx, cy))
                                         for (i in 0 until 8) {
                                             val a = i * 0.7853982f
-                                            val px = cx + kotlin.math.cos(a) * r * 0.62f
-                                            val py = cy + kotlin.math.sin(a) * r * 0.62f
-                                            drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.9f), r * 0.30f, Offset(px, py))
+                                            drawCircle(teal.copy(alpha = 0.5f), r * 0.09f, Offset(cx + kotlin.math.cos(a) * r * 0.88f, cy + kotlin.math.sin(a) * r * 0.88f))
                                         }
-                                        drawCircle(AlColors.gold, r * 0.36f, Offset(cx, cy))
-                                        drawCircle(deep, r * 0.18f, Offset(cx, cy))
                                     }
-                                    val r0 = bandH * 0.33f
-                                    rosette(insetPx + bandH * 0.62f, size.height / 2, r0)
-                                    rosette(size.width - insetPx - bandH * 0.62f, size.height / 2, r0)
-                                    // ورقة صغيرة على الحيطة العلوية والسفلية
-                                    var x = insetPx + bandH * 1.25f
-                                    while (x < size.width - insetPx - bandH * 1.25f) {
-                                        drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.55f), bandH * 0.035f, Offset(x, top + 5.5f))
-                                        drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.55f), bandH * 0.035f, Offset(x, top + bandH - 5.5f))
-                                        x += bandH * 0.42f
+                                    val r0 = bandH * 0.30f
+                                    rosette(insetPx + bandH * 0.74f, size.height / 2, r0)
+                                    rosette(size.width - insetPx - bandH * 0.74f, size.height / 2, r0)
+                                    // نقاط صغيرة على الحرفين العلوي والسفلي زي المطبوع
+                                    var xx = insetPx + bandH * 1.45f
+                                    while (xx < size.width - insetPx - bandH * 1.45f) {
+                                        drawCircle(teal.copy(alpha = 0.45f), bandH * 0.030f, Offset(xx, top + 3.2f))
+                                        drawCircle(teal.copy(alpha = 0.45f), bandH * 0.030f, Offset(xx, top + bandH - 3.2f))
+                                        xx += bandH * 0.34f
                                     }
                                 }
                                 translate(left = ox, top = oy) {
@@ -779,7 +774,7 @@ internal fun MushafPage(
                                                 )
                                             }
                                         }
-                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { 0.25.dp.toPx() }))
+                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { 0.12.dp.toPx() }))
                                         drawText(layout, color = ink, drawStyle = Fill)
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع
                                         hazbPos[index]?.let { hi ->
@@ -861,7 +856,13 @@ internal fun MushafPage(
  * الطبقة على مستوى الصفحة/الآية لحد ما توفر مواضع الكلمات.
  */
 @Composable
-internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad: androidx.compose.ui.unit.Dp = 58.dp, showBand: Boolean = true) {
+internal fun MushafImagePage(
+    page: Int,
+    modifier: Modifier = Modifier,
+    bottomPad: androidx.compose.ui.unit.Dp = 58.dp,
+    showBand: Boolean = true,
+    demo: String? = null
+) {
     val context = LocalContext.current
     // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
     val crop = remember(page) {
@@ -907,6 +908,18 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
     val meta = remember(page) { Quran.pageMeta(context)[page] }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
+    val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
+    var selWord by remember(page, demo) {
+        val parts = demo?.split(":") ?: emptyList()
+        mutableStateOf(if (parts.size >= 4 && parts[0] == "word") words.firstOrNull {
+            it.surah == parts[1].toIntOrNull() && it.ayah == parts[2].toIntOrNull() && it.wordIndex == parts[3].toIntOrNull()
+        } else null)
+    }
+    var selAyah by remember(page, demo) {
+        val parts = demo?.split(":") ?: emptyList()
+        mutableStateOf(if (parts.size >= 3 && parts[0] == "ayah")
+            (parts[1].toIntOrNull() to parts[2].toIntOrNull()) as Pair<Int, Int>? else null)
+    }
     val head = heads.firstOrNull()
     val surahNum = head?.surah ?: (meta?.surah ?: 0)
     val surahName = remember(surahNum) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == surahNum }?.name ?: "" }
@@ -988,7 +1001,42 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                     drawText(laid, topLeft = Offset(tx, ty))
                     drawText(laidBold, topLeft = Offset(tx, ty))
                 }
+                // تظليل الكلمة أو الآية المختارة
+                val sxx = dw / com.almuslim.app.data.MushafWords.SRC_W
+                val syy = dh / com.almuslim.app.data.MushafWords.SRC_H
+                fun paint(w: com.almuslim.app.data.WordBox, strong: Boolean) {
+                    val l = ox + w.x * sxx
+                    val t = oy + shift + w.y * syy
+                    val ww = w.w * sxx
+                    val hh = w.h * syy
+                    drawRoundRect(
+                        color = inkGreen.copy(alpha = if (strong) 0.26f else 0.18f),
+                        topLeft = Offset(l, t),
+                        size = androidx.compose.ui.geometry.Size(ww, hh),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f)
+                    )
+                    if (strong) drawRoundRect(
+                        color = inkGreen.copy(alpha = 0.9f),
+                        topLeft = Offset(l, t),
+                        size = androidx.compose.ui.geometry.Size(ww, hh),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f)
+                    )
+                }
+                selWord?.let { paint(it, true) }
+                selAyah?.let { a -> words.filter { it.surah == a.first && it.ayah == a.second }.forEach { paint(it, false) } }
             }
+            // الضغط على كلمة أو آية في الصورة
+            Box(Modifier.fillMaxSize().pointerInput(page, words, dw, dh, ox, oy, shift) {
+                detectTapGestures { off ->
+                    val sxx = dw / com.almuslim.app.data.MushafWords.SRC_W
+                    val syy = dh / com.almuslim.app.data.MushafWords.SRC_H
+                    val px = (off.x - ox) / sxx
+                    val py = (off.y - oy - shift) / syy
+                    val hit = words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
+                    if (hit != null) { selWord = hit; selAyah = null } else { selWord = null; selAyah = null }
+                }
+            })
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
