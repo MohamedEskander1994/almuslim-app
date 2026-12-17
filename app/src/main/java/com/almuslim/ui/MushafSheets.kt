@@ -130,6 +130,11 @@ internal fun MushafMoreSheet(
                     Spacer(Modifier.width(8.dp))
                     Text(com.almuslim.app.data.Strings.t("دليل وقواعد علامات التجويد"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
                 }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    com.almuslim.app.data.Strings.t("صفحات المصحف: مصحف المدينة النبوية — مجمع الملك فهد لطباعة المصحف الشريف"),
+                    fontSize = 10.5.sp, color = AlColors.ink3
+                )
                 Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)

@@ -402,7 +402,7 @@ class HighResShotsTest {
     }
 
     @Test
-    fun mushafImageP5() = shot("hi-mushaf-p5.png") { com.almuslim.app.ui.MushafImagePage(page = 5, demo = "2:25:3") }
+    fun mushafImageP5() = shot("hi-mushaf-p5.png") { com.almuslim.app.ui.MushafImagePage(page = 5, demo = "word:2:25:3") }
 
     @Test
     fun mushafScreenP1() = shot("screen-p1.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 1) }

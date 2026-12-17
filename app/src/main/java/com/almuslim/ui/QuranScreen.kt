@@ -128,7 +128,14 @@ fun QuranScreen(
                 )
             } else {
                 if (remember { com.almuslim.app.data.Settings(context).mushafImagePages }) {
-                    MushafImagePage(page = page, bottomPad = 78.dp, showBand = false, demo = demoHighlight)
+                    MushafImagePage(
+                        page = page,
+                        bottomPad = 78.dp,
+                        showBand = false,
+                        demo = demoHighlight,
+                        onPrev = { if (page > 1) page -= 1 },
+                        onNext = { if (page < 604) page += 1 }
+                    )
                 } else {
                     MushafPage(
                         page = page,
@@ -1061,7 +1068,9 @@ internal fun MushafImagePage(
     modifier: Modifier = Modifier,
     bottomPad: androidx.compose.ui.unit.Dp = 58.dp,
     showBand: Boolean = false,
-    demo: String? = null
+    demo: String? = null,
+    onPrev: () -> Unit = {},
+    onNext: () -> Unit = {}
 ) {
     val context = LocalContext.current
     // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
@@ -1172,7 +1181,7 @@ internal fun MushafImagePage(
                 alignment = Alignment.TopCenter
             )
             Canvas(Modifier.fillMaxSize()) {
-                if (!showBand || heads.isEmpty() || frame == null) return@Canvas
+                if (showBand && heads.isNotEmpty() && frame != null) {
                 for (hd in heads) {
                     val top = if (shift > 0f && hd === headTop) oy + (hd.y1 - cropY0 + 6) * sy + shift - h
                               else oy + (hd.y0 - cropY0) * sy - h * 0.06f
@@ -1201,6 +1210,7 @@ internal fun MushafImagePage(
                     drawText(laid, topLeft = Offset(tx, ty))
                     drawText(laidBold, topLeft = Offset(tx, ty))
                 }
+                }
                 // تظليل الكلمة أو الآية المختارة
                 val sxx = dw / com.almuslim.app.data.MushafWords.SRC_W
                 val syy = dh / com.almuslim.app.data.MushafWords.SRC_H
@@ -1227,16 +1237,34 @@ internal fun MushafImagePage(
                 selAyah?.let { a -> words.filter { it.surah == a.first && it.ayah == a.second }.forEach { paint(it, false) } }
             }
             // الضغط على كلمة أو آية في الصورة
-            Box(Modifier.fillMaxSize().pointerInput(page, words, dw, dh, ox, oy, shift) {
-                detectTapGestures { off ->
-                    val sxx = dw / com.almuslim.app.data.MushafWords.SRC_W
-                    val syy = dh / com.almuslim.app.data.MushafWords.SRC_H
-                    val px = (off.x - ox) / sxx
-                    val py = (off.y - oy - shift) / syy
-                    val hit = words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
-                    if (hit != null) { selWord = hit; selAyah = null } else { selWord = null; selAyah = null }
-                }
-            })
+            var drag by remember(page) { mutableStateOf(0f) }
+            Box(
+                Modifier.fillMaxSize()
+                    .pointerInput(page, words, dw, dh, ox, oy, shift) {
+                        detectTapGestures { off ->
+                            val px = (off.x - ox) / (dw / com.almuslim.app.data.MushafWords.SRC_W)
+                            val py = (off.y - oy - shift) / (dh / com.almuslim.app.data.MushafWords.SRC_H)
+                            val hit = words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
+                            if (hit != null) {
+                                selWord = hit; selAyah = null
+                                // سماع الكلمة نفسها عند الضغط عليها
+                                // صوت الكلمة موقوف لحد ما تتظبط مطابقة المربعات على الصور
+                                // if (hit.wordIndex > 0) com.almuslim.app.quran.QuranAudio.playWord(hit.surah, hit.ayah, hit.wordIndex)
+                            } else {
+                                selWord = null; selAyah = null
+                            }
+                        }
+                    }
+                    .pointerInput(page) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (drag > 90f) onNext() else if (drag < -90f) onPrev()
+                                drag = 0f
+                            },
+                            onHorizontalDrag = { _, amount -> drag += amount }
+                        )
+                    }
+            )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
