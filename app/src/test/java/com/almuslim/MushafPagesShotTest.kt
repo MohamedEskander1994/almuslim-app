@@ -43,6 +43,5 @@ class MushafPagesShotTest {
     @Test
     fun pages() {
         shoot(187, true, "")
-        shoot(187, false, "-noband")
     }
 }

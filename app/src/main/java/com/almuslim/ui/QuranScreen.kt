@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -861,18 +863,47 @@ internal fun MushafPage(
 @Composable
 internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad: androidx.compose.ui.unit.Dp = 58.dp, showBand: Boolean = true) {
     val context = LocalContext.current
-    val bmp = remember(page) {
+    // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
+    val crop = remember(page) {
         runCatching {
-            context.assets.open("mushaf/p" + page.toString().padStart(3, '0') + ".png").use {
+            val raw = context.assets.open("mushaf/p" + page.toString().padStart(3, '0') + ".png").use {
                 android.graphics.BitmapFactory.decodeStream(it)
+            }
+            val w = raw.width; val h = raw.height
+            val px = IntArray(w * h)
+            raw.getPixels(px, 0, w, 0, 0, w, h)
+            var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+            for (y in 0 until h) {
+                val base = y * w
+                for (x in 0 until w) {
+                    val c = px[base + x]
+                    val r = (c shr 16) and 0xFF; val g = (c shr 8) and 0xFF; val b = c and 0xFF
+                    if (r < 205 || g < 205 || b < 205) {
+                        if (x < x0) x0 = x
+                        if (x > x1) x1 = x
+                        if (y < y0) y0 = y
+                        if (y > y1) y1 = y
+                    }
+                }
+            }
+            if (x1 < x0 || y1 < y0) {
+                Triple(raw, 0, 0)
+            } else {
+                val pad = 4
+                val cx0 = maxOf(0, x0 - pad); val cy0 = maxOf(0, y0 - pad)
+                val cx1 = minOf(w - 1, x1 + pad); val cy1 = minOf(h - 1, y1 + pad)
+                Triple(android.graphics.Bitmap.createBitmap(raw, cx0, cy0, cx1 - cx0 + 1, cy1 - cy0 + 1), cx0, cy0)
             }
         }.getOrNull()
     }
+    val bmp = crop?.first
     val frame = remember {
         runCatching {
             context.assets.open("mushaf/surah-frame.png").use { android.graphics.BitmapFactory.decodeStream(it) }
         }.getOrNull()?.asImageBitmap()
     }
+    val cropX0 = crop?.second ?: 0
+    val cropY0 = crop?.third ?: 0
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
     val meta = remember(page) { Quran.pageMeta(context)[page] }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
@@ -903,29 +934,35 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val boxW = constraints.maxWidth.toFloat()
+            val boxH = constraints.maxHeight.toFloat()
         if (bmp != null) {
+            val bw = bmp.width.toFloat(); val bh = bmp.height.toFloat()
+            val imgAspect = bw / bh
+            val boxAspect = boxW / boxH
+            val dw: Float; val dh: Float
+            if (boxAspect > imgAspect) { dh = boxH; dw = dh * imgAspect } else { dw = boxW; dh = dw / imgAspect }
+            val ox = (boxW - dw) / 2f; val oy = (boxH - dh) / 2f
+            val sy = dh / bh
+            val inset = dw * 0.030f
+            val bw2 = dw - inset * 2f
+            val h = if (frame != null) bw2 * (frame.height.toFloat() / frame.width.toFloat()) else 0f
+            val headTop = heads.firstOrNull()?.takeIf { it.y0 < 140 }
+            // ننزّل الصفحة لتحت قد ما نحتاج عشان البرواز ياخد مكانه فوق أول سطر من غير ما يلمسه
+            val shift = if (headTop != null && h > 0f) maxOf(0f, h - (headTop.y1 - cropY0 + 6) * sy) else 0f
             androidx.compose.foundation.Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().offset(y = with(density) { shift.toDp() }),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                alignment = Alignment.TopCenter
+                alignment = Alignment.Center
             )
-            val bw = bmp.width.toFloat(); val bh = bmp.height.toFloat()
             Canvas(Modifier.fillMaxSize()) {
                 if (!showBand || heads.isEmpty() || frame == null) return@Canvas
-                val imgAspect = bw / bh
-                val boxAspect = size.width / size.height
-                val dw: Float; val dh: Float
-                if (boxAspect > imgAspect) { dh = size.height; dw = dh * imgAspect } else { dw = size.width; dh = dw / imgAspect }
-                val ox = (size.width - dw) / 2f; val oy = 0f
-                val sx = dw / bw; val sy = dh / bh
                 for (hd in heads) {
-                    val inset = dw * 0.026f
-                    val bw2 = dw - inset * 2f
-                    val h = bw2 * (frame.height.toFloat() / frame.width.toFloat())
-                    val top = oy + hd.y0 * sy - h * 0.10f
+                    val top = if (shift > 0f && hd === headTop) oy + (hd.y1 - cropY0 + 6) * sy + shift - h
+                              else oy + (hd.y0 - cropY0) * sy - h * 0.06f
                     drawImage(
                         image = frame,
                         srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
@@ -936,10 +973,10 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                     val nm = com.almuslim.app.data.SURAHS.firstOrNull { it.n == hd.surah }?.name ?: ""
                     val style = androidx.compose.ui.text.TextStyle(
                         color = inkGreen, fontFamily = mushafFont,
-                        fontSize = with(density) { (h * 0.34f).toSp() }
+                        fontSize = with(density) { (h * 0.40f).toSp() }
                     )
                     val laid = measurer.measure(androidx.compose.ui.text.AnnotatedString("سُورَةُ " + nm), style = style, maxLines = 1, softWrap = false)
-                    drawText(laid, topLeft = Offset(ox + dw / 2f - laid.size.width / 2f, top + (h - laid.size.height) / 2f))
+                    drawText(laid, topLeft = Offset(ox + dw / 2f - laid.size.width / 2f, top + h * 0.5f - laid.size.height / 2f))
                 }
             }
         } else {

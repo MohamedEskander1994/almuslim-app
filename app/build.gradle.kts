@@ -49,7 +49,7 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.maxHeapSize = "820m" }
+            all { it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.maxHeapSize = "700m" }
         }
     }
 }
