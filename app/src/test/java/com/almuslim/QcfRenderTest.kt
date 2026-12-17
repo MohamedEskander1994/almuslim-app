@@ -50,6 +50,9 @@ class QcfRenderTest {
         val hafs = Typeface.createFromAsset(ctx.assets, "fonts/kfgqpc_hafs_uthmanic_script.ttf")
         val W = 1080
         val H = 2400
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; color = Color.BLACK; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
+        }
         for (page in listOf(112, 599, 604)) {
             val tf = Typeface.createFromFile("/tmp/native/qcf-p$page.ttf")
             val obj = data.getJSONObject(page.toString())
@@ -64,17 +67,15 @@ class QcfRenderTest {
             }
             val sidePad = W * 0.045f
             val avail = W - 2 * sidePad
-            // قياس: مسافة بين الكلمات مقابل بدون مسافة
-            for (pg in listOf(112)) {
-                val spaced = nums.map { ln -> paint.measureText(words[ln]!!.joinToString(" ")) }
-                val glued = nums.map { ln -> paint.measureText(words[ln]!!.joinToString("")) }
-                println("MEAS p" + pg + " spaced=" + spaced.minOrNull()?.toInt() + ".." + spaced.maxOrNull()?.toInt() + " glued=" + glued.minOrNull()?.toInt() + ".." + glued.maxOrNull()?.toInt())
-            }
+            val spaceW = paint.measureText(" ").coerceAtLeast(1f)
+            val justExtra = ArrayList<Float>()
+            val wideLines = ArrayList<String>()
             val widest = nums.maxOf { ln -> paint.measureText(words[ln]!!.joinToString(" ")) }
             paint.textSize = 100f * avail / widest
+            strokePaint.textSize = paint.textSize; strokePaint.typeface = paint.typeface; strokePaint.textAlign = paint.textAlign
             val topPad = 60f
             val rowH = (H - 2 * topPad) / 15f
-            for (variant in listOf("plain", "frame")) {
+            for ((variant, strokeW) in listOf("plain" to 0f, "frame" to 0f, "plain" to 0.6f, "plain" to 1.0f)) {
                 val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
                 val c = Canvas(bmp)
                 c.drawColor(Color.WHITE)
@@ -142,16 +143,43 @@ class QcfRenderTest {
                             c.drawText(basms[ln] ?: "", W / 2f, cy + rowH * 0.70f, basmPaint)
                         }
                         words.containsKey(ln) -> {
-                            c.drawText(words[ln]!!.joinToString(" "), W - sidePad, cy + rowH * 0.78f, paint)
+                            // توزيع الفراغ الزايد بين الكلمات (مسافات بس، مفيش أي تغيير في الحروف)
+                            val ws = words[ln]!!
+                            val baseY = cy + rowH * 0.78f
+                            val widths = ws.map { paint.measureText(it) }
+                            val natural = widths.sum()
+                            val gaps = (ws.size - 1).coerceAtLeast(1)
+                            // السطر القصير (آخر سورة/صفحة) ما يتوزّعش: نسيبه بعرضه الطبيعي عشان ما يحصلش تباعد غريب
+                            val justify = ws.size > 1
+                            val extra = if (justify) ((avail - natural) / gaps).coerceAtLeast(0f) else 0f
+                            if (justify) {
+                                justExtra.add(extra / spaceW)
+                                if (extra / spaceW > 2.0f) wideLines.add(ln.toString() + ":" + String.format("%.1f", extra / spaceW))
+                            }
+                            var x = W - sidePad
+                            for (i in ws.indices) {
+                                c.drawText(ws[i], x, baseY, paint)
+                                if (strokeW > 0f) {
+                                    strokePaint.strokeWidth = strokeW
+                                    c.drawText(ws[i], x, baseY, strokePaint)
+                                }
+                                x -= widths[i] + extra
+                            }
                         }
                     }
                 }
-                val name = if (variant == "plain") "qcf-$page.png" else "qcf-$page-frame.png"
+                val name = when {
+                    strokeW == 0f && variant == "plain" -> "qcf-$page.png"
+                    strokeW == 0f -> "qcf-$page-frame.png"
+                    else -> "qcf-$page-w" + String.format("%.1f", strokeW) + ".png"
+                }
                 File("/tmp/native/shots/$name").let { f ->
                     f.parentFile?.mkdirs()
                     f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }
+            println("WIDE p" + page + " " + wideLines)
+            if (justExtra.isNotEmpty()) println("JUST p" + page + " lines=" + justExtra.size + " extra/space min=" + String.format("%.2f", justExtra.min()) + " max=" + String.format("%.2f", justExtra.max()))
             println("QCF page=$page size=${paint.textSize} textLines=${nums.size} heads=${heads.keys} basm=${basms.keys}")
         }
     }

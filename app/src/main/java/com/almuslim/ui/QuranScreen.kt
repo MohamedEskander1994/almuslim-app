@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -118,13 +120,17 @@ fun QuranScreen(
                     }
                 )
             } else {
-                MushafPage(
-                    page = page,
-                    previewSelect = previewSelect,
-                    onPrev = { if (page > 1) page -= 1 },
-                    onNext = { if (page < 604) page += 1 },
-                    bottomPad = 78.dp
-                )
+                if (remember { com.almuslim.app.data.Settings(context).mushafImagePages }) {
+                    MushafImagePage(page = page, bottomPad = 78.dp)
+                } else {
+                    MushafPage(
+                        page = page,
+                        previewSelect = previewSelect,
+                        onPrev = { if (page > 1) page -= 1 },
+                        onNext = { if (page < 604) page += 1 },
+                        bottomPad = 78.dp
+                    )
+                }
                 MushafActionBar(
                     bookmarked = bookmarked,
                     onHome = { onSelectTab(AlTab.Home) },
@@ -843,5 +849,49 @@ internal fun MushafPage(
                 }
             }
         }
+    }
+}
+
+
+/**
+ * صفحة مصحف كصورة من المطبوع + طبقة نص مخفية فوقها (شفافية صفر) عشان البحث والتسميع.
+ * الطبقة على مستوى الصفحة/الآية لحد ما توفر مواضع الكلمات.
+ */
+@Composable
+internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad: androidx.compose.ui.unit.Dp = 66.dp) {
+    val context = LocalContext.current
+    val bmp = remember(page) {
+        runCatching {
+            context.assets.open("mushaf/p" + page.toString().padStart(3, '0') + ".png").use {
+                android.graphics.BitmapFactory.decodeStream(it)
+            }
+        }.getOrNull()
+    }
+    val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
+    Box(
+        modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 10.dp, vertical = 6.dp).padding(bottom = bottomPad),
+        contentAlignment = Alignment.Center
+    ) {
+        if (bmp != null) {
+            androidx.compose.foundation.Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
+            }
+        }
+        // طبقة النص المخفية: نفس نص الصفحة بشفافية كاملة، بتخلي البحث والتسميع شغالين
+        Text(
+            text = lines.joinToString("\n"),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            fontSize = 6.sp,
+            lineHeight = 8.sp,
+            modifier = Modifier.fillMaxSize().padding(4.dp)
+                .semantics { contentDescription = com.almuslim.app.data.Strings.t("نص صفحة المصحف") }
+        )
     }
 }
