@@ -73,7 +73,11 @@ import com.almuslim.app.data.SURAHS
 import com.almuslim.app.data.Surah
 
 private fun quranFont(context: android.content.Context): FontFamily =
-    FontFamily(Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets))
+    FontFamily(
+        Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets),
+        // خط احتياطي: علامات صغيرة زي ۟ (U+06DF) مش ليها ربط في خط المجمع، فبتطلع دايرة سودة
+        Font(path = "fonts/amiri-regular.ttf", assetManager = context.assets)
+    )
 
 private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")
 
@@ -532,7 +536,7 @@ internal fun MushafPage(
                     val isTitleLine = lines.getOrElse(index) { "" }.startsWith("@")
                     return androidx.compose.ui.text.buildAnnotatedString {
                         if (isTitleLine && line.startsWith("سورة")) {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFF2E5F58)))
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = ink))
                             append(line)
                             pop()
                         } else if (line.contains('\u06DE')) {
@@ -545,11 +549,12 @@ internal fun MushafPage(
                             var i0 = 0
                             while (i0 < line.length) {
                                 val ch = line[i0]
-                                val isNum = ch in '\u0660'..'\u0669' || ch == '\u06DD'
+                                val isNum = ch in '\u0660'..'\u0669' || ch == '\u06DD' || ch == '\u06DF' || ch == '\u06E0'
                                 if (isNum) {
                                     var j0 = i0
-                                    while (j0 < line.length && (line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD')) j0++
-                                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = (requested * 0.6f).sp))
+                                    while (j0 < line.length && (line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD' || line[j0] == '\u06DF' || line[j0] == '\u06E0')) j0++
+                                    val k = if (line[i0] == '\u06DF' || line[i0] == '\u06E0') 0.22f else 0.6f
+                                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = (requested * k).sp))
                                     append(line.substring(i0, j0))
                                     pop()
                                     i0 = j0
@@ -712,36 +717,22 @@ internal fun MushafPage(
                                     }
                             ) {
                                 if (isTitle && line.startsWith("سورة")) {
-                                    // برواز اسم السورة: نفس برواز 2.4.21 — كريمي بإطار تركوازي ووردتين ذهبيتين
+                                    // البرواز البسيط بتاع التطبيق: كريمي، خط تركوازي رفيع واحد، وردة دهبية على الطرفين
                                     val bandW = size.width - 2 * insetPx
                                     val bandH = stdRowPx - 6f
                                     val top = (size.height - bandH) / 2f
-                                    val teal = Color(0xFF35695F)
-                                    val cream = Color(0xFFFBF7EA)
-                                    val goldLeaf = Color(0xFFB98F4A)
-                                    val cr = androidx.compose.ui.geometry.CornerRadius(bandH * 0.30f)
+                                    val teal = Color(0xFF3E6B62)
+                                    val cream = Color(0xFFFDFBF2)
+                                    val goldDot = Color(0xFFC8912F)
+                                    val cr = androidx.compose.ui.geometry.CornerRadius(bandH * 0.18f)
                                     drawRoundRect(cream, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr)
-                                    drawRoundRect(teal, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr, style = Stroke(2.4f))
-                                    drawRoundRect(teal.copy(alpha = 0.45f), Offset(insetPx + 5f, top + 5f), androidx.compose.ui.geometry.Size(bandW - 10f, bandH - 10f), androidx.compose.ui.geometry.CornerRadius(bandH * 0.26f), style = Stroke(1f))
-                                    fun rosette(cx: Float, cy: Float, r: Float) {
-                                        drawCircle(goldLeaf, r, Offset(cx, cy))
-                                        drawCircle(cream, r * 0.68f, Offset(cx, cy))
-                                        drawCircle(goldLeaf, r * 0.22f, Offset(cx, cy))
-                                        for (i in 0 until 8) {
-                                            val a = i * 0.7853982f
-                                            drawCircle(teal.copy(alpha = 0.5f), r * 0.09f, Offset(cx + kotlin.math.cos(a) * r * 0.88f, cy + kotlin.math.sin(a) * r * 0.88f))
-                                        }
+                                    drawRoundRect(teal, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr, style = Stroke(1.6f))
+                                    fun medal(cx: Float, cy: Float, r: Float) {
+                                        drawCircle(teal, r, Offset(cx, cy), style = Stroke(1.6f))
+                                        drawCircle(goldDot, r * 0.42f, Offset(cx, cy))
                                     }
-                                    val r0 = bandH * 0.30f
-                                    rosette(insetPx + bandH * 0.74f, size.height / 2, r0)
-                                    rosette(size.width - insetPx - bandH * 0.74f, size.height / 2, r0)
-                                    // نقاط صغيرة على الحرفين العلوي والسفلي زي المطبوع
-                                    var xx = insetPx + bandH * 1.45f
-                                    while (xx < size.width - insetPx - bandH * 1.45f) {
-                                        drawCircle(teal.copy(alpha = 0.45f), bandH * 0.030f, Offset(xx, top + 3.2f))
-                                        drawCircle(teal.copy(alpha = 0.45f), bandH * 0.030f, Offset(xx, top + bandH - 3.2f))
-                                        xx += bandH * 0.34f
-                                    }
+                                    medal(insetPx + bandH * 0.72f, size.height / 2, bandH * 0.25f)
+                                    medal(size.width - insetPx - bandH * 0.72f, size.height / 2, bandH * 0.25f)
                                 }
                                 translate(left = ox, top = oy) {
                                     scale(sx, sy, Offset.Zero) {

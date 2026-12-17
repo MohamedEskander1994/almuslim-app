@@ -25,6 +25,7 @@ class MushafPagesShotTest {
     private fun shoot(page: Int, band: Boolean = true, tag: String = "", demo: String? = null, image: Boolean = true) {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Settings(ctx).mushafImagePages = image
+        Settings(ctx).tajweed = !image
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page, showSurahBand = band, demoHighlight = demo) } }
@@ -42,9 +43,9 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
-        shoot(520, true, "-v7", image = false)
-        shoot(602, true, "-v7", image = false)
-        shoot(604, true, "-v7", image = false)
+        shoot(520, true, "-v11", image = false)
+        shoot(602, true, "-v11", image = false)
+        shoot(604, true, "-v11", image = false)
     }
 
     @Test
