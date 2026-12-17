@@ -74,6 +74,7 @@ class MushafPagesShotTest {
             shadowOf(Looper.getMainLooper()).idle()
             canvas.drawColor(android.graphics.Color.WHITE)
             decor.draw(canvas)
+            if (p % 5 == 0) { System.gc(); System.runFinalization() }
         }
         com.almuslim.app.ui.MUSHAF_DUMP_WORDS = false
         bmp.recycle()
