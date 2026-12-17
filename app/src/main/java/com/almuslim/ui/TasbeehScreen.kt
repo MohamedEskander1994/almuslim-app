@@ -97,8 +97,13 @@ fun TasbeehScreen(onBack: () -> Unit) {
     var target by remember(chosen.id) { mutableStateOf(prefs.getInt("target_" + chosen.id, chosen.target)) }
     var count by remember(chosen.id) { mutableStateOf(prefs.getInt("count_" + chosen.id, 0)) }
     val complete = count >= target
+    var showMine by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
+        if (showMine) {
+            MyAdhkarScreen(onClose = { showMine = false })
+            return@CompositionLocalProvider
+        }
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             Column(
                 Modifier
@@ -109,6 +114,17 @@ fun TasbeehScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 ScreenHead(title = com.almuslim.app.data.Strings.t("المسبحة"), iconRes = com.almuslim.app.R.drawable.ic_obj_tasbeeh, onBack = onBack)
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.card)
+                        .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
+                        .clickable { showMine = true }.padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(com.almuslim.app.data.Strings.t("أذكاري"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
+                        Text("‹", fontSize = 18.sp, color = AlColors.ink3)
+                    }
+                }
 
 
                 Spacer(Modifier.height(18.dp))

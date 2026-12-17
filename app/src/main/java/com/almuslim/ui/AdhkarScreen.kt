@@ -58,6 +58,8 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
     var editing by remember { mutableStateOf<CustomAdhkar.Entry?>(null) }
     var adding by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
+    var openGroup by remember { mutableStateOf<com.almuslim.app.data.AdhkarLibrary.Group?>(null) }
+    var libraryOpen by remember { mutableStateOf(false) }
     fun update(list: List<CustomAdhkar.Entry>) { mine = list; CustomAdhkar.save(context, list) }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -78,16 +80,25 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                     onManageMine = { more = false; managing = true },
                     onOpenSettings = onOpenSettings
                 )
+            } else if (category != null) {
+                AdhkarReader(category, onBack = { open = null })
+            } else if (openGroup != null) {
+                GroupChapters(
+                    group = openGroup!!,
+                    onBack = { openGroup = null },
+                    onOpen = { open = it }
+                )
+            } else if (libraryOpen) {
+                GroupsScreen(onBack = { libraryOpen = false }, onOpenGroup = { openGroup = it })
             } else if (category == null) {
                 AdhkarIndex(
                     onOpen = { open = it },
+                    onOpenLibrary = { libraryOpen = true },
                     mineCount = mine.size,
                     onOpenMine = { if (mine.isEmpty()) adding = true else open = CustomAdhkar.category(mine) },
                     onAddMine = { adding = true },
                     onManageMine = { managing = true }
                 )
-            } else {
-                AdhkarReader(category, onBack = { open = null })
             }
             AdhkarBar(
                 openId = category?.id,
@@ -187,7 +198,16 @@ private fun MineManager(
 }
 
 @Composable
-private fun AdhkarIndex(onOpen: (Adhkar.Category) -> Unit, mineCount: Int, onOpenMine: () -> Unit, onAddMine: () -> Unit, onManageMine: () -> Unit) {
+private fun AdhkarIndex(
+    onOpen: (Adhkar.Category) -> Unit,
+    onOpenLibrary: () -> Unit,
+    mineCount: Int,
+    onOpenMine: () -> Unit,
+    onAddMine: () -> Unit,
+    onManageMine: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val library = remember { com.almuslim.app.data.AdhkarLibrary.groups(context) }
     Column(
         Modifier
             .fillMaxSize()
@@ -245,20 +265,21 @@ private fun AdhkarIndex(onOpen: (Adhkar.Category) -> Unit, mineCount: Int, onOpe
         }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
-                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp)).padding(16.dp)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+                .clickable { onOpenLibrary() }.padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).clickable(onClick = onOpenMine)) {
-                    Text(com.almuslim.app.data.Strings.t("أذكاري"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                    Text(if (mineCount == 0) "ضيف أذكارك الخاصة بالعدد اللي تحدده" else mineCount.toString() + " ذكر من اختيارك", style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
+                Column(Modifier.weight(1f)) {
+                    Text(com.almuslim.app.data.Strings.t("المزيد من الأذكار"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                    Text(
+                        ar(library.sumOf { it.chapters.size }) + " باب · " + ar(library.sumOf { it.items }) + " ذكر من حصن المسلم",
+                        style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                    )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                GlossyButton(com.almuslim.app.data.Strings.t("+ ذكر جديد"), onAddMine, Modifier.weight(1f), radius = 14)
-                GlossyButton(com.almuslim.app.data.Strings.t("إدارة أذكاري"), onManageMine, Modifier.weight(1f), primary = false, radius = 14)
+                Text("‹", fontSize = 18.sp, color = AlColors.ink3)
             }
         }
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -486,14 +507,7 @@ private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () 
             com.almuslim.app.data.Strings.t("مواعيد التذكير والصوت"),
             onOpenSettings
         )
-        Spacer(Modifier.height(10.dp))
-        MoreRow(
-            com.almuslim.app.data.Strings.t("أذكاري"),
-            if (mineCount == 0) com.almuslim.app.data.Strings.t("ضيف أذكارك الخاصة بالعدد اللي تحدده") else mineCount.toString() + " " + com.almuslim.app.data.Strings.t("ذكر من اختيارك"),
-            onOpenMine
-        )
-        Spacer(Modifier.height(14.dp))
-        GlossyButton(com.almuslim.app.data.Strings.t("إدارة أذكاري"), onManageMine, radius = 14)
+
     }
 }
 
@@ -511,5 +525,138 @@ private fun MoreRow(title: String, sub: String, onClick: () -> Unit) {
             Text(sub, style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
         }
         Text("\u2039", fontSize = 20.sp, color = AlColors.ink3)
+    }
+}
+
+
+@Composable
+private fun GroupChapters(
+    group: com.almuslim.app.data.AdhkarLibrary.Group,
+    onBack: () -> Unit,
+    onOpen: (Adhkar.Category) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(group.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                Text(ar(group.chapters.size) + " باب · " + ar(group.items) + " ذكر", style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+        ) {
+            group.chapters.forEachIndexed { i, ch ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AlColors.line2))
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(ch) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(ch.title, fontSize = 15.sp, color = AlColors.ink)
+                        Text(ar(ch.items.size) + " ذكر", style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
+                    }
+                    Text("‹", fontSize = 18.sp, color = AlColors.ink3)
+                }
+            }
+        }
+    }
+}
+
+
+/** شاشة «أذكاري» — بتتفتح من المسبحة. نفس إدارة وقراءة الأذكار الخاصة. */
+@Composable
+fun MyAdhkarScreen(onClose: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var mine by remember { mutableStateOf(CustomAdhkar.load(context)) }
+    var managing by remember { mutableStateOf(true) }
+    var editing by remember { mutableStateOf<CustomAdhkar.Entry?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<Adhkar.Category?>(null) }
+    fun update(list: List<CustomAdhkar.Entry>) { mine = list; CustomAdhkar.save(context, list) }
+    CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
+        Box(Modifier.fillMaxSize().background(AlColors.bg)) {
+            val cat = open
+            if (cat != null) {
+                AdhkarReader(cat, onBack = { open = null })
+            } else {
+                MineManager(
+                    items = mine,
+                    onBack = onClose,
+                    onAdd = { adding = true },
+                    onEdit = { editing = it },
+                    onDelete = { e -> update(mine.filter { it.id != e.id }) },
+                    onRead = { open = CustomAdhkar.category(mine) }
+                )
+            }
+        }
+        if (adding || editing != null) {
+            val current = editing
+            MineDialog(
+                initial = current,
+                onDismiss = { adding = false; editing = null },
+                onSave = { text, count ->
+                    if (current == null) update(mine + CustomAdhkar.Entry(System.currentTimeMillis(), text, count))
+                    else update(mine.map { if (it.id == current.id) it.copy(text = text, count = count) else it })
+                    adding = false; editing = null
+                }
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun GroupsScreen(onBack: () -> Unit, onOpenGroup: (com.almuslim.app.data.AdhkarLibrary.Group) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val library = remember { com.almuslim.app.data.AdhkarLibrary.groups(context) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(com.almuslim.app.data.Strings.t("المزيد من الأذكار"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                Text(
+                    ar(library.sumOf { it.chapters.size }) + " باب · " + ar(library.sumOf { it.items }) + " ذكر",
+                    style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+        ) {
+            library.forEachIndexed { i, g ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AlColors.line2))
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpenGroup(g) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(g.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                        Text(ar(g.chapters.size) + " باب · " + ar(g.items) + " ذكر", style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
+                    }
+                    Text("‹", fontSize = 18.sp, color = AlColors.ink3)
+                }
+            }
+        }
     }
 }
