@@ -615,6 +615,7 @@ internal fun MushafPage(
                 val preInkTop = FloatArray(slots)
                 val preInkW = FloatArray(slots)
                 val preInkH = FloatArray(slots)
+                val preSqueeze = FloatArray(slots) { 1f }
                 val preLs = FloatArray(slots)
                 val availW = wPx - 2 * sidePad0
                 val spaceW = measurer.measure(androidx.compose.ui.text.AnnotatedString(" "), base, maxLines = 1, softWrap = false).size.width.toFloat().coerceAtLeast(1f)
@@ -674,9 +675,10 @@ internal fun MushafPage(
                     val nSp = text.count { it == ' ' }
                     val targetInkPre = (pageW * 0.928f) / gSy
                     var lsPx = 0f
-                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.80f) {
-                        // الفرق بيتوزّع على المسافات: موجب يوسّع، سالب يضغط (عشان السطر ما يعديش الحد)
-                        lsPx = ((targetInkPre - inkW0) / nSp).coerceIn(-0.45f * (inkW0 / nSp), 0.9f * (inkW0 / nSp))
+                    // السطر الأعرض من الحد بيتضغط أفقيًا (زي 2.4.21) — الضغط ما بيعملش تصادم
+                    if (!isT && inkW0 > targetInkPre) preSqueeze[i] = targetInkPre / inkW0
+                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.80f && inkW0 < targetInkPre) {
+                        lsPx = ((targetInkPre - inkW0) / nSp)
                         val lsSp = with(density) { lsPx.toSp() }
                         val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
                         text.forEachIndexed { idx, c ->
@@ -726,7 +728,7 @@ internal fun MushafPage(
                             // السطر المتوسّط بمقاس الصفحة نفسه (gSy) مش بمقاس الخط الخام
                             // مقاس واحد للصفحة؛ السطر بيتصغّر أفقيًا بس لو هو أطول من عرض الصفحة
                             // مد الحروف أفقيًا لحد ما السطر يملّي العرض (بحد أقصى ١٢٪) — مفيش شد بالمسافات
-                            val sx = gSy
+                            val sx = gSy * preSqueeze[index]
                             val ox = if (preCenter[index]) kotlin.math.round((wPx - drawW * sx) / 2)
                                      else kotlin.math.round(0.963f * pageW - padPx - (inkLeft + inkW) * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
