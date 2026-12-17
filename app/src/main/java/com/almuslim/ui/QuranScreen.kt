@@ -886,23 +886,19 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                 Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
             }
         }
-        // ترويسة علوية: اسم السورة + الجزء
+        // ترويسة علوية زي تطبيق «سورة»: اسم السورة يمين، الجزء ورقم الصفحة شمال
         if (surahName.isNotEmpty()) {
-            Text(
-                text = "سورة " + surahName + (meta?.let { "  •  الجزء " + ar(it.juz) } ?: ""),
-                color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
-            )
-        }
-        // رقم الصفحة أسفل الصورة، في ميدالية ذهبية
-        Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(34.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(androidx.compose.ui.graphics.Color.White)
-                .border(1.5.dp, AlColors.gold, androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(ar(page), color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Row(
+                Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("سورة " + surahName, color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    (meta?.let { "الجزء " + ar(it.juz) + "  •  " } ?: "") + "صفحة " + ar(page),
+                    color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                )
+            }
         }
         // طبقة النص المخفية: نفس نص الصفحة بشفافية كاملة، بتخلي البحث والتسميع شغالين
         Text(
