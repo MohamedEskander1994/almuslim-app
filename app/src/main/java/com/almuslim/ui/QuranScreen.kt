@@ -759,9 +759,15 @@ internal fun MushafPage(
                             preBaseHidden[i] = markMeasurer.measure(hidden.toAnnotatedString(), base, maxLines = 1, softWrap = false)
                             if (page == 520 && i == 9) java.io.File("/tmp/native/line9.txt").appendText("base=${lay.size.width} hidden=${preBaseHidden[i]!!.size.width} ink=${preInkW[i]} squeeze=${preSqueeze[i]} center=${preCenter[i]} ls=${preLs[i]}\n")
                             preMarkVariants[i] = groups.map { (lift, cs) ->
+                                // كل حاجة شفافة إلا العلامات نفسها، وبنفس لونها الأصلي (لون التجويد مش الحبر)
                                 val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
-                                b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), 0, st.length)
-                                cs.forEach { b.addStyle(androidx.compose.ui.text.SpanStyle(color = ink), it, it + 1) }
+                                val keep = cs.sorted()
+                                var prev = 0
+                                keep.forEach { m ->
+                                    if (m > prev) b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), prev, m)
+                                    prev = m + 1
+                                }
+                                if (prev < st.length) b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), prev, st.length)
                                 lift to markMeasurer.measure(b.toAnnotatedString(), base, maxLines = 1, softWrap = false)
                             }
                         }
@@ -890,8 +896,8 @@ internal fun MushafPage(
                                         // العلامات اللي محتاجة رفع: نسخة شفافة إلا العلامة، مرسومة مكانها ومرفوعة
                                         preMarkVariants[index]?.forEach { (lift, vlay) ->
                                             translate(top = -lift) {
-                                                drawText(vlay, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
-                                                drawText(vlay, color = ink, drawStyle = Fill)
+                                                drawText(vlay, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
+                                                drawText(vlay, drawStyle = Fill)
                                             }
                                         }
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع

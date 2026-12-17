@@ -44,11 +44,9 @@ class MushafPagesShotTest {
     @Test
     fun drawn() {
         com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = false
-        shoot(520, true, "-a1", image = false)
-        shoot(520, true, "-a2", image = false)
-        com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = true
-        shoot(520, true, "-b1", image = false)
-        shoot(520, true, "-b2", image = false)
+        shoot(520, true, "-approved", image = false)
+        shoot(602, true, "-approved", image = false)
+        shoot(604, true, "-approved", image = false)
     }
 
     @Test
