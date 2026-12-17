@@ -365,6 +365,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                     Divider()
                     SettingRow(
+                        title = com.almuslim.app.data.Strings.t("بيانات القرآن والتلاوات"),
+                        value = "Quran data provided by Quran Foundation",
+                        onClick = null
+                    )
+                    Divider()
+                    SettingRow(
                         title = com.almuslim.app.data.Strings.t("طريقة حساب مواقيت الصلاة"),
                         value = com.almuslim.app.prayer.CalcMethods.byId(settings.calcMethodId).name,
                         onClick = null

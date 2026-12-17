@@ -33,7 +33,7 @@ class LibraryShotsTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { AlMuslimTheme { content() } }
-        repeat(60) {
+        repeat(160) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(50)
         }
@@ -67,6 +67,11 @@ class LibraryShotsTest {
 
     @Test
     fun mutunReader() = shot("lib-matn.png") { LibraryScreen(onBack = {}, initialBookId = 9101) }
+
+
+    @Test
+    fun aqeedahReader() = shot("lib-aqeedah.png") { LibraryScreen(onBack = {}, initialBookId = 9012) }
+
 
     @Test
     fun musnadBook() = shot("lib-musnad.png") { HadithScreen(onBack = {}, initialCollectionId = "musnad", initialBook = 1) }
