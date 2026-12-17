@@ -336,6 +336,8 @@ const val MUSHAF_TEXT_SP = 23
 const val MUSHAF_SCALE = 0.93f
 // سمك تسميك الحروف (0 = بدون تسميك)
 var MUSHAF_THICKEN_DP = 0.25f
+// إزاحة تجريبية لعلامات التنوين (بالـsp، سالب = لفوق)
+var MUSHAF_TANWEEN_SHIFT_SP = 0f
 
 data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
 
@@ -559,6 +561,15 @@ internal fun MushafPage(
                             var i0 = 0
                             while (i0 < line.length) {
                                 val ch = line[i0]
+                                if (MUSHAF_TANWEEN_SHIFT_SP != 0f && (ch == '\u064B' || ch == '\u064C' || ch == '\u064D' || ch == '\u0657' || ch == '\u065E' || ch == '\u0658')) {
+                                    pushStyle(androidx.compose.ui.text.SpanStyle(
+                                        baselineShift = androidx.compose.ui.text.style.BaselineShift(MUSHAF_TANWEEN_SHIFT_SP)
+                                    ))
+                                    append(ch)
+                                    pop()
+                                    i0++
+                                    continue
+                                }
                                 val isNum = ch in '\u0660'..'\u0669' || ch == '\u06DD'
                                 if (isNum) {
                                     var j0 = i0
