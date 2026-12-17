@@ -22,12 +22,12 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class MushafPagesShotTest {
-    private fun shoot(page: Int) {
+    private fun shoot(page: Int, band: Boolean = true, tag: String = "") {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Settings(ctx).mushafImagePages = true
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
-        activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page) } }
+        activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page, showSurahBand = band) } }
         shadowOf(Looper.getMainLooper()).idle()
         val decor: View = activity.window.decorView
         decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
@@ -36,12 +36,13 @@ class MushafPagesShotTest {
         val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
         decor.draw(Canvas(bmp))
         File("/tmp/native/shots").mkdirs()
-        File("/tmp/native/shots/mushaf-page-$page.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File("/tmp/native/shots/mushaf-page-$page$tag.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
     }
 
     @Test
     fun pages() {
-        for (p in listOf(187, 112)) shoot(p)
+        shoot(187, true, "")
+        shoot(187, false, "-noband")
     }
 }
