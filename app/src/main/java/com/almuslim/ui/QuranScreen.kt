@@ -466,7 +466,7 @@ internal fun MushafPage(
                 // نسب المطبوع (مقيسة من صورة صفحة ١١٢ من مصحف المدينة):
                 // عرض النص ٧١.٥٪ من عرض الصفحة، وارتفاع كتلة النص = ١٥ × ٠.٠٧٥١ × العرض
                 val wPx0 = constraints.maxWidth.toFloat()
-                val sidePadPx = with(density) { 8.dp.toPx() }
+                val sidePadPx = with(density) { 15.dp.toPx() }
                 // كتلة النص تملّي مساحة النص كاملة (من تحت الهيدر لفوق الشريط)
                 val blockHPx = constraints.maxHeight.toFloat()
                 val stdRowPx = blockHPx / 15f
@@ -636,7 +636,8 @@ internal fun MushafPage(
                 // مقاس خط ثابت لكل صفحات المصحف: نسبة ثابتة من ارتفاع السطر
                 // (اتعايرت على أطول سطر في المصحف — صفحة ٤٠٧ — عشان مايبقاش في تراكب)
                 // أكبر مقاس يخلّي أطول سطر في الصفحة يملا عرض النص بالظبط
-                val gSy = (availW / maxInkW0).coerceIn(0.05f, 2.2f)
+                // 2.4.21: نص بمقاس 23sp ثابت من غير أي تصغير/تكبير — كل سطر بيتـرسم بحجمه الطبيعي
+                val gSy = 1f
                 val gSx = gSy
                 val targetW = availW / gSy
                 // (٢) ضبط الأسطر: المسافة بين الكلمات ثابتة، والزيادة بتتوزّع على الحروف (تطويل)
@@ -651,7 +652,7 @@ internal fun MushafPage(
                     val w0 = lay0.size.width.toFloat().coerceAtLeast(1f)
                     var lsPx = 0f
                     // السطر اللي مش ممكن يوصل ١٢٪ مد → يتوسّط بمسافاته الطبيعية (زي البسملة وآخر سطر)
-                    if (!preCenter[i] && w0 * gSy * 1.32f < availW) preCenter[i] = true
+                    if (!preCenter[i] && w0 < availW * 0.72f) preCenter[i] = true
                     val lay = lay0
                     val box = runCatching { lay.getPathForRange(0, text.length).getBounds() }.getOrNull()
                     preLs[i] = lsPx
@@ -688,7 +689,7 @@ internal fun MushafPage(
                             // السطر المتوسّط بمقاس الصفحة نفسه (gSy) مش بمقاس الخط الخام
                             // مقاس واحد للصفحة؛ السطر بيتصغّر أفقيًا بس لو هو أطول من عرض الصفحة
                             // مد الحروف أفقيًا لحد ما السطر يملّي العرض (بحد أقصى ١٢٪) — مفيش شد بالمسافات
-                            val sx = if (preCenter[index]) gSy else minOf(gSy * 1.32f, availW / drawW)
+                            val sx = 1f
                             val ox = if (preCenter[index]) kotlin.math.round((wPx - drawW * sx) / 2)
                                      else kotlin.math.round(wPx - sidePad0 - drawW * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
