@@ -817,13 +817,6 @@ internal fun MushafPage(
                         val crOuter = androidx.compose.ui.geometry.CornerRadius(14f)
                         drawRoundRect(marker.copy(alpha = 0.1f), Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter)
                         drawRoundRect(marker, Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter, style = Stroke(3f))
-                        drawRoundRect(
-                            AlColors.gold,
-                            Offset(insetPx + 9f, 12f),
-                            androidx.compose.ui.geometry.Size(bw - 18f, bh - 24f),
-                            androidx.compose.ui.geometry.CornerRadius(10f),
-                            style = Stroke(1.5f)
-                        )
                         val cy = size.height / 2f
                         for (cx in listOf(insetPx + 40f, size.width - insetPx - 40f)) {
                             drawCircle(marker, size.height * 0.22f, Offset(cx, cy), style = Stroke(3f))
@@ -894,13 +887,6 @@ internal fun MushafPage(
                                     val crOuter = androidx.compose.ui.geometry.CornerRadius(14f)
                                     drawRoundRect(marker.copy(alpha = 0.1f), Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter)
                                     drawRoundRect(marker, Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter, style = Stroke(3f))
-                                    drawRoundRect(
-                                        AlColors.gold,
-                                        Offset(insetPx + 9f, 12f),
-                                        androidx.compose.ui.geometry.Size(bw - 18f, bh - 24f),
-                                        androidx.compose.ui.geometry.CornerRadius(10f),
-                                        style = Stroke(1.5f)
-                                    )
                                     val cy = size.height / 2f
                                     for (cx in listOf(insetPx + 40f, size.width - insetPx - 40f)) {
                                         drawCircle(marker, size.height * 0.22f, Offset(cx, cy), style = Stroke(3f))
