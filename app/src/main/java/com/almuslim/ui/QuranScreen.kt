@@ -868,8 +868,10 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
         }.getOrNull()
     }
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
+    val meta = remember(page) { Quran.pageMeta(context)[page] }
+    val surahName = remember(page) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == (meta?.surah ?: 0) }?.name ?: "" }
     Box(
-        modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 10.dp, vertical = 6.dp).padding(bottom = bottomPad),
+        modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 4.dp, vertical = 2.dp).padding(bottom = bottomPad),
         contentAlignment = Alignment.Center
     ) {
         if (bmp != null) {
@@ -883,6 +885,24 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
             }
+        }
+        // ترويسة علوية: اسم السورة + الجزء
+        if (surahName.isNotEmpty()) {
+            Text(
+                text = "سورة " + surahName + (meta?.let { "  •  الجزء " + ar(it.juz) } ?: ""),
+                color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            )
+        }
+        // رقم الصفحة أسفل الصورة، في ميدالية ذهبية
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(34.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(androidx.compose.ui.graphics.Color.White)
+                .border(1.5.dp, AlColors.gold, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(ar(page), color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         // طبقة النص المخفية: نفس نص الصفحة بشفافية كاملة، بتخلي البحث والتسميع شغالين
         Text(
