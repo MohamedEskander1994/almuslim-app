@@ -43,12 +43,24 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
-        shoot(520, true, "-base", image = false)
+        shoot(520, true, "-cur", image = false)
         com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = true
-        shoot(520, true, "-detach", image = false)
-        com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = false
+        shoot(520, true, "-cond", image = false)
+        shoot(602, true, "-cond", image = false)
+        shoot(604, true, "-cond", image = false)
+        shoot(187, true, "-cond", image = false)
+        shoot(597, true, "-cond", image = false)
         shoot(602, true, "-thick", image = false)
         shoot(604, true, "-thick", image = false)
+    }
+
+    @Test
+    fun measure() {
+        com.almuslim.app.ui.MUSHAF_TANWEEN_MEASURE = true
+        listOf(520, 602).forEach {
+            shoot(it, true, "-meas", image = false)
+        }
+        com.almuslim.app.ui.MUSHAF_TANWEEN_MEASURE = false
     }
 
     @Test

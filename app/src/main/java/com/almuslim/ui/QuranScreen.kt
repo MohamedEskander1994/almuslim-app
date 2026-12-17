@@ -340,7 +340,13 @@ var MUSHAF_THICKEN_DP = 0.25f
 var MUSHAF_TANWEEN_SHIFT_SP = 0f
 // تجربة: رسم علامة التنوين منفصلة ومرفوعة فوق آخر حرف
 var MUSHAF_TANWEEN_DETACH = false
+// وضع قياس: العلامات بتترسم أحمر عشان نقيس حبرها من البكسل
+var MUSHAF_TANWEEN_MEASURE = false
 var MUSHAF_TANWEEN_LIFT_DP = 1.2f
+// جدول الرفع المقيس من البكسل: مفتاح = (كود الحرف قبل العلامة * 1000 + كود العلامة)، القيمة = رفع بوحدات الـlayout
+var MUSHAF_TANWEEN_LIFT: Map<Int, Float> = emptyMap()
+fun tanweenKey(letter: Char, mark: Char): Int = letter.code * 1000 + mark.code
+fun isAboveTanween(c: Char): Boolean = c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C'
 
 data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
 
@@ -590,14 +596,6 @@ internal fun MushafPage(
                                 }
                             }
                         }
-                        if (MUSHAF_TANWEEN_DETACH) {
-                            line.forEachIndexed { ci, c ->
-                                if (c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C' || c == '\u064D') {
-                                    addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), ci, ci + 1)
-                                    tanweenIdx.getOrPut(index) { ArrayList() }.add(ci)
-                                }
-                            }
-                        }
                         if (!isTitleLine && line.isNotBlank()) {
                             var last = -1
                             var bandStart = -1
@@ -627,6 +625,20 @@ internal fun MushafPage(
                                 )
                             }
                         }
+                        // لازم بعد ستايلات الكلمات، وإلا بيتلغى
+                        // تنوين فوق الحرف بس (الفتح والضم والقلب) — الكسرة تحت الحرف وبتتساب زي ما هي
+                        if (MUSHAF_TANWEEN_DETACH || MUSHAF_TANWEEN_MEASURE) {
+                            line.forEachIndexed { ci, c ->
+                                if (c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C') {
+                                    if (MUSHAF_TANWEEN_MEASURE) {
+                                        addStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF0000)), ci, ci + 1)
+                                    } else {
+                                        addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), ci, ci + 1)
+                                        tanweenIdx.getOrPut(index) { ArrayList() }.add(ci)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 // قياس تمهيدي: (١) مقاس الخط الموحّد من ارتفاع السطر، (٢) ضبط كل سطر ليملّي العرض
@@ -641,6 +653,7 @@ internal fun MushafPage(
                 val preInkW = FloatArray(slots)
                 val preInkH = FloatArray(slots)
                 val preSqueeze = FloatArray(slots) { 1f }
+                val preMarkVariants = arrayOfNulls<List<Pair<Float, androidx.compose.ui.text.TextLayoutResult>>>(slots)
                 val preLs = FloatArray(slots)
                 val availW = wPx - 2 * sidePad0
                 val spaceW = measurer.measure(androidx.compose.ui.text.AnnotatedString(" "), base, maxLines = 1, softWrap = false).size.width.toFloat().coerceAtLeast(1f)
@@ -729,10 +742,27 @@ internal fun MushafPage(
                     preInkTop[i] = box?.top ?: 0f
                     preInkW[i] = (box?.width ?: lay.size.width.toFloat()).coerceAtLeast(1f)
                     preInkH[i] = (box?.height ?: lay.size.height.toFloat()).coerceAtLeast(1f)
+                    // نسخة لكل قيمة رفع: كل حاجة شفافة إلا علامات المجموعة — العلامة بتترسم مكانها بالظبط ومرفوعة
+                    if (MUSHAF_TANWEEN_DETACH) {
+                        val groups = LinkedHashMap<Float, MutableList<Int>>()
+                        text.forEachIndexed { ci, c ->
+                            if (ci > 0 && isAboveTanween(c)) {
+                                val l = MUSHAF_TANWEEN_LIFT[tanweenKey(text[ci - 1], c)] ?: 0f
+                                if (l > 0f) groups.getOrPut(l) { ArrayList() }.add(ci)
+                            }
+                        }
+                        if (groups.isNotEmpty()) preMarkVariants[i] = groups.map { (lift, cs) ->
+                            val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
+                            b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), 0, st.length)
+                            cs.forEach { b.addStyle(androidx.compose.ui.text.SpanStyle(color = ink), it, it + 1) }
+                            lift to measurer.measure(b.toAnnotatedString(), base, maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
+                val colTopPad = (pageHPx * 0.101f - boxTopPx - stdRowPx * 0.19f).coerceAtLeast(0f)
                 Column(
                     Modifier.fillMaxWidth()
-                        .padding(top = with(density) { (pageHPx * 0.101f - boxTopPx - stdRowPx * 0.19f).coerceAtLeast(0f).toDp() })
+                        .padding(top = with(density) { colTopPad.toDp() })
                         .align(Alignment.TopCenter)
                 ) {
                     shown.forEachIndexed { index, line ->
@@ -803,6 +833,15 @@ internal fun MushafPage(
                                         drawCircle(AlColors.gold, size.height * 0.10f, Offset(cx, cy))
                                     }
                                 }
+                                if (MUSHAF_TANWEEN_MEASURE) {
+                                    line.forEachIndexed { ci, c ->
+                                        if (ci > 0 && isAboveTanween(c)) runCatching {
+                                            val r = layout.getPathForRange(ci, ci + 1).getBounds()
+                                            java.io.File("/tmp/native/tanween-marks.tsv")
+                                                .appendText("$page\t$index\t$ci\t${line[ci - 1].code}\t${c.code}\t${(ox + r.left * sx).toInt()}\t$sy\t${(colTopPad + oy + inkTop * sy).toInt()}\t${(inkH * sy).toInt()}\n")
+                                        }
+                                    }
+                                }
                                 translate(left = ox, top = oy) {
                                     scale(sx, sy, Offset.Zero) {
                                         if (tasmee != null) refs.forEach { r ->
@@ -836,16 +875,11 @@ internal fun MushafPage(
                                         }
                                         drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
                                         drawText(layout, color = ink, drawStyle = Fill)
-                                        if (MUSHAF_TANWEEN_DETACH) tanweenIdx[index]?.forEach { ci ->
-                                            runCatching {
-                                                val r = layout.getCursorRect(ci)
-                                                val mk = line.substring(ci, ci + 1)
-                                                val lay = measurer.measure(
-                                                    androidx.compose.ui.text.AnnotatedString(mk),
-                                                    base.copy(color = ink),
-                                                    maxLines = 1, softWrap = false
-                                                )
-                                                drawText(lay, topLeft = Offset(r.left, r.top - with(density) { MUSHAF_TANWEEN_LIFT_DP.dp.toPx() }))
+                                        // العلامات اللي محتاجة رفع: نسخة شفافة إلا العلامة، مرسومة مكانها ومرفوعة
+                                        preMarkVariants[index]?.forEach { (lift, vlay) ->
+                                            translate(top = -lift) {
+                                                drawText(vlay, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
+                                                drawText(vlay, color = ink, drawStyle = Fill)
                                             }
                                         }
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع
