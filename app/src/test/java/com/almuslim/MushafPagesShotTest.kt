@@ -43,10 +43,12 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
-        shoot(520, true, "-v31", image = false)
-        shoot(187, true, "-v31", image = false)
-        shoot(602, true, "-v31", image = false)
-        shoot(597, true, "-v31", image = false)
+        shoot(520, true, "-thick", image = false)
+        com.almuslim.app.ui.MUSHAF_THICKEN_DP = 0.0f
+        shoot(520, true, "-thin", image = false)
+        com.almuslim.app.ui.MUSHAF_THICKEN_DP = 0.25f
+        shoot(602, true, "-thick", image = false)
+        shoot(604, true, "-thick", image = false)
     }
 
     @Test

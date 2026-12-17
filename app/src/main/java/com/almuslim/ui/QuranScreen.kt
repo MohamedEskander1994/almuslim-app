@@ -334,6 +334,8 @@ private fun SurahReader(surah: Surah, onBack: () -> Unit) {
 const val MUSHAF_TEXT_SP = 23
 // مقياس واحد ثابت لكل صفحات المصحف (مضبوط على مقاس 2.4.21)
 const val MUSHAF_SCALE = 0.93f
+// سمك تسميك الحروف (0 = بدون تسميك)
+var MUSHAF_THICKEN_DP = 0.25f
 
 data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
 
@@ -677,7 +679,12 @@ internal fun MushafPage(
                     var lsPx = 0f
                     // السطر الأعرض من الحد بيتضغط أفقيًا (زي 2.4.21) — الضغط ما بيعملش تصادم
                     if (!isT && inkW0 > targetInkPre) preSqueeze[i] = targetInkPre / inkW0
-                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.80f && inkW0 < targetInkPre) {
+                    // آخر آية في السورة بتتوسّط بمسافاتها الطبيعية — مش بتتمدّ للهامش
+                    val lastWordRef = refs.lastOrNull { it.word > 0 }
+                    val endsSurah = lastWordRef != null &&
+                        lastWordRef.ayah >= (com.almuslim.app.data.SURAHS.firstOrNull { it.n == lastWordRef.surah }?.ayahs ?: -1)
+                    if (endsSurah) preCenter[i] = true
+                    if (!isT && nSp > 0 && !endsSurah && inkW0 > targetInkPre * 0.80f && inkW0 < targetInkPre) {
                         lsPx = ((targetInkPre - inkW0) / nSp)
                         val lsSp = with(density) { lsPx.toSp() }
                         val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
@@ -804,7 +811,7 @@ internal fun MushafPage(
                                                 )
                                             }
                                         }
-                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { 0.25.dp.toPx() }))
+                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
                                         drawText(layout, color = ink, drawStyle = Fill)
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع
                                         hazbPos[index]?.let { hi ->
