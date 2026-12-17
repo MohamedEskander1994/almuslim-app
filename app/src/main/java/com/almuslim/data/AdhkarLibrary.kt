@@ -31,7 +31,7 @@ object AdhkarLibrary {
                 val items = ArrayList<Adhkar.Item>(its.length())
                 for (k in 0 until its.length()) {
                     val it = its.getJSONObject(k)
-                    items.add(Adhkar.Item(it.getString("t"), it.optInt("c", 1), ""))
+                    items.add(Adhkar.Item(it.getString("t"), it.optInt("c", 1), it.optString("tk", "")))
                 }
                 chapters.add(Adhkar.Category(c.getString("id"), c.getString("title"), "", items))
             }

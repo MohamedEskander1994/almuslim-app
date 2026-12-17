@@ -359,6 +359,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     SettingRow(title = com.almuslim.app.data.Strings.t("الإصدار"), value = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }, onClick = null)
                     Divider()
                     SettingRow(
+                        title = com.almuslim.app.data.Strings.t("وقف لله تعالى"),
+                        value = com.almuslim.app.data.Strings.t("أذكار حصن المسلم — للشيخ سعيد بن علي بن وهف القحطاني، طبعة ١٤٣٦هـ"),
+                        onClick = null
+                    )
+                    Divider()
+                    SettingRow(
                         title = com.almuslim.app.data.Strings.t("طريقة حساب مواقيت الصلاة"),
                         value = com.almuslim.app.prayer.CalcMethods.byId(settings.calcMethodId).name,
                         onClick = null

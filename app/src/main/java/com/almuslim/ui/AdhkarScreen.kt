@@ -228,31 +228,6 @@ private fun AdhkarIndex(
                 Text(com.almuslim.app.data.Strings.t("اغتنم أوقاتك بالأذكار والأدعية المأثورة"), style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(AlColors.card)
-                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(com.almuslim.app.data.Strings.t("أذكار اليوم"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "٤ أقسام · " + ar(Adhkar.total) + " ذكر",
-                style = MaterialTheme.typography.labelMedium,
-                color = AlColors.ink2
-            )
-            Spacer(Modifier.height(12.dp))
-            GlossyButton(
-                text = "ابدأ قراءة " + ar(Adhkar.total) + " ذكر",
-                onClick = { Adhkar.categories.firstOrNull()?.let(onOpen) },
-                radius = 999,
-                fontSize = 14
-            )
-        }
         Spacer(Modifier.height(16.dp))
         Adhkar.categories.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -271,10 +246,6 @@ private fun AdhkarIndex(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(com.almuslim.app.data.Strings.t("المزيد من الأذكار"), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                    Text(
-                        ar(library.sumOf { it.chapters.size }) + " باب · " + ar(library.sumOf { it.items }) + " ذكر من حصن المسلم",
-                        style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
-                    )
                 }
                 Text("‹", fontSize = 18.sp, color = AlColors.ink3)
             }
