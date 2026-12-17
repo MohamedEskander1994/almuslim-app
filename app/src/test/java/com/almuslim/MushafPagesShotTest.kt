@@ -43,11 +43,13 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
-        com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = false
+        val f = java.io.File("/tmp/native/audit-pages.txt")
+        if (f.exists()) {
+            com.almuslim.app.ui.MUSHAF_BASMALA_IN_FRAME = false
+            f.readLines().mapNotNull { it.trim().toIntOrNull() }.forEach { shoot(it, true, "-audit", image = false) }
+            return
+        }
         shoot(520, true, "-approved", image = false)
-        shoot(77, true, "-top", image = false)
-        shoot(602, true, "-top", image = false)
-        shoot(2, true, "-top", image = false)
     }
 
     @Test
