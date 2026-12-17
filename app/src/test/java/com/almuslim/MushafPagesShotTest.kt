@@ -42,20 +42,42 @@ class MushafPagesShotTest {
     }
 
     @Test
-    fun drawn() {
-        val f = java.io.File("/tmp/native/audit-pages.txt")
-        if (f.exists()) {
-            com.almuslim.app.ui.MUSHAF_BASMALA_IN_FRAME = false
-            f.readLines().mapNotNull { it.trim().toIntOrNull() }.forEach { shoot(it, true, "-audit", image = false) }
-            return
+    fun dumpAll() {
+        val rf = java.io.File("/tmp/native/dump-range.txt")
+        val pages = if (rf.exists()) {
+            val (a, b) = rf.readText().trim().split("-").map { it.toInt() }
+            (a..b).toList()
+        } else (1..604).toList()
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Settings(ctx).mushafImagePages = false
+        Settings(ctx).tajweed = true
+        com.almuslim.app.ui.MUSHAF_DUMP_WORDS = true
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val pageState = androidx.compose.runtime.mutableStateOf(pages.first())
+        activity.setContent {
+            com.almuslim.app.ui.AlMuslimTheme {
+                androidx.compose.runtime.key(pageState.value) {
+                    QuranScreen(onSelectTab = {}, initialPage = pageState.value, showSurahBand = true)
+                }
+            }
         }
-        val f = java.io.File("/tmp/native/audit-pages.txt")
-        if (f.exists()) {
-            com.almuslim.app.ui.MUSHAF_BASMALA_IN_FRAME = false
-            f.readLines().mapNotNull { it.trim().toIntOrNull() }.forEach { shoot(it, true, "-audit", image = false) }
-            return
+        shadowOf(Looper.getMainLooper()).idle()
+        val decor: View = activity.window.decorView
+        val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        pages.forEach { p ->
+            pageState.value = p
+            shadowOf(Looper.getMainLooper()).idle()
+            decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+            decor.layout(0, 0, 1080, 2400)
+            shadowOf(Looper.getMainLooper()).idle()
+            canvas.drawColor(android.graphics.Color.WHITE)
+            decor.draw(canvas)
         }
-        shoot(520, true, "-approved", image = false)
+        com.almuslim.app.ui.MUSHAF_DUMP_WORDS = false
+        bmp.recycle()
+        controller.pause().stop().destroy()
     }
 
     @Test

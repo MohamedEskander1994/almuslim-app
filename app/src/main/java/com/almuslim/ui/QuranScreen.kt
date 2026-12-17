@@ -346,6 +346,8 @@ var MUSHAF_TANWEEN_DETACH = false
 var MUSHAF_TANWEEN_MEASURE = false
 // معاينة: بسملة جوه برواز السورة للصفحات اللي بتبدأ سورة ومفيهاش سطر بسملة
 var MUSHAF_BASMALA_IN_FRAME = false
+// وضع توليد إحداثيات الكلمات: بيسجّل مستطيل كل كلمة من نفس الـlayout اللي بيترسم
+var MUSHAF_DUMP_WORDS = false
 var MUSHAF_TANWEEN_LIFT_DP = 1.2f
 // جدول الرفع المقيس من البكسل: مفتاح = (كود الحرف قبل العلامة * 1000 + كود العلامة)، القيمة = رفع بوحدات الـlayout
 var MUSHAF_TANWEEN_LIFT: Map<Int, Float> = emptyMap()
@@ -891,6 +893,24 @@ internal fun MushafPage(
                                     for (cx in listOf(insetPx + 40f, size.width - insetPx - 40f)) {
                                         drawCircle(marker, size.height * 0.22f, Offset(cx, cy), style = Stroke(3f))
                                         drawCircle(AlColors.gold, size.height * 0.10f, Offset(cx, cy))
+                                    }
+                                }
+                                if (MUSHAF_DUMP_WORDS && !isTitle) {
+                                    var wIn = 0
+                                    refs.forEach { r ->
+                                        if (r.word > 0) {
+                                            wIn += 1
+                                            runCatching {
+                                                val bb = layout.getPathForRange(r.start, r.end).getBounds()
+                                                val X = ox + bb.left * sx
+                                                val Y = lineAbsTop[index] + oy + bb.top * sy
+                                                val W = bb.width * sx
+                                                val H = bb.height * sy
+                                                java.io.File("/tmp/native/wordboxes.tsv").appendText(
+                                                    "$page\t${r.surah}\t${r.ayah}\t${r.word}\t${index + 1}\t$wIn\t$X\t$Y\t$W\t$H\n"
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                                 if (MUSHAF_TANWEEN_MEASURE) {
