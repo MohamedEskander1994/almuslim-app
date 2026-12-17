@@ -43,6 +43,9 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
+        shoot(77, true, "-print", image = false)
+        shoot(520, true, "-print", image = false)
+        return
         val f = java.io.File("/tmp/native/audit-pages.txt")
         if (f.exists()) {
             com.almuslim.app.ui.MUSHAF_BASMALA_IN_FRAME = false

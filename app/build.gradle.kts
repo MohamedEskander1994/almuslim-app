@@ -83,3 +83,6 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// مؤقت: إعادة تشغيل الاختبارات دائمًا وقت الفحص البصري
+tasks.withType<Test>().configureEach { outputs.upToDateWhen { false } }
