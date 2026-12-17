@@ -332,6 +332,8 @@ private fun SurahReader(surah: Surah, onBack: () -> Unit) {
 
 /** الحجم الثابت الوحيد لنص المصحف (sp) — مقاس لقراءة مريحة على طول الذراع. */
 const val MUSHAF_TEXT_SP = 23
+// مقياس واحد ثابت لكل صفحات المصحف (مضبوط على مقاس 2.4.21)
+const val MUSHAF_SCALE = 0.93f
 
 data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
 
@@ -650,9 +652,11 @@ internal fun MushafPage(
                 // أكبر مقاس يخلّي أطول سطر في الصفحة يملا عرض النص بالظبط
                 // 2.4.21: مقاس 23sp ثابت، ومقياس واحد موحّد للمحورين بيخلّي أعرض سطر جوه حدود الصفحة
                 // (الحبر من ٠.٠٣٥ لـ٠.٩٦٣ من عرض الصفحة، ومفيش أي شد للحروف)
-                val targetW = wPx * 0.928f
-                // 1.084 = نسبة عرض الحبر لعرض التقدّم المقيسة على نفس الصفحة (0.94 ÷ 0.856)
-                val gSy = (targetW / maxInkW0 * 1.084f).coerceIn(0.05f, 2.2f)
+                val padPx = with(density) { 4.dp.toPx() }
+                val pageW = wPx + 2 * padPx
+                val targetW = pageW * 0.928f
+                // مقاس واحد ثابت لكل المصحف — مفيش أي تحجيم حسب الصفحة
+                val gSy = MUSHAF_SCALE
                 val gSx = gSy
                 // (٢) ضبط الأسطر: المسافة بين الكلمات ثابتة، والزيادة بتتوزّع على الحروف (تطويل)
                 shown.forEachIndexed { i, ln ->
@@ -668,24 +672,21 @@ internal fun MushafPage(
                     val inkW0 = runCatching { lay0.getPathForRange(0, text.length).getBounds().width }
                         .getOrNull()?.coerceAtLeast(1f) ?: w0
                     val nSp = text.count { it == ' ' }
-                    val targetInkPre = (wPx * 0.9525f) / gSy
+                    val targetInkPre = (pageW * 0.928f) / gSy
                     var lsPx = 0f
-                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.55f && targetInkPre > inkW0) {
-                        lsPx = (targetInkPre - inkW0) / nSp
+                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.80f) {
+                        // الفرق بيتوزّع على المسافات: موجب يوسّع، سالب يضغط (عشان السطر ما يعديش الحد)
+                        lsPx = ((targetInkPre - inkW0) / nSp).coerceIn(-0.45f * (inkW0 / nSp), 0.9f * (inkW0 / nSp))
                         val lsSp = with(density) { lsPx.toSp() }
                         val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
                         text.forEachIndexed { idx, c ->
                             if (c == ' ') b.addStyle(androidx.compose.ui.text.SpanStyle(letterSpacing = lsSp), idx, idx + 1)
                         }
                         st = b.toAnnotatedString()
-                    } else if (!preCenter[i] && inkW0 < targetInkPre * 0.55f) {
+                    } else if (!preCenter[i] && inkW0 < targetInkPre * 0.80f) {
                         preCenter[i] = true
                     }
-                    var lay = if (lsPx > 0f) measurer.measure(st, base, maxLines = 1, softWrap = false) else lay0
-                    if (lsPx > 0f) {
-                        val testW = runCatching { lay.getPathForRange(0, text.length).getBounds().width }.getOrNull() ?: 0f
-                        if (testW > targetInkPre * 1.02f) { lsPx = 0f; lay = lay0 }
-                    }
+                    var lay = if (lsPx != 0f) measurer.measure(st, base, maxLines = 1, softWrap = false) else lay0
                     val box = runCatching { lay.getPathForRange(0, text.length).getBounds() }.getOrNull()
                     preLs[i] = lsPx
                     preText[i] = text
@@ -726,8 +727,6 @@ internal fun MushafPage(
                             // مقاس واحد للصفحة؛ السطر بيتصغّر أفقيًا بس لو هو أطول من عرض الصفحة
                             // مد الحروف أفقيًا لحد ما السطر يملّي العرض (بحد أقصى ١٢٪) — مفيش شد بالمسافات
                             val sx = gSy
-                            val padPx = with(density) { 4.dp.toPx() }
-                            val pageW = wPx + 2 * padPx
                             val ox = if (preCenter[index]) kotlin.math.round((wPx - drawW * sx) / 2)
                                      else kotlin.math.round(0.963f * pageW - padPx - (inkLeft + inkW) * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
