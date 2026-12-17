@@ -43,9 +43,9 @@ class MushafPagesShotTest {
 
     @Test
     fun drawn() {
-        shoot(520, true, "-v20", image = false)
-        shoot(602, true, "-v20", image = false)
-        shoot(604, true, "-v20", image = false)
+        shoot(520, true, "-v24", image = false)
+        shoot(602, true, "-v24", image = false)
+        shoot(604, true, "-v24", image = false)
     }
 
     @Test

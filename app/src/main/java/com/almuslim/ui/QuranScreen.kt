@@ -54,6 +54,8 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -363,6 +365,8 @@ internal fun MushafPage(
     val pageMeta = meta[page]
     val surah = SURAHS.firstOrNull { it.n == (pageMeta?.surah ?: 1) }
     var drag by remember(page) { mutableStateOf(0f) }
+    var boxTopPx by remember(page) { mutableStateOf(0f) }
+    var pageHPx by remember(page) { mutableStateOf(0f) }
     val order = remember(pageRefs) {
         val m = HashMap<Pair<Int, Int>, Int>()
         var n = 0
@@ -411,7 +415,11 @@ internal fun MushafPage(
                 }
             )
         }
-        Column(Modifier.fillMaxSize().background(com.almuslim.app.data.MushafPaper.color()).padding(horizontal = 4.dp).padding(bottom = bottomPad)) {
+        Column(
+            Modifier.fillMaxSize().background(com.almuslim.app.data.MushafPaper.color())
+                .onGloballyPositioned { pageHPx = it.size.height.toFloat() }
+                .padding(horizontal = 4.dp).padding(bottom = bottomPad)
+        ) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -453,6 +461,7 @@ internal fun MushafPage(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .onGloballyPositioned { boxTopPx = it.positionInRoot().y }
                     .pointerInput(page, tasmee == null) {
                         if (tasmee == null) detectHorizontalDragGestures(
                             onDragEnd = {
@@ -469,7 +478,8 @@ internal fun MushafPage(
                 val sidePadPx = with(density) { 15.dp.toPx() }
                 // كتلة النص تملّي مساحة النص كاملة (من تحت الهيدر لفوق الشريط)
                 val blockHPx = constraints.maxHeight.toFloat()
-                val stdRowPx = blockHPx / 15f
+                // 2.4.21: أول سطر عند ٠.١٠١ من ارتفاع الصفحة، وخطوة السطر ٠.٠٥٤٢
+                val stdRowPx = pageHPx * 0.0542f
                 var rowHeight = with(density) { stdRowPx.toDp() }
                 val wPx = constraints.maxWidth.toFloat()
                 var hPx = stdRowPx
@@ -687,12 +697,16 @@ internal fun MushafPage(
                     preInkW[i] = (box?.width ?: lay.size.width.toFloat()).coerceAtLeast(1f)
                     preInkH[i] = (box?.height ?: lay.size.height.toFloat()).coerceAtLeast(1f)
                 }
-                Column(Modifier.fillMaxWidth().height(with(density) { blockHPx.toDp() }).align(Alignment.Center)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .padding(top = with(density) { (pageHPx * 0.101f - boxTopPx - stdRowPx * 0.19f).coerceAtLeast(0f).toDp() })
+                        .align(Alignment.TopCenter)
+                ) {
                     shown.forEachIndexed { index, line ->
                         if (line.isBlank() && index > lastInk) return@forEachIndexed
                         val styled = preStyled[index] ?: androidx.compose.ui.text.AnnotatedString("")
                         if (line.isBlank()) {
-                            Spacer(Modifier.height(rowHeight * 0.45f))
+                            Spacer(Modifier.height(rowHeight))
                         } else {
                             val isTitle = lines.getOrElse(index) { "" }.startsWith("@")
                             val layout = preLayout[index] ?: measurer.measure(styled, base, maxLines = 1, softWrap = false)
@@ -737,22 +751,26 @@ internal fun MushafPage(
                                     }
                             ) {
                                 if (isTitle && line.startsWith("سورة")) {
-                                    // البرواز البسيط بتاع التطبيق: كريمي، خط تركوازي رفيع واحد، وردة دهبية على الطرفين
-                                    val bandW = size.width - 2 * insetPx
-                                    val bandH = stdRowPx - 6f
-                                    val top = (size.height - bandH) / 2f
-                                    val teal = Color(0xFF3E6B62)
-                                    val cream = Color(0xFFFDFBF2)
-                                    val goldDot = Color(0xFFC8912F)
-                                    val cr = androidx.compose.ui.geometry.CornerRadius(bandH * 0.18f)
-                                    drawRoundRect(cream, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr)
-                                    drawRoundRect(teal, Offset(insetPx, top), androidx.compose.ui.geometry.Size(bandW, bandH), cr, style = Stroke(1.6f))
-                                    fun medal(cx: Float, cy: Float, r: Float) {
-                                        drawCircle(teal, r, Offset(cx, cy), style = Stroke(1.6f))
-                                        drawCircle(goldDot, r * 0.42f, Offset(cx, cy))
+                                    // برواز رأس السورة — نفس أرقام 2.4.21 من الـdex:
+                                    // تعبئة marker بشفافية 0.1، إطار marker 3px، إطار دهبي 1.5px جواه، ووردتين
+                                    val bw = size.width - 2 * insetPx
+                                    val bh = size.height - 6f
+                                    val marker = AlColors.marker
+                                    val crOuter = androidx.compose.ui.geometry.CornerRadius(14f)
+                                    drawRoundRect(marker.copy(alpha = 0.1f), Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter)
+                                    drawRoundRect(marker, Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter, style = Stroke(3f))
+                                    drawRoundRect(
+                                        AlColors.gold,
+                                        Offset(insetPx + 9f, 12f),
+                                        androidx.compose.ui.geometry.Size(bw - 18f, bh - 24f),
+                                        androidx.compose.ui.geometry.CornerRadius(10f),
+                                        style = Stroke(1.5f)
+                                    )
+                                    val cy = size.height / 2f
+                                    for (cx in listOf(insetPx + 40f, size.width - insetPx - 40f)) {
+                                        drawCircle(marker, size.height * 0.22f, Offset(cx, cy), style = Stroke(3f))
+                                        drawCircle(AlColors.gold, size.height * 0.10f, Offset(cx, cy))
                                     }
-                                    medal(insetPx + bandH * 0.72f, size.height / 2, bandH * 0.25f)
-                                    medal(size.width - insetPx - bandH * 0.72f, size.height / 2, bandH * 0.25f)
                                 }
                                 translate(left = ox, top = oy) {
                                     scale(sx, sy, Offset.Zero) {
