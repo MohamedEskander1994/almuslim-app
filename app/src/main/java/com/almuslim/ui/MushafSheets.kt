@@ -166,16 +166,6 @@ internal fun MushafMoreSheet(
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                        .clickable { AlColors.toggle(context); revision++ }.padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("الوضع الليلى"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                    Text(if (dark) com.almuslim.app.data.Strings.t("مفتوح") else com.almuslim.app.data.Strings.t("مقفول"), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (AlColors.dark) AlColors.gold2 else AlColors.gold)
-                }
             }
         }
     )

@@ -31,10 +31,7 @@ data class AdhanVoice(val id: String, val name: String, val res: Int, val credit
 val adhanVoices = listOf(
     AdhanVoice("qatami", com.almuslim.app.data.Strings.t("الشيخ ناصر القطامي"), R.raw.adhan_qatami, com.almuslim.app.data.Strings.t("تسجيل التطبيق الأصلى")),
     AdhanVoice("aaqib", com.almuslim.app.data.Strings.t("أذان مكة"), R.raw.adhan_aaqib, "CC0 · Aaqib Azeez · Wikimedia Commons"),
-    AdhanVoice("fakhry", com.almuslim.app.data.Strings.t("أذان شامي"), R.raw.adhan_fakhry, com.almuslim.app.data.Strings.t("ملكية عامة · Sabah Fakhri · Wikimedia Commons")),
-    AdhanVoice("rec1", com.almuslim.app.data.Strings.t("أذان · تسجيل ١"), R.raw.adhan_rec1, "CC BY-SA 4.0 · Andrewler · Wikimedia Commons"),
-    AdhanVoice("rec2", com.almuslim.app.data.Strings.t("أذان · تسجيل ٢"), R.raw.adhan_rec2, "CC0 · Adam-synagda · Wikimedia Commons"),
-    AdhanVoice("rec3", com.almuslim.app.data.Strings.t("أذان · تسجيل ٣"), R.raw.adhan_rec3, "CC BY-SA 4.0 · Mahfoudou · Wikimedia Commons")
+    AdhanVoice("custom", com.almuslim.app.data.Strings.t("صوت من جهازك"), 0, com.almuslim.app.data.Strings.t("ملف تختاره من تليفونك"))
 )
 
 object AdhanPlayer {
@@ -196,8 +193,14 @@ class AdhanService : Service() {
                 else adhanVoices.firstOrNull { it.id == voiceId }?.res ?: R.raw.adhan_qatami
                 else -> adhanVoices.firstOrNull { it.id == voiceId }?.res ?: R.raw.adhan_qatami
             }
-            resources.openRawResourceFd(res).use { afd ->
-                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            val customUri = if (voiceId == "custom" && full && !reminder)
+                com.almuslim.app.data.Settings(this).adhanCustomUri else ""
+            if (customUri.isNotBlank()) {
+                mp.setDataSource(this, android.net.Uri.parse(customUri))
+            } else {
+                resources.openRawResourceFd(res).use { afd ->
+                    mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                }
             }
             mp.setOnCompletionListener {
                 keepNotification = reminder
@@ -214,6 +217,8 @@ class AdhanService : Service() {
             mp.start()
             player = mp
             AdhanPlayer.playing = true
+            // الخدمة هى المصدر الموثوق للصوت الشغال، مش الاستدعاء
+            AdhanPlayer.playingVoice = voiceId
             listenForStopKeys()
         }.onFailure {
             runCatching { mp.release() }

@@ -81,7 +81,8 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                     mineCount = mine.size,
                     onOpenMine = { more = false; open = CustomAdhkar.category(mine) },
                     onManageMine = { more = false; managing = true },
-                    onOpenSettings = { settingsOpen = true }
+                    onOpenSettings = { settingsOpen = true },
+                    onBack = { more = false }
                 )
             } else if (category != null) {
                 AdhkarReader(category, onBack = { open = null })
@@ -95,6 +96,7 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                 GroupsScreen(onBack = { libraryOpen = false }, onOpenGroup = { openGroup = it })
             } else if (category == null) {
                 AdhkarIndex(
+                    onBack = { onSelectTab(AlTab.Home) },
                     onOpen = { open = it },
                     onOpenLibrary = { libraryOpen = true },
                     mineCount = mine.size,
@@ -202,6 +204,7 @@ private fun MineManager(
 
 @Composable
 private fun AdhkarIndex(
+    onBack: () -> Unit,
     onOpen: (Adhkar.Category) -> Unit,
     onOpenLibrary: () -> Unit,
     mineCount: Int,
@@ -219,6 +222,12 @@ private fun AdhkarIndex(
             .padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(10.dp))
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar),
                 contentDescription = null,
@@ -320,7 +329,7 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
             .padding(top = 14.dp, bottom = 84.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ScreenHead(title = category.title, iconRes = com.almuslim.app.R.drawable.ic_obj_adhkar, modifier = Modifier.weight(1f))
+            ScreenHead(title = category.title, iconRes = com.almuslim.app.R.drawable.ic_obj_adhkar, onBack = onBack, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             Text(
                 (if (finished) total else index + 1).toString() + " / " + total,
@@ -368,8 +377,10 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
                         if (remaining > 1) {
                             remaining -= 1
                         } else {
-                            // اهتزاز خفيف مرة واحدة عند الانتقال للذكر اللي بعده (بينفّذ بس لو الهزاز مفعّل في التليفون)
-                            rootView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                            // اهتزاز خفيف مرة واحدة عند الانتقال للذكر اللي بعده — بيتقفل من إعدادات الأذكار
+                            if (com.almuslim.app.data.Settings(appContext).adhkarVibrate) {
+                                rootView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                            }
                             goTo(index + 1)
                         }
                     }
@@ -473,12 +484,20 @@ private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -
 }
 
 @Composable
-private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () -> Unit, onOpenSettings: () -> Unit) {
+private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () -> Unit, onOpenSettings: () -> Unit, onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
-        Text(com.almuslim.app.data.Strings.t("المزيد"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(10.dp))
+            Text(com.almuslim.app.data.Strings.t("المزيد"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+        }
         Spacer(Modifier.height(14.dp))
         MoreRow(
             com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
@@ -732,6 +751,23 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
                     if (it) com.almuslim.app.data.ClickSound.play(context)
                 }
             )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            var vib by remember { mutableStateOf(settings.adhkarVibrate) }
+            Column(Modifier.weight(1f)) {
+                Text(com.almuslim.app.data.Strings.t("اهتزاز عند الانتقال للذكر اللى بعده"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                Text(
+                    if (vib) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
+                    style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                )
+            }
+            GlossySwitch(checked = vib, onCheckedChange = { vib = it; settings.adhkarVibrate = it })
         }
     }
 }

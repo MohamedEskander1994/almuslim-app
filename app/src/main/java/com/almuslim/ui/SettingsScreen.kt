@@ -58,6 +58,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     var adhanSound by remember { mutableStateOf(settings.adhanSound) }
     var adhanVoice by remember { mutableStateOf(settings.adhanVoice) }
+    var customName by remember { mutableStateOf(settings.adhanCustomUri.substringAfterLast('/')) }
     var darkMode by remember { mutableStateOf(settings.darkMode) }
     var cloudStatus by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -104,6 +105,23 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
     }
     launchAuth = { sender -> authLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(sender).build()) }
+    // اختيار ملف صوتى من جهاز المستخدم ليكون صوت الأذان
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            settings.adhanCustomUri = uri.toString()
+            settings.adhanVoice = "custom"
+            adhanVoice = "custom"
+            customName = runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (i >= 0 && c.moveToFirst()) c.getString(i) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        }
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -228,7 +246,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(voice.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-                                Text(voice.credit, fontSize = 11.sp, color = AlColors.ink3)
+                                Text(
+                                    if (voice.id == "custom" && settings.adhanCustomUri.isNotBlank()) customName else voice.credit,
+                                    fontSize = 11.sp, color = AlColors.ink3, maxLines = 1
+                                )
                             }
                             if (selected) Text("✓", fontSize = 14.sp, color = AlColors.gold)
                             Spacer(Modifier.width(10.dp))
@@ -237,7 +258,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                             Box(
                                 Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash)
                                     .clickable {
-                                        if (thisPlaying) {
+                                        if (voice.id == "custom") {
+                                            audioPicker.launch(arrayOf("audio/*"))
+                                        } else if (thisPlaying) {
                                             com.almuslim.app.notify.AdhanPlayer.stop(context)
                                         } else {
                                             com.almuslim.app.notify.AdhanPlayer.start(context, com.almuslim.app.data.Strings.t("معاينة"), true, preview = true, voice = voice.id)
@@ -246,7 +269,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    if (thisPlaying) AlIcons.pause else AlIcons.play,
+                                    if (thisPlaying) AlIcons.pause else if (voice.id == "custom") AlIcons.play else AlIcons.play,
                                     contentDescription = "معاينة " + voice.name,
                                     tint = AlColors.gold,
                                     modifier = Modifier.size(16.dp)
@@ -289,6 +312,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
     }
+
 
     if (picking) {
         AlertDialog(

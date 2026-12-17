@@ -157,6 +157,16 @@ class Settings(context: Context) {
     fun setAdhkarTime(key: String, hour: Int, minute: Int) = prefs.edit { putInt("adhkar_${key}_h", hour); putInt("adhkar_${key}_m", minute) }
 
     /** صوت ضغطة عند عدّ الذكر: "auto" = حسب أصوات اللمس في التليفون، "on" / "off" = اختيار المستخدم. */
+    /** ملف صوتى من جهاز المستخدم يشتغل أذان (content:// URI). */
+    var adhanCustomUri: String
+        get() = prefs.getString("adhan_custom_uri", "") ?: ""
+        set(value) = prefs.edit { putString("adhan_custom_uri", value) }
+
+    /** اهتزاز عند الانتقال للذكر اللى بعده. */
+    var adhkarVibrate: Boolean
+        get() = prefs.getBoolean("adhkar_vibrate", true)
+        set(value) = prefs.edit { putBoolean("adhkar_vibrate", value) }
+
     var adhkarClick: String
         get() = prefs.getString("adhkar_click", "auto") ?: "auto"
         set(value) = prefs.edit { putString("adhkar_click", value) }
