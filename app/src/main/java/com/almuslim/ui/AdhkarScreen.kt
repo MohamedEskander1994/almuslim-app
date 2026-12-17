@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -94,6 +95,10 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                 onSection = { id ->
                     more = false; managing = false
                     open = Adhkar.categories.firstOrNull { it.id == id }
+                },
+                onMine = {
+                    more = false; managing = false
+                    if (mine.isEmpty()) adding = true else open = CustomAdhkar.category(mine)
                 },
                 onMore = { more = true; managing = false; open = null },
                 modifier = Modifier.align(Alignment.BottomCenter)
@@ -406,7 +411,7 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
 private data class BarItem(val label: String, val icon: Int, val action: () -> Unit)
 
 @Composable
-private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -> Unit, onMine: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
     val sections = listOf(
         Triple("morning", com.almuslim.app.data.Strings.t("الصباح"), com.almuslim.app.R.drawable.ic_adhkar_sabah),
         Triple("evening", com.almuslim.app.data.Strings.t("المساء"), com.almuslim.app.R.drawable.ic_adhkar_masa),
@@ -416,7 +421,8 @@ private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -
     sections.filter { it.first != openId }.forEach { sec ->
         items.add(BarItem(sec.second, sec.third, { onSection(sec.first) }))
     }
-    items.add(BarItem(com.almuslim.app.data.Strings.t("المزيد"), com.almuslim.app.R.drawable.ic_bar_adhkar, onMore))
+    items.add(BarItem(com.almuslim.app.data.Strings.t("أذكاري"), com.almuslim.app.R.drawable.ic_obj_tasbeeh, onMine))
+    items.add(BarItem(com.almuslim.app.data.Strings.t("المزيد"), 0, onMore))
     Surface(modifier = modifier.fillMaxWidth(), color = AlColors.card, shadowElevation = 12.dp) {
         Row(
             Modifier.fillMaxWidth().background(AlColors.card).padding(vertical = 8.dp),
@@ -425,15 +431,32 @@ private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -
             items.forEach { item ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable { item.action() }.padding(horizontal = 6.dp, vertical = 2.dp)
+                    modifier = Modifier.clickable { item.action() }.padding(horizontal = 3.dp, vertical = 2.dp)
                 ) {
-                    Image(
-                        painter = painterResource(item.icon),
-                        contentDescription = item.label,
-                        modifier = Modifier.size(26.dp)
-                    )
+                    if (item.icon == 0) {
+                        Row(
+                            modifier = Modifier.size(width = 28.dp, height = 24.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(3.5f, 3.5f, 3.5f).forEachIndexed { i, r ->
+                                if (i > 0) Spacer(Modifier.width(2.dp))
+                                Box(
+                                    Modifier.size(r.dp * 2).clip(CircleShape).background(
+                                        Brush.verticalGradient(listOf(AlColors.gold2, AlColors.gold))
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        Image(
+                            painter = painterResource(item.icon),
+                            contentDescription = item.label,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
-                    Text(item.label, style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = AlColors.ink2)
+                    Text(item.label, style = MaterialTheme.typography.labelMedium, fontSize = 11.sp, color = AlColors.ink2)
                 }
             }
         }

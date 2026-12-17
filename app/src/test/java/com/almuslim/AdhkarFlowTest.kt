@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -68,10 +69,19 @@ class AdhkarFlowTest {
     }
 
     @Test
+    fun indexShowsCounts() {
+        ActivityScenario.launch<MainActivity>(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("openAdhkar", "mine")).use { sc ->
+            compose.waitForIdle()
+            shot(sc, "adhkar-index.png")
+            println("FLOW index shot")
+        }
+    }
+
+    @Test
     fun moreScreenShowsSettings() {
         ActivityScenario.launch<MainActivity>(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("openAdhkar", "sleep")).use { sc ->
             compose.waitForIdle()
-            compose.onAllNodesWithContentDescription("المزيد").onFirst().performClick()
+            compose.onAllNodesWithText("المزيد").onFirst().performClick()
             compose.waitForIdle()
             val t = allTexts()
             println("FLOW more hasSettingsRow=" + t.any { it.contains("إعدادات") } + " texts=" + t.take(8).joinToString("|"))
