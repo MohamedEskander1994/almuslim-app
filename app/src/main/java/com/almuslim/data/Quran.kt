@@ -108,15 +108,10 @@ object Quran {
                 if (t.startsWith("@")) continue
                 val first = pageRefs[li].firstOrNull { it.word > 0 } ?: continue
                 if (lastSurah != 0 && first.surah != lastSurah && first.ayah == 1) {
+                    // سورة بتبدأ في نص الصفحة: اسم السورة بيتكتب في آخر سطر فاضي قبلها
+                    // (زي 2.4.21 بالظبط — مفيش سطر بسملة مضاف، والأسطر اللي بعدها مكانها ما بيتغيّرش)
                     val s = first.surah
-                    var placed = false
                     if (li - 1 >= 0 && pageLines[li - 1].isEmpty()) {
-                        pageLines[li - 1] = if (s == 9) "" else "@basmala"
-                        placed = true
-                    }
-                    if (placed && li - 2 >= 0 && pageLines[li - 2].isEmpty()) {
-                        pageLines[li - 2] = "@surah:$s"
-                    } else if (!placed && li - 1 >= 0 && pageLines[li - 1].isEmpty()) {
                         pageLines[li - 1] = "@surah:$s"
                     }
                 }

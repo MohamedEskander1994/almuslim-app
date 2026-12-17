@@ -73,11 +73,7 @@ import com.almuslim.app.data.SURAHS
 import com.almuslim.app.data.Surah
 
 private fun quranFont(context: android.content.Context): FontFamily =
-    FontFamily(
-        Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets),
-        // خط احتياطي: علامات صغيرة زي ۟ (U+06DF) مش ليها ربط في خط المجمع، فبتطلع دايرة سودة
-        Font(path = "fonts/amiri-regular.ttf", assetManager = context.assets)
-    )
+    FontFamily(Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets))
 
 private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")
 
@@ -549,12 +545,11 @@ internal fun MushafPage(
                             var i0 = 0
                             while (i0 < line.length) {
                                 val ch = line[i0]
-                                val isNum = ch in '\u0660'..'\u0669' || ch == '\u06DD' || ch == '\u06DF' || ch == '\u06E0'
+                                val isNum = ch in '\u0660'..'\u0669' || ch == '\u06DD'
                                 if (isNum) {
                                     var j0 = i0
-                                    while (j0 < line.length && (line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD' || line[j0] == '\u06DF' || line[j0] == '\u06E0')) j0++
-                                    val k = if (line[i0] == '\u06DF' || line[i0] == '\u06E0') 0.22f else 0.6f
-                                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = (requested * k).sp))
+                                    while (j0 < line.length && (line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD')) j0++
+                                    pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = (requested * 0.6f).sp))
                                     append(line.substring(i0, j0))
                                     pop()
                                     i0 = j0
@@ -765,7 +760,7 @@ internal fun MushafPage(
                                                 )
                                             }
                                         }
-                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { 0.12.dp.toPx() }))
+                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { 0.25.dp.toPx() }))
                                         drawText(layout, color = ink, drawStyle = Fill)
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع
                                         hazbPos[index]?.let { hi ->
