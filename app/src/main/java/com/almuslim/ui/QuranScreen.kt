@@ -943,7 +943,7 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
             val boxAspect = boxW / boxH
             val dw: Float; val dh: Float
             if (boxAspect > imgAspect) { dh = boxH; dw = dh * imgAspect } else { dw = boxW; dh = dw / imgAspect }
-            val ox = (boxW - dw) / 2f; val oy = (boxH - dh) / 2f
+            val ox = (boxW - dw) / 2f; val oy = 0f
             val sy = dh / bh
             val inset = dw * 0.030f
             val bw2 = dw - inset * 2f
@@ -956,7 +956,7 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize().offset(y = with(density) { shift.toDp() }),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                alignment = Alignment.Center
+                alignment = Alignment.TopCenter
             )
             Canvas(Modifier.fillMaxSize()) {
                 if (!showBand || heads.isEmpty() || frame == null) return@Canvas
