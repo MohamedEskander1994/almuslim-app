@@ -26,6 +26,32 @@ object TasmeeMatch {
         return if (minLen >= 6) d <= 2 else d <= 1
     }
 
+
+    /**
+     * محاذاة مقيَّدة بنافذة صغيرة تبدأ من موضع المؤشر الحالى، بدل محاذاة الصفحة كلها.
+     * الهدف: النص ما يتكشفيش غير بكلام المتكلم فعلاً — التقدّم ما يسبقش عدد الكلمات اللى اتقالت.
+     */
+    fun alignFrom(ref: List<String>, said: List<String>, start: Int, lookahead: Int = 2): Result {
+        val n = ref.size
+        if (n == 0) return Result(emptyList(), 0)
+        var cur = start.coerceIn(0, n)
+        val status = MutableList(n) { Status.PENDING }
+        for (w in said) {
+            if (cur >= n) break
+            var matched = -1
+            var k = 0
+            while (k <= lookahead && cur + k < n) {
+                if (same(ref[cur + k], w)) { matched = cur + k; break }
+                k++
+            }
+            if (matched < 0) continue
+            for (m in cur until matched) status[m] = Status.WRONG
+            status[matched] = Status.OK
+            cur = matched + 1
+        }
+        return Result(status, cur)
+    }
+
     fun align(ref: List<String>, said: List<String>): Result {
         val n = ref.size
         val m = said.size

@@ -97,8 +97,10 @@ fun TasmeeScreen(
             }
         } ?: emptyList()
     }
-    val match = remember(said, refWords) {
-        if (said.isBlank() || refWords.isEmpty()) null else TasmeeMatch.align(refWords, ArabicText.words(said))
+    // محاذاة مقيّدة من موضع المؤشر: النص ما يتكشفيش غير بكلامه هو، والتقدّم ما يسبقش كلامه
+    val match = remember(said, refWords, pos) {
+        if (said.isBlank() || refWords.isEmpty()) null
+        else TasmeeMatch.alignFrom(refWords, ArabicText.words(said), pos)
     }
 
     val effPos = maxOf(pos, match?.cursor ?: 0)

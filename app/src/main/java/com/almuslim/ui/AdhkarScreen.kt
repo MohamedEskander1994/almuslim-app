@@ -432,7 +432,6 @@ private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -
     sections.filter { it.first != openId }.forEach { sec ->
         items.add(BarItem(sec.second, sec.third, { onSection(sec.first) }))
     }
-    items.add(BarItem(com.almuslim.app.data.Strings.t("أذكاري"), com.almuslim.app.R.drawable.ic_obj_tasbeeh, onMine))
     items.add(BarItem(com.almuslim.app.data.Strings.t("المزيد"), 0, onMore))
     Surface(modifier = modifier.fillMaxWidth(), color = AlColors.card, shadowElevation = 12.dp) {
         Row(

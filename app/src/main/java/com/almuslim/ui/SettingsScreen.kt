@@ -359,6 +359,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     SettingRow(title = com.almuslim.app.data.Strings.t("الإصدار"), value = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }, onClick = null)
                     Divider()
                     SettingRow(
+                        title = com.almuslim.app.data.Strings.t("طريقة حساب مواقيت الصلاة"),
+                        value = com.almuslim.app.prayer.CalcMethods.byId(settings.calcMethodId).name,
+                        onClick = null
+                    )
+                    Divider()
+                    SettingRow(
                         title = com.almuslim.app.data.Strings.t("سياسة الخصوصية"),
                         value = com.almuslim.app.data.Strings.t("افتح"),
                         onClick = {

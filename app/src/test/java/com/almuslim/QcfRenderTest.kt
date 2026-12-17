@@ -64,6 +64,12 @@ class QcfRenderTest {
             }
             val sidePad = W * 0.045f
             val avail = W - 2 * sidePad
+            // قياس: مسافة بين الكلمات مقابل بدون مسافة
+            for (pg in listOf(112)) {
+                val spaced = nums.map { ln -> paint.measureText(words[ln]!!.joinToString(" ")) }
+                val glued = nums.map { ln -> paint.measureText(words[ln]!!.joinToString("")) }
+                println("MEAS p" + pg + " spaced=" + spaced.minOrNull()?.toInt() + ".." + spaced.maxOrNull()?.toInt() + " glued=" + glued.minOrNull()?.toInt() + ".." + glued.maxOrNull()?.toInt())
+            }
             val widest = nums.maxOf { ln -> paint.measureText(words[ln]!!.joinToString(" ")) }
             paint.textSize = 100f * avail / widest
             val topPad = 60f

@@ -172,14 +172,6 @@ fun HomeScreen(
 
                 Spacer(Modifier.height(20.dp))
                 DailyCards(now)
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    com.almuslim.app.data.Strings.t("الهيئة المصرية العامة للمساحة"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AlColors.ink3,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Start
-                )
             }
             AlBottomBar(active = AlTab.Home, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter))
         }
