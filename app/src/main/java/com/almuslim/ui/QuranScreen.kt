@@ -338,6 +338,9 @@ const val MUSHAF_SCALE = 0.93f
 var MUSHAF_THICKEN_DP = 0.25f
 // إزاحة تجريبية لعلامات التنوين (بالـsp، سالب = لفوق)
 var MUSHAF_TANWEEN_SHIFT_SP = 0f
+// تجربة: رسم علامة التنوين منفصلة ومرفوعة فوق آخر حرف
+var MUSHAF_TANWEEN_DETACH = false
+var MUSHAF_TANWEEN_LIFT_DP = 1.2f
 
 data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
 
@@ -544,6 +547,7 @@ internal fun MushafPage(
                     hPx = blockHPx / usedRows.toFloat()
                 }
                 val hazbPos = HashMap<Int, Int>()
+                val tanweenIdx = HashMap<Int, ArrayList<Int>>()
                 fun styledFor(index: Int, line: String, rawRefs: List<com.almuslim.app.data.Quran.WordRef> = pageRefs.getOrElse(index) { emptyList() }): androidx.compose.ui.text.AnnotatedString {
                     val isTitleLine = lines.getOrElse(index) { "" }.startsWith("@")
                     return androidx.compose.ui.text.buildAnnotatedString {
@@ -583,6 +587,14 @@ internal fun MushafPage(
                                     while (j0 < line.length && !(line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD')) j0++
                                     append(line.substring(i0, j0))
                                     i0 = j0
+                                }
+                            }
+                        }
+                        if (MUSHAF_TANWEEN_DETACH) {
+                            line.forEachIndexed { ci, c ->
+                                if (c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C' || c == '\u064D') {
+                                    addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), ci, ci + 1)
+                                    tanweenIdx.getOrPut(index) { ArrayList() }.add(ci)
                                 }
                             }
                         }
@@ -824,6 +836,18 @@ internal fun MushafPage(
                                         }
                                         drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
                                         drawText(layout, color = ink, drawStyle = Fill)
+                                        if (MUSHAF_TANWEEN_DETACH) tanweenIdx[index]?.forEach { ci ->
+                                            runCatching {
+                                                val r = layout.getCursorRect(ci)
+                                                val mk = line.substring(ci, ci + 1)
+                                                val lay = measurer.measure(
+                                                    androidx.compose.ui.text.AnnotatedString(mk),
+                                                    base.copy(color = ink),
+                                                    maxLines = 1, softWrap = false
+                                                )
+                                                drawText(lay, topLeft = Offset(r.left, r.top - with(density) { MUSHAF_TANWEEN_LIFT_DP.dp.toPx() }))
+                                            }
+                                        }
                                         // علامة ربع الحزب ۞ كشكل: وردة ثمانية بنفس حجم المطبوع
                                         hazbPos[index]?.let { hi ->
                                             runCatching {
