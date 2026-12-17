@@ -147,13 +147,15 @@ class MainActivity : ComponentActivity() {
                 }
                 var tab by remember { mutableStateOf(if (intent.getBooleanExtra("openRadio", false)) AlTab.Radio else if (intent.getStringExtra("openAdhkar") != null) AlTab.Adhkar else AlTab.Home) }
                 var section by remember { mutableStateOf<String?>(null) }
+                var adhkarRequest by remember { mutableStateOf<String?>(null) }
                 androidx.compose.runtime.LaunchedEffect(notificationOpen) {
                     if (notificationOpen > 0) { section = null; tab = AlTab.Radio }
                 }
                 androidx.compose.runtime.LaunchedEffect(pendingAdhkar) {
-                    if (pendingAdhkar != null) { section = null; tab = AlTab.Adhkar }
+                    val req = pendingAdhkar
+                    if (req != null) { section = null; tab = AlTab.Adhkar; adhkarRequest = req; pendingAdhkar = null }
                 }
-                androidx.compose.runtime.LaunchedEffect(tab) { if (tab != AlTab.Adhkar) pendingAdhkar = null }
+                androidx.compose.runtime.LaunchedEffect(tab) { if (tab != AlTab.Adhkar) adhkarRequest = null }
 
                 // تحديد المحافظة من الموقع — بس لما المستخدم يدوس «حدد مدينتي من الموقع»، مش تلقائيًا
                 androidx.compose.runtime.LaunchedEffect(detectReq) {
@@ -291,7 +293,7 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { section = "settings" }
                     )
 
-                    AlTab.Adhkar -> androidx.compose.runtime.key(pendingAdhkar) { AdhkarScreen(onSelectTab = { tab = it }, startCategory = pendingAdhkar) }
+                    AlTab.Adhkar -> androidx.compose.runtime.key(adhkarRequest) { AdhkarScreen(onSelectTab = { tab = it }, startCategory = adhkarRequest, onOpenSettings = { section = "settings" }) }
 
                     AlTab.Radio -> RadioScreen(onBack = { tab = AlTab.Home }, onSelectTab = { tab = it })
 

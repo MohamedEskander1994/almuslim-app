@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -46,13 +49,14 @@ private fun ar(n: Int): String = n.toString().map { c ->
 }.joinToString("")
 
 @Composable
-fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null) {
+fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, onOpenSettings: () -> Unit = {}) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by remember { mutableStateOf<Adhkar.Category?>(Adhkar.categories.firstOrNull { it.id == startCategory } ?: if (startCategory == "mine") CustomAdhkar.category(CustomAdhkar.load(context)) else null) }
     var mine by remember { mutableStateOf(CustomAdhkar.load(context)) }
     var managing by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CustomAdhkar.Entry?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(false) }
     fun update(list: List<CustomAdhkar.Entry>) { mine = list; CustomAdhkar.save(context, list) }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -66,6 +70,13 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null) {
                     onDelete = { e -> update(mine.filter { it.id != e.id }) },
                     onRead = { managing = false; open = CustomAdhkar.category(mine) }
                 )
+            } else if (more) {
+                MoreScreen(
+                    mineCount = mine.size,
+                    onOpenMine = { more = false; open = CustomAdhkar.category(mine) },
+                    onManageMine = { more = false; managing = true },
+                    onOpenSettings = onOpenSettings
+                )
             } else if (category == null) {
                 AdhkarIndex(
                     onOpen = { open = it },
@@ -77,7 +88,16 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null) {
             } else {
                 AdhkarReader(category, onBack = { open = null })
             }
-            AlBottomBar(active = AlTab.Adhkar, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter))
+            AdhkarBar(
+                openId = category?.id,
+                onHome = { onSelectTab(AlTab.Home) },
+                onSection = { id ->
+                    more = false; managing = false
+                    open = Adhkar.categories.firstOrNull { it.id == id }
+                },
+                onMore = { more = true; managing = false; open = null },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
         if (adding || editing != null) {
             val current = editing
@@ -382,3 +402,81 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
     }
 }
 
+
+private data class BarItem(val label: String, val icon: Int, val action: () -> Unit)
+
+@Composable
+private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier) {
+    val sections = listOf(
+        Triple("morning", com.almuslim.app.data.Strings.t("الصباح"), com.almuslim.app.R.drawable.ic_adhkar_sabah),
+        Triple("evening", com.almuslim.app.data.Strings.t("المساء"), com.almuslim.app.R.drawable.ic_adhkar_masa),
+        Triple("sleep", com.almuslim.app.data.Strings.t("النوم"), com.almuslim.app.R.drawable.ic_adhkar_nawm)
+    )
+    val items = mutableListOf(BarItem(com.almuslim.app.data.Strings.t("الرئيسية"), com.almuslim.app.R.drawable.ic_bar_home, onHome))
+    sections.filter { it.first != openId }.forEach { sec ->
+        items.add(BarItem(sec.second, sec.third, { onSection(sec.first) }))
+    }
+    items.add(BarItem(com.almuslim.app.data.Strings.t("المزيد"), com.almuslim.app.R.drawable.ic_bar_adhkar, onMore))
+    Surface(modifier = modifier.fillMaxWidth(), color = AlColors.card, shadowElevation = 12.dp) {
+        Row(
+            Modifier.fillMaxWidth().background(AlColors.card).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            items.forEach { item ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { item.action() }.padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Image(
+                        painter = painterResource(item.icon),
+                        contentDescription = item.label,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(item.label, style = MaterialTheme.typography.labelMedium, fontSize = 12.sp, color = AlColors.ink2)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () -> Unit, onOpenSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
+    ) {
+        Text(com.almuslim.app.data.Strings.t("المزيد"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+        Spacer(Modifier.height(14.dp))
+        MoreRow(
+            com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
+            com.almuslim.app.data.Strings.t("مواعيد التذكير والصوت"),
+            onOpenSettings
+        )
+        Spacer(Modifier.height(10.dp))
+        MoreRow(
+            com.almuslim.app.data.Strings.t("أذكاري"),
+            if (mineCount == 0) com.almuslim.app.data.Strings.t("ضيف أذكارك الخاصة بالعدد اللي تحدده") else mineCount.toString() + " " + com.almuslim.app.data.Strings.t("ذكر من اختيارك"),
+            onOpenMine
+        )
+        Spacer(Modifier.height(14.dp))
+        GlossyButton(com.almuslim.app.data.Strings.t("إدارة أذكاري"), onManageMine, radius = 14)
+    }
+}
+
+@Composable
+private fun MoreRow(title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AlColors.card)
+            .border(1.dp, AlColors.line2, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+            Spacer(Modifier.height(2.dp))
+            Text(sub, style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
+        }
+        Text("\u2039", fontSize = 20.sp, color = AlColors.ink3)
+    }
+}
