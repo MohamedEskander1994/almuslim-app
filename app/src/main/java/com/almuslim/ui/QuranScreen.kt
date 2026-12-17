@@ -618,9 +618,11 @@ internal fun MushafPage(
                     val h0 = (box0?.height ?: lay0.size.height.toFloat()).coerceAtLeast(1f)
                     // العرض بالمسافة الكاملة (advance) مش حدود الحبر، عشان الأسطر ما تطلعش بره الصفحة
                     val w0 = lay0.size.width.toFloat().coerceAtLeast(1f)
+                    // عرض الحبر الفعلي (مش عرض التقدّم) هو اللي بيحدّد حدود الصفحة
+                    val wi = (box0?.width ?: w0).coerceAtLeast(1f)
                     if (!isT) {
                         inkHeights.add(h0)
-                        if (w0 > maxInkW0) maxInkW0 = w0
+                        if (wi > maxInkW0) maxInkW0 = wi
                     }
                 }
                 // مقاس واحد للصفحة كلها: أطول سطر يحدّد الارتفاع، وأعرض سطر يحدّد العرض
@@ -636,10 +638,12 @@ internal fun MushafPage(
                 // مقاس خط ثابت لكل صفحات المصحف: نسبة ثابتة من ارتفاع السطر
                 // (اتعايرت على أطول سطر في المصحف — صفحة ٤٠٧ — عشان مايبقاش في تراكب)
                 // أكبر مقاس يخلّي أطول سطر في الصفحة يملا عرض النص بالظبط
-                // 2.4.21: نص بمقاس 23sp ثابت من غير أي تصغير/تكبير — كل سطر بيتـرسم بحجمه الطبيعي
-                val gSy = 1f
+                // 2.4.21: مقاس 23sp ثابت، ومقياس واحد موحّد للمحورين بيخلّي أعرض سطر جوه حدود الصفحة
+                // (الحبر من ٠.٠٣٥ لـ٠.٩٦٣ من عرض الصفحة، ومفيش أي شد للحروف)
+                val targetW = wPx * 0.928f
+                // 1.084 = نسبة عرض الحبر لعرض التقدّم المقيسة على نفس الصفحة (0.94 ÷ 0.856)
+                val gSy = (targetW / maxInkW0 * 1.084f).coerceIn(0.05f, 2.2f)
                 val gSx = gSy
-                val targetW = availW / gSy
                 // (٢) ضبط الأسطر: المسافة بين الكلمات ثابتة، والزيادة بتتوزّع على الحروف (تطويل)
                 shown.forEachIndexed { i, ln ->
                     if (ln.isBlank()) return@forEachIndexed
@@ -652,7 +656,7 @@ internal fun MushafPage(
                     val w0 = lay0.size.width.toFloat().coerceAtLeast(1f)
                     var lsPx = 0f
                     // السطر اللي مش ممكن يوصل ١٢٪ مد → يتوسّط بمسافاته الطبيعية (زي البسملة وآخر سطر)
-                    if (!preCenter[i] && w0 < availW * 0.72f) preCenter[i] = true
+                    if (!preCenter[i] && w0 * gSy < availW * 0.72f) preCenter[i] = true
                     val lay = lay0
                     val box = runCatching { lay.getPathForRange(0, text.length).getBounds() }.getOrNull()
                     preLs[i] = lsPx
@@ -689,9 +693,9 @@ internal fun MushafPage(
                             // السطر المتوسّط بمقاس الصفحة نفسه (gSy) مش بمقاس الخط الخام
                             // مقاس واحد للصفحة؛ السطر بيتصغّر أفقيًا بس لو هو أطول من عرض الصفحة
                             // مد الحروف أفقيًا لحد ما السطر يملّي العرض (بحد أقصى ١٢٪) — مفيش شد بالمسافات
-                            val sx = 1f
+                            val sx = gSy
                             val ox = if (preCenter[index]) kotlin.math.round((wPx - drawW * sx) / 2)
-                                     else kotlin.math.round(wPx - sidePad0 - drawW * sx)
+                                     else kotlin.math.round(wPx * 0.963f - drawW * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
                             Canvas(
                                 Modifier.fillMaxWidth().height(rowHeight).semantics { text = styled }
