@@ -1,0 +1,381 @@
+package com.almuslim.app
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.almuslim.app.data.Settings
+import com.almuslim.app.notify.AdhanPlayer
+import com.almuslim.app.notify.AdhanReceiver
+import com.almuslim.app.notify.AdhanScheduler
+import com.almuslim.app.notify.AdhkarReminder
+import com.almuslim.app.prayer.PrayerCalc
+import com.almuslim.app.prayer.PrayerScreen
+import com.almuslim.app.prayer.PrayerUiState
+import com.almuslim.app.ui.AdhanStopBar
+import com.almuslim.app.ui.AdhkarScreen
+import com.almuslim.app.ui.AlMuslimTheme
+import com.almuslim.app.ui.AlTab
+import com.almuslim.app.ui.HadithScreen
+import com.almuslim.app.ui.HomeScreen
+import com.almuslim.app.ui.LibraryScreen
+import com.almuslim.app.ui.QuranScreen
+import com.almuslim.app.ui.QiblaScreen
+import com.almuslim.app.ui.RadioScreen
+import com.almuslim.app.ui.SettingsScreen
+import com.almuslim.app.ui.TasmeeScreen
+import com.almuslim.app.ui.TasbeehScreen
+import kotlinx.coroutines.delay
+import java.time.ZonedDateTime
+
+class MainActivity : ComponentActivity() {
+
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private lateinit var settings: Settings
+    private var notificationOpen by mutableStateOf(0)
+    private var pendingAdhkar by mutableStateOf<String?>(null)
+    private var detectReq by mutableStateOf(0)
+    private var detectDenied by mutableStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("openRadio", false)) notificationOpen++
+        if (intent.getBooleanExtra("stopAdhan", false)) AdhanPlayer.stop(this)
+        intent.getStringExtra("openAdhkar")?.let { pendingAdhkar = it }
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val locationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) detectReq++ else detectDenied++
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= 28) {
+            window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        hideSystemBars()
+        settings = Settings(this)
+        if (intent.getBooleanExtra("stopAdhan", false)) AdhanPlayer.stop(this)
+        if (intent.getBooleanExtra("playAdhan", false)) {
+            val playLabel = intent.getStringExtra("playAdhanLabel") ?: com.almuslim.app.data.Strings.t("الصلاة")
+            window.decorView.postDelayed({
+                AdhanPlayer.start(this, playLabel, full = true, preview = false)
+            }, 700L)
+        }
+        pendingAdhkar = intent.getStringExtra("openAdhkar")
+        AdhkarReminder.rescheduleAll(this, settings)
+        com.almuslim.app.ui.AlColors.dark = settings.darkMode
+        AdhanReceiver.ensureChannel(this)
+        // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت
+        com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+        askForNotifications()
+        AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+
+        // مزامنة سحابية: نسحب نسخة المستخدم من سوبابيز عند الفتح (لو موجودة)، وبعدين نرفع الحالة المحلية
+        io.execute {
+            val pulled = com.almuslim.app.data.Cloud.pull(this@MainActivity)
+            if (pulled) {
+                settings = Settings(this@MainActivity)
+                com.almuslim.app.ui.AlColors.dark = settings.darkMode
+                AdhanScheduler.reschedule(this@MainActivity, settings)
+                AdhkarReminder.rescheduleAll(this@MainActivity, settings)
+            }
+            com.almuslim.app.data.Cloud.push(this@MainActivity)
+            // استرجاع تلقائى أول تشغيل: لو مفيش بيانات محلية وفيه حساب جوجل مسجل
+            val local = Settings(this@MainActivity)
+            val empty = local.lastPage <= 1 && local.bookmarks.isEmpty() && local.khatmaDaily == 0
+            if (empty && com.almuslim.backup.DriveBackup.ENABLED) {
+                val restored = runCatching { com.almuslim.backup.DriveBackup.restore(this@MainActivity) }.getOrNull()
+                if (restored != null && restored > 0) {
+                    settings = Settings(this@MainActivity)
+                    com.almuslim.app.ui.AlColors.dark = settings.darkMode
+                    AdhanScheduler.reschedule(this@MainActivity, settings)
+                    AdhkarReminder.rescheduleAll(this@MainActivity, settings)
+                }
+            }
+        }
+
+        com.almuslim.app.data.Strings.restore(this)
+        applyWindowTheme(settings.darkMode)
+
+        setContent {
+            AlMuslimTheme {
+              androidx.compose.runtime.LaunchedEffect(com.almuslim.app.ui.AlColors.dark) {
+                  applyWindowTheme(com.almuslim.app.ui.AlColors.dark)
+              }
+              androidx.compose.foundation.layout.Box(
+                  androidx.compose.ui.Modifier.fillMaxSize()
+                      .background(com.almuslim.app.ui.AlColors.bg)
+                      .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+              ) {
+                var state by remember {
+                    mutableStateOf(
+                        PrayerUiState(
+                            governorate = settings.place,
+                            enabled = settings.enabled,
+                            remindBefore = settings.remindBefore,
+                            adhanOn = settings.adhanOn,
+                            calcMethodId = settings.calcMethodId,
+                            asrHanafi = settings.asrHanafi
+                        )
+                    )
+                }
+                var tab by remember { mutableStateOf(if (intent.getBooleanExtra("openRadio", false)) AlTab.Radio else if (intent.getStringExtra("openAdhkar") != null) AlTab.Adhkar else AlTab.Home) }
+                var section by remember { mutableStateOf<String?>(null) }
+                androidx.compose.runtime.LaunchedEffect(notificationOpen) {
+                    if (notificationOpen > 0) { section = null; tab = AlTab.Radio }
+                }
+                androidx.compose.runtime.LaunchedEffect(pendingAdhkar) {
+                    if (pendingAdhkar != null) { section = null; tab = AlTab.Adhkar }
+                }
+                androidx.compose.runtime.LaunchedEffect(tab) { if (tab != AlTab.Adhkar) pendingAdhkar = null }
+
+                // تحديد المحافظة من الموقع — بس لما المستخدم يدوس «حدد مدينتي من الموقع»، مش تلقائيًا
+                androidx.compose.runtime.LaunchedEffect(detectReq) {
+                    if (detectReq == 0) return@LaunchedEffect
+                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        return@LaunchedEffect
+                    }
+                    when (val res = com.almuslim.app.data.LocationDetector.detect(this@MainActivity)) {
+                        is com.almuslim.app.data.LocationDetector.Result.Ok -> {
+                            settings.governorateName = res.gov.name
+                            state = state.copy(governorate = res.gov, locating = false)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                        }
+                        is com.almuslim.app.data.LocationDetector.Result.Unsure -> {
+                            state = state.copy(locating = false)
+                            val acc = res.fix?.accuracyM ?: Double.MAX_VALUE
+                            val msg = if (acc < Double.MAX_VALUE) {
+                                com.almuslim.app.data.Strings.t("مش قادر أحدد المحافظة (${res.reason}) — دقة الموقع ±${acc.toInt()} م. اختار محافظتك من القائمة.")
+                            } else {
+                                com.almuslim.app.data.Strings.t("مش قادر أحدد المحافظة (${res.reason}). اختار محافظتك من القائمة.")
+                            }
+                            android.widget.Toast.makeText(this@MainActivity, msg, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        else -> {
+                            state = state.copy(locating = false)
+                            android.widget.Toast.makeText(
+                                this@MainActivity,
+                                com.almuslim.app.data.Strings.t("مفيش إذن موقع أو مفيش إشارة — اختار محافظتك من القائمة."),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }
+                androidx.compose.runtime.LaunchedEffect(detectDenied) {
+                    if (detectDenied > 0) state = state.copy(locating = false)
+                }
+                val now by produceState(initialValue = ZonedDateTime.now(PrayerCalc.ZONE)) {
+                    while (true) {
+                        value = ZonedDateTime.now(PrayerCalc.ZONE)
+                        delay(15_000)
+                    }
+                }
+                val nextAlarm = remember(
+                    now, state.governorate, state.calcMethodId, state.asrHanafi,
+                    state.enabled, state.adhanOn, state.remindBefore
+                ) { com.almuslim.app.prayer.nextAlarmOf(state, now) }
+                val notificationsOff = remember(now) {
+                    !androidx.core.app.NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+                }
+                val exactAlarmsOff = remember(now) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) false
+                    else !(getSystemService(android.app.AlarmManager::class.java)?.canScheduleExactAlarms() ?: true)
+                }
+                if (section == "tasbeeh") {
+                    TasbeehScreen(onBack = { section = null })
+                } else if (section == "qibla") {
+                    QiblaScreen(
+                        lat = state.governorate.lat,
+                        lng = state.governorate.lng,
+                        placeName = state.governorate.name,
+                        onBack = { section = null }
+                    )
+                } else if (section == "tasmee") {
+                    TasmeeScreen(onBack = { section = null })
+                } else if (section == "hadith") {
+                    HadithScreen(onBack = { section = null })
+                } else if (section == "library") {
+                    LibraryScreen(onBack = { section = null })
+                } else if (section == "settings") {
+                    SettingsScreen(onBack = {
+                        state = state.copy(governorate = settings.place, enabled = settings.enabled, remindBefore = settings.remindBefore, adhanOn = settings.adhanOn, calcMethodId = settings.calcMethodId, asrHanafi = settings.asrHanafi)
+                        section = null
+                    })
+                } else when (tab) {
+                    AlTab.Prayer -> PrayerScreen(
+                        state = state.copy(
+                            nextAlarmLabel = nextAlarm?.first ?: "",
+                            nextAlarmAt = nextAlarm?.second ?: 0L,
+                            nextAlarmIsReminder = nextAlarm?.third ?: false,
+                            notificationsOff = notificationsOff,
+                            exactAlarmsOff = exactAlarmsOff
+                        ),
+                        now = now,
+                        onTogglePrayer = { key ->
+                            val enabled = if (key in state.enabled) state.enabled - key else state.enabled + key
+                            state = state.copy(enabled = enabled)
+                            settings.enabled = enabled
+                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings) }
+                        },
+                        onToggleRemindBefore = {
+                            state = state.copy(remindBefore = !state.remindBefore)
+                            settings.remindBefore = state.remindBefore
+                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings) }
+                        },
+                        onSelectGovernorate = { gov ->
+                            state = state.copy(governorate = gov)
+                            settings.governorateName = gov.name
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                        },
+                        currentIso = settings.countryIso,
+                        placeLabel = settings.placeLabel,
+                        onSelectPlace = { iso2, cityName ->
+                            settings.countryIso = iso2
+                            settings.cityName = cityName
+                            com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+                            state = state.copy(governorate = settings.place)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhkarReminder.rescheduleAll(this@MainActivity, settings)
+                        },
+                        onSelectMethod = { id ->
+                            state = state.copy(calcMethodId = id)
+                            settings.calcMethodId = id
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                        },
+                        onToggleAsrMadhab = {
+                            state = state.copy(asrHanafi = !state.asrHanafi)
+                            settings.asrHanafi = state.asrHanafi
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                        },
+                        onDetectLocation = {
+                            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                                PackageManager.PERMISSION_GRANTED
+                            ) {
+                                state = state.copy(locating = true)
+                                detectReq++
+                            } else {
+                                state = state.copy(locating = true)
+                                locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }
+                        },
+                        onSelectTab = { tab = it },
+                        onOpenSettings = { section = "settings" }
+                    )
+
+                    AlTab.Adhkar -> androidx.compose.runtime.key(pendingAdhkar) { AdhkarScreen(onSelectTab = { tab = it }, startCategory = pendingAdhkar) }
+
+                    AlTab.Radio -> RadioScreen(onBack = { tab = AlTab.Home }, onSelectTab = { tab = it })
+
+                    AlTab.Quran -> QuranScreen(onSelectTab = { tab = it })
+
+                    else -> HomeScreen(
+                        governorate = state.governorate,
+                        placeLabel = settings.placeLabel,
+                        now = now,
+                        method = com.almuslim.app.prayer.CalcMethods.byId(state.calcMethodId),
+                        asrHanafi = state.asrHanafi,
+                        onOpenPrayer = { tab = AlTab.Prayer },
+                        onOpenSettings = { section = "settings" },
+                        onSelectTab = { tab = it },
+                        onOpenSection = { key ->
+                            when (key) {
+                                "quran" -> tab = AlTab.Quran
+                                "adhkar" -> tab = AlTab.Adhkar
+                                "prayer" -> tab = AlTab.Prayer
+                                "radio" -> tab = AlTab.Radio
+                                else -> section = key
+                            }
+                        }
+                    )
+                }
+                if (AdhanPlayer.playing) {
+                    AdhanStopBar(
+                        onStop = { AdhanPlayer.stop(this@MainActivity) },
+                        modifier = androidx.compose.ui.Modifier
+                            .align(androidx.compose.ui.Alignment.BottomCenter)
+                            .padding(bottom = 92.dp)
+                    )
+                }
+              }
+            }
+        }
+    }
+
+    /** خلفية النافذة وأشرطة النظام تتبع الثيم — من غيرها بيفضل شريط فاتح فوق فى الوضع الليلى. */
+    private fun applyWindowTheme(dark: Boolean) {
+        val argb = if (dark) 0xFF0E1626.toInt() else 0xFFF4EDDD.toInt()
+        runCatching { window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(argb)) }
+        runCatching { window.decorView.setBackgroundColor(argb) }
+        @Suppress("DEPRECATION")
+        runCatching {
+            window.statusBarColor = argb
+            window.navigationBarColor = argb
+        }
+        runCatching {
+            val c = WindowInsetsControllerCompat(window, window.decorView)
+            c.isAppearanceLightStatusBars = !dark
+            c.isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    private fun hideSystemBars() {
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (AdhanPlayer.playing) AdhanPlayer.stop(this)
+        if (::settings.isInitialized) {
+            AdhanScheduler.reschedule(this@MainActivity, settings)
+        }
+    }
+
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        io.execute { com.almuslim.app.data.Cloud.push(this) }
+        AdhanScheduler.rescheduleAsync(this, settings)
+    }
+}

@@ -1,0 +1,204 @@
+package com.almuslim.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+
+/** Small persistent store for the choices made on the prayer screen. */
+class Settings(context: Context) {
+
+    private val prefs = context.getSharedPreferences("almuslim", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+
+    var governorateName: String
+        get() = prefs.getString("gov_name", Governorates.default.name) ?: Governorates.default.name
+        set(value) = prefs.edit { putString("gov_name", value) }
+
+    val governorate: Governorate
+        get() = Governorates.all.firstOrNull { it.name == governorateName } ?: Governorates.default
+
+    // === الدول والمدن ===
+
+    /** كود الدولة المختارة (ISO2) — مصر هى الافتراضى. */
+    var countryIso: String
+        get() {
+            val saved = prefs.getString("country_iso", null)
+            if (saved != null) return saved
+            // ترحيل: الاختيار القديم كان محافظة مصرية
+            return Places.DEFAULT_ISO
+        }
+        set(value) = prefs.edit { putString("country_iso", value) }
+
+    /** اسم المدينة/المحافظة المختارة (بالعربي للمحافظات المصرية). */
+    var cityName: String
+        get() = prefs.getString("city_name", null) ?: governorateName
+        set(value) = prefs.edit { putString("city_name", value) }
+
+    /** لو مفتوح: نستخدم توقيت الجهاز بدل توقيت المدينة. */
+    var useDeviceZone: Boolean
+        get() = prefs.getBoolean("use_device_zone", false)
+        set(value) = prefs.edit { putBoolean("use_device_zone", value) }
+
+    val city: Places.City?
+        get() = Places.city(appContext, countryIso, cityName)
+
+    /** المكان الحالى للصلاة: المدينة المختارة، ولو مش موجودة نرجع للافتراضى. */
+    val place: Governorate
+        get() {
+            val c = Places.city(appContext, countryIso, cityName)
+            if (c != null) return Governorate(c.display, c.lat, c.lng)
+            return Governorates.all.firstOrNull { it.name == cityName } ?: Governorates.default
+        }
+
+    /** اسم الدولة/المدينة للعرض، مثال: «مكة المكرمة · السعودية». */
+    val placeLabel: String
+        get() {
+            val countryAr = Places.country(appContext, countryIso)?.display ?: ""
+            val cityAr = Places.city(appContext, countryIso, cityName)?.display ?: place.name
+            return if (countryAr.isBlank() || cityAr.isBlank()) cityAr else "$cityAr · $countryAr"
+        }
+
+    /** المنطقة الزمنية المستخدمة فى حساب المواقيت. */
+    val zone: java.time.ZoneId
+        get() {
+            if (useDeviceZone) return java.time.ZoneId.systemDefault()
+            val tz = Places.city(appContext, countryIso, cityName)?.tz
+            return runCatching { java.time.ZoneId.of(tz ?: "Africa/Cairo") }.getOrElse { java.time.ZoneId.of("Africa/Cairo") }
+        }
+
+    /** طريقة الحساب: اختيار المستخدم لو موجود، وإلا الافتراضى حسب الدولة. */
+    var calcMethodOverride: String
+        get() = prefs.getString("calc_method_override", "") ?: ""
+        set(value) = prefs.edit { putString("calc_method_override", value) }
+
+    var enabled: Set<String>
+        get() = prefs.getStringSet("enabled", DEFAULT_ENABLED) ?: DEFAULT_ENABLED
+        set(value) = prefs.edit { putStringSet("enabled", value) }
+
+    /** لغة الواجهة: ar / en / fr / tr. الافتراضي عربي. */
+    var lang: String
+        get() = prefs.getString("ui_lang", "ar") ?: "ar"
+        set(value) = prefs.edit { putString("ui_lang", value) }
+
+    var remindBefore: Boolean
+        get() = prefs.getBoolean("remind_before", true)
+        set(value) = prefs.edit { putBoolean("remind_before", value) }
+
+    var adhanOn: Boolean
+        get() = prefs.getBoolean("adhan_on", true)
+        set(value) = prefs.edit { putBoolean("adhan_on", value) }
+
+    var adhanSound: String
+        get() = prefs.getString("adhan_sound", "full") ?: "full"
+        set(value) = prefs.edit { putString("adhan_sound", value) }
+
+    /** طريقة حساب المواقيت (الهيئة المصرية افتراضيًا). */
+    var calcMethodId: String
+        get() = prefs.getString("calc_method", "egypt") ?: "egypt"
+        set(value) = prefs.edit { putString("calc_method", value) }
+
+    val calcMethod: com.almuslim.app.prayer.CalcMethod
+        get() = com.almuslim.app.prayer.CalcMethods.byId(calcMethodId)
+
+    /** العصر بالظل مرتين (حنفي) بدل مرة واحدة (شافعي). */
+    var asrHanafi: Boolean
+        get() = prefs.getBoolean("asr_hanafi", false)
+        set(value) = prefs.edit { putBoolean("asr_hanafi", value) }
+
+    /** حجم خط قارئ الكتب — إعداد واحد للتطبيق كله. */
+    var libraryFontSize: Int
+        get() = prefs.getInt("library_font_size", 18)
+        set(value) = prefs.edit { putInt("library_font_size", value.coerceIn(14, 30)) }
+
+    /** حجم نص الحديث فى قارئ الحديث. */
+    var hadithFontSize: Int
+        get() = prefs.getInt("hadith_font_size", 17)
+        set(value) = prefs.edit { putInt("hadith_font_size", value.coerceIn(15, 26)) }
+
+    /** آخر موضع فى كل كتاب: رقم صفحة الكتاب. */
+    fun libraryPosition(bookId: Int): Int = prefs.getInt("lib_pos_$bookId", 1)
+    fun setLibraryPosition(bookId: Int, page: Int) = prefs.edit { putInt("lib_pos_$bookId", page) }
+
+    fun libraryBookmarks(bookId: Int): Set<Int> =
+        prefs.getStringSet("lib_marks_$bookId", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+
+    fun toggleLibraryBookmark(bookId: Int, page: Int): Boolean {
+        val current = libraryBookmarks(bookId)
+        val added = page !in current
+        prefs.edit {
+            putStringSet("lib_marks_$bookId", (if (added) current + page else current - page).map { it.toString() }.toSet())
+        }
+        return added
+    }
+
+    /** تلوين أحكام التجويد في نص المصحف. */
+    var tajweed: Boolean
+        get() = prefs.getBoolean("tajweed_on", false)
+        set(value) = prefs.edit { putBoolean("tajweed_on", value) }
+
+    /** خلفية صفحة المصحف المختارة (معرّف من MushafPaper). */
+    var mushafPaper: String
+        get() = prefs.getString("mushaf_paper", "white") ?: "cream"
+        set(value) = prefs.edit { putString("mushaf_paper", value) }
+
+    var quranFontSize: Int
+        get() = prefs.getInt("quran_font_size", 19)
+        set(value) = prefs.edit { putInt("quran_font_size", value) }
+
+    fun adhkarOn(key: String): Boolean = prefs.getBoolean("adhkar_${key}_on", false)
+    fun setAdhkarOn(key: String, on: Boolean) = prefs.edit { putBoolean("adhkar_${key}_on", on) }
+    fun adhkarTime(key: String, defHour: Int, defMin: Int): Pair<Int, Int> =
+        prefs.getInt("adhkar_${key}_h", defHour) to prefs.getInt("adhkar_${key}_m", defMin)
+    fun setAdhkarTime(key: String, hour: Int, minute: Int) = prefs.edit { putInt("adhkar_${key}_h", hour); putInt("adhkar_${key}_m", minute) }
+
+    var darkMode: Boolean
+        get() = prefs.getBoolean("dark_mode", false)
+        set(value) = prefs.edit { putBoolean("dark_mode", value) }
+
+    var quranReciter: String
+        get() = prefs.getString("quran_reciter", "Alafasy_128kbps") ?: "Alafasy_128kbps"
+        set(value) = prefs.edit { putString("quran_reciter", value) }
+
+    var adhanVoice: String
+        get() = prefs.getString("adhan_voice", "qatami") ?: "qatami"
+        set(value) = prefs.edit { putString("adhan_voice", value) }
+
+    var lastPage: Int
+        get() = prefs.getInt("last_page", 1)
+        set(value) = prefs.edit { putInt("last_page", value) }
+
+    var bookmarks: Set<Int>
+        get() = prefs.getStringSet("bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
+        set(value) = prefs.edit { putStringSet("bookmarks", value.map { it.toString() }.toSet()) }
+
+    fun toggleBookmark(page: Int): Boolean {
+        val current = bookmarks
+        val added = page !in current
+        bookmarks = if (added) current + page else current - page
+        return added
+    }
+
+    var khatmaDaily: Int
+        get() = prefs.getInt("khatma_daily", 0)
+        set(value) = prefs.edit { putInt("khatma_daily", value) }
+
+    var khatmaStartDay: Long
+        get() = prefs.getLong("khatma_start_day", 0L)
+        set(value) = prefs.edit { putLong("khatma_start_day", value) }
+
+    var khatmaStartPage: Int
+        get() = prefs.getInt("khatma_start_page", 1)
+        set(value) = prefs.edit { putInt("khatma_start_page", value) }
+
+    fun observeQuranFontSize(onChange: (Int) -> Unit): () -> Unit {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "quran_font_size") onChange(quranFontSize)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    companion object {
+        val DEFAULT_ENABLED = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+    }
+}
