@@ -128,7 +128,7 @@ fun QuranScreen(
                 )
             } else {
                 if (remember { com.almuslim.app.data.Settings(context).mushafImagePages }) {
-                    MushafImagePage(page = page, bottomPad = 78.dp, showBand = showSurahBand, demo = demoHighlight)
+                    MushafImagePage(page = page, bottomPad = 78.dp, showBand = false, demo = demoHighlight)
                 } else {
                     MushafPage(
                         page = page,
@@ -1060,7 +1060,7 @@ internal fun MushafImagePage(
     page: Int,
     modifier: Modifier = Modifier,
     bottomPad: androidx.compose.ui.unit.Dp = 58.dp,
-    showBand: Boolean = true,
+    showBand: Boolean = false,
     demo: String? = null
 ) {
     val context = LocalContext.current

@@ -133,7 +133,7 @@ class Settings(context: Context) {
 
     /** عرض صفحات المصحف كصور من المطبوع بدل رسم الخطوط. */
     var mushafImagePages: Boolean
-        get() = prefs.getBoolean("mushaf_image_pages", false)
+        get() = prefs.getBoolean("mushaf_image_pages", true)
         set(value) = prefs.edit { putBoolean("mushaf_image_pages", value) }
 
     /** تلوين أحكام التجويد في نص المصحف. */

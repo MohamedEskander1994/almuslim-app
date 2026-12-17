@@ -400,4 +400,22 @@ class HighResShotsTest {
         st.adhkarClick = "auto"
         org.junit.Assert.assertFalse("auto follows the system setting", st.adhkarClickOn(ctx))
     }
+
+    @Test
+    fun mushafImageP5() = shot("hi-mushaf-p5.png") { com.almuslim.app.ui.MushafImagePage(page = 5, demo = "2:25:3") }
+
+    @Test
+    fun mushafScreenP1() = shot("screen-p1.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 1) }
+
+    @Test
+    fun mushafScreenP5() = shot("screen-p5.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 5) }
+
+    @Test
+    fun mushafScreenP77() = shot("screen-p77.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 77) }
+
+    @Test
+    fun mushafScreenP517() = shot("screen-p517.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 517) }
+
+    @Test
+    fun mushafScreenP604() = shot("screen-p604.png") { com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 604) }
 }

@@ -30,7 +30,6 @@ data class AdhanVoice(val id: String, val name: String, val res: Int, val credit
 /** أصوات الأذان المضمّنة، كلها بترخيص واضح (المصدر والترخيص مكتوبين فى شاشة الإعدادات). */
 val adhanVoices = listOf(
     AdhanVoice("qatami", com.almuslim.app.data.Strings.t("الشيخ ناصر القطامي"), R.raw.adhan_qatami, com.almuslim.app.data.Strings.t("تسجيل التطبيق الأصلى")),
-    AdhanVoice("aaqib", com.almuslim.app.data.Strings.t("أذان مكة"), R.raw.adhan_aaqib, "CC0 · Aaqib Azeez · Wikimedia Commons"),
     AdhanVoice("custom", com.almuslim.app.data.Strings.t("صوت من جهازك"), 0, com.almuslim.app.data.Strings.t("ملف تختاره من تليفونك"))
 )
 
