@@ -651,13 +651,31 @@ internal fun MushafPage(
                     val baseRefs = if (isT) emptyList() else pageRefs.getOrElse(i) { emptyList() }
                     val text = ln
                     val refs = baseRefs
-                    val st = styledFor(i, text, refs)
+                    var st = styledFor(i, text, refs)
                     val lay0 = measurer.measure(st, base, maxLines = 1, softWrap = false)
                     val w0 = lay0.size.width.toFloat().coerceAtLeast(1f)
+                    // (٢) عدل السطر لعرض الصفحة بتوزيع الفرق على المسافات بين الكلمات فقط — مفيش شد حروف
+                    val inkW0 = runCatching { lay0.getPathForRange(0, text.length).getBounds().width }
+                        .getOrNull()?.coerceAtLeast(1f) ?: w0
+                    val nSp = text.count { it == ' ' }
+                    val targetInkPre = (wPx * 0.9525f) / gSy
                     var lsPx = 0f
-                    // السطر اللي مش ممكن يوصل ١٢٪ مد → يتوسّط بمسافاته الطبيعية (زي البسملة وآخر سطر)
-                    if (!preCenter[i] && w0 * gSy < availW * 0.72f) preCenter[i] = true
-                    val lay = lay0
+                    if (!isT && nSp > 0 && inkW0 > targetInkPre * 0.55f && targetInkPre > inkW0) {
+                        lsPx = (targetInkPre - inkW0) / nSp
+                        val lsSp = with(density) { lsPx.toSp() }
+                        val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
+                        text.forEachIndexed { idx, c ->
+                            if (c == ' ') b.addStyle(androidx.compose.ui.text.SpanStyle(letterSpacing = lsSp), idx, idx + 1)
+                        }
+                        st = b.toAnnotatedString()
+                    } else if (!preCenter[i] && inkW0 < targetInkPre * 0.55f) {
+                        preCenter[i] = true
+                    }
+                    var lay = if (lsPx > 0f) measurer.measure(st, base, maxLines = 1, softWrap = false) else lay0
+                    if (lsPx > 0f) {
+                        val testW = runCatching { lay.getPathForRange(0, text.length).getBounds().width }.getOrNull() ?: 0f
+                        if (testW > targetInkPre * 1.02f) { lsPx = 0f; lay = lay0 }
+                    }
                     val box = runCatching { lay.getPathForRange(0, text.length).getBounds() }.getOrNull()
                     preLs[i] = lsPx
                     preText[i] = text
@@ -666,7 +684,7 @@ internal fun MushafPage(
                     preRefs[i] = refs
                     preInkLeft[i] = box?.left ?: 0f
                     preInkTop[i] = box?.top ?: 0f
-                    preInkW[i] = lay.size.width.toFloat().coerceAtLeast(1f)
+                    preInkW[i] = (box?.width ?: lay.size.width.toFloat()).coerceAtLeast(1f)
                     preInkH[i] = (box?.height ?: lay.size.height.toFloat()).coerceAtLeast(1f)
                 }
                 Column(Modifier.fillMaxWidth().height(with(density) { blockHPx.toDp() }).align(Alignment.Center)) {
@@ -694,8 +712,10 @@ internal fun MushafPage(
                             // مقاس واحد للصفحة؛ السطر بيتصغّر أفقيًا بس لو هو أطول من عرض الصفحة
                             // مد الحروف أفقيًا لحد ما السطر يملّي العرض (بحد أقصى ١٢٪) — مفيش شد بالمسافات
                             val sx = gSy
+                            val padPx = with(density) { 4.dp.toPx() }
+                            val pageW = wPx + 2 * padPx
                             val ox = if (preCenter[index]) kotlin.math.round((wPx - drawW * sx) / 2)
-                                     else kotlin.math.round(wPx * 0.963f - drawW * sx)
+                                     else kotlin.math.round(0.963f * pageW - padPx - (inkLeft + inkW) * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
                             Canvas(
                                 Modifier.fillMaxWidth().height(rowHeight).semantics { text = styled }
