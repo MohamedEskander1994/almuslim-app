@@ -377,4 +377,27 @@ class HighResShotsTest {
         remember(context) { Settings(context).quranFontSize = 23 }
         QuranScreen(onSelectTab = {}, initialPage = 2)
     }
+
+    @Test
+    fun adhkarResume() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.almuslim.app.data.AdhkarState.record(ctx, "evening", 20, 27)
+        shot("hi-adhkar-resume.png") { AdhkarScreen(onSelectTab = {}, startCategory = "evening") }
+    }
+
+    @Test
+    fun adhkarSettings() = shot("hi-adhkar-settings.png") { com.almuslim.app.ui.AdhkarSettingsScreen(onBack = {}) }
+
+    @Test
+    fun adhkarClickPref() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        android.provider.Settings.System.putInt(ctx.contentResolver, android.provider.Settings.System.SOUND_EFFECTS_ENABLED, 0)
+        val st = com.almuslim.app.data.Settings(ctx)
+        st.adhkarClick = "on"
+        org.junit.Assert.assertTrue("on must click even with system touch sounds off", st.adhkarClickOn(ctx))
+        st.adhkarClick = "off"
+        org.junit.Assert.assertFalse("off must stay silent", st.adhkarClickOn(ctx))
+        st.adhkarClick = "auto"
+        org.junit.Assert.assertFalse("auto follows the system setting", st.adhkarClickOn(ctx))
+    }
 }

@@ -39,6 +39,17 @@ object AdhkarState {
         return Snapshot(period, index, total, done)
     }
 
+
+    /** الموضع المحفوظ النهارده لمجموعة معيّنة، عشان الكارت يفتح على الذكر اللي وقف عنده. */
+    fun savedIndex(context: Context, categoryId: String, now: ZonedDateTime = ZonedDateTime.now(com.almuslim.app.prayer.PrayerCalc.ZONE)): Int {
+        if (categoryId != "morning" && categoryId != "evening") return 0
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val date = now.toLocalDate().toString()
+        if (prefs.getBoolean("done_" + categoryId + "_" + date, false)) return 0
+        val total = Adhkar.categories.firstOrNull { it.id == categoryId }?.items?.size ?: 0
+        return prefs.getInt("pos_" + categoryId + "_" + date, 0).coerceIn(0, total)
+    }
+
     /** بيتنادى من قارئ الأذكار لما يخلص عنصر أو يخلص المجموعة. */
     fun record(context: Context, categoryId: String, index: Int, total: Int, now: ZonedDateTime = ZonedDateTime.now(com.almuslim.app.prayer.PrayerCalc.ZONE)) {
         val period = when (categoryId) {

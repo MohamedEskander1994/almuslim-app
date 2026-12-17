@@ -309,11 +309,15 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = { section = "settings" },
                         onSelectTab = { tab = it },
                         onOpenSection = { key ->
-                            when (key) {
-                                "quran" -> tab = AlTab.Quran
-                                "adhkar" -> tab = AlTab.Adhkar
-                                "prayer" -> tab = AlTab.Prayer
-                                "radio" -> tab = AlTab.Radio
+                            when {
+                                key == "quran" -> tab = AlTab.Quran
+                                key == "adhkar" -> tab = AlTab.Adhkar
+                                key.startsWith("adhkar:") -> {
+                                    adhkarRequest = key.substringAfter(':')
+                                    tab = AlTab.Adhkar
+                                }
+                                key == "prayer" -> tab = AlTab.Prayer
+                                key == "radio" -> tab = AlTab.Radio
                                 else -> section = key
                             }
                         }

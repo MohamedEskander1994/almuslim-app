@@ -118,35 +118,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                         ScreenHead(title = com.almuslim.app.data.Strings.t("الإعدادات"), onBack = onBack)
                     }
                 Spacer(Modifier.height(16.dp))
-                // اختيار لغة الواجهة — الافتراضي عربي، والمحتوى بيفضل عربي في كل اللغات
-                Text("اللغة", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    com.almuslim.app.data.Strings.Lang.entries.forEach { lg ->
-                        val on = com.almuslim.app.data.Strings.lang == lg
-                        Box(
-                            Modifier.weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (on) AlColors.goldWash else AlColors.bg)
-                                .border(1.dp, if (on) AlColors.gold else AlColors.line, RoundedCornerShape(10.dp))
-                                .clickable { com.almuslim.app.data.Strings.set(context, lg) }
-                                .padding(vertical = 9.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                lg.label,
-                                fontSize = 13.sp,
-                                fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                                color = if (on) AlColors.gold else AlColors.ink
-                            )
-                        }
-                    }
-                }
                 Spacer(Modifier.height(16.dp))
                 if (DriveBackup.ENABLED) {
                     Text(com.almuslim.app.data.Strings.t("نسخة احتياطية على جوجل"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
@@ -214,70 +185,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(16.dp))
                 }
-                Text(com.almuslim.app.data.Strings.t("إعدادات الأذكار"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    Modifier.fillMaxWidth().cardDepth(DepthStyle.Embossed, RoundedCornerShape(16.dp), AlColors.card)
-                ) {
-                    com.almuslim.app.notify.AdhkarReminder.kinds.forEachIndexed { i, kind ->
-                        if (i > 0) Divider()
-                        var on by remember { mutableStateOf(settings.adhkarOn(kind.key)) }
-                        var time by remember { mutableStateOf(settings.adhkarTime(kind.key, kind.defHour, kind.defMin)) }
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(kind.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-                                Text(
-                                    if (on) "تذكير يومي الساعة " + arTime(time.first, time.second) else com.almuslim.app.data.Strings.t("متوقف"),
-                                    style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
-                                )
-                            }
-                            Box(
-                                Modifier.clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash).border(1.dp, AlColors.line2, RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        android.app.TimePickerDialog(context, { _, h, m ->
-                                            time = h to m
-                                            settings.setAdhkarTime(kind.key, h, m)
-                                            if (!on) { on = true; settings.setAdhkarOn(kind.key, true) }
-                                            com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
-                                        }, time.first, time.second, false).show()
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                            ) { Text(arTime(time.first, time.second), fontSize = 13.sp, color = AlColors.gold, fontWeight = FontWeight.Bold) }
-                            Spacer(Modifier.width(10.dp))
-                            GlossySwitch(
-                                checked = on,
-                                onCheckedChange = {
-                                    on = it
-                                    settings.setAdhkarOn(kind.key, it)
-                                    com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
-                                }
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    Modifier.fillMaxWidth().cardDepth(DepthStyle.Embossed, RoundedCornerShape(16.dp), AlColors.card)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    var clickOn by remember { mutableStateOf(settings.adhkarClickOn(context)) }
-                    Column(Modifier.weight(1f)) {
-                        Text(com.almuslim.app.data.Strings.t("صوت الضغط عند العدّ"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-                        Text(
-                            if (clickOn) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
-                            style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
-                        )
-                    }
-                    GlossySwitch(
-                        checked = clickOn,
-                        onCheckedChange = {
-                            clickOn = it
-                            settings.adhkarClick = if (it) "on" else "off"
-                        }
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
                 Text(com.almuslim.app.data.Strings.t("صوت الأذان"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -325,10 +232,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                             }
                             if (selected) Text("✓", fontSize = 14.sp, color = AlColors.gold)
                             Spacer(Modifier.width(10.dp))
+                            val thisPlaying = com.almuslim.app.notify.AdhanPlayer.playing &&
+                                com.almuslim.app.notify.AdhanPlayer.playingVoice == voice.id
                             Box(
                                 Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash)
                                     .clickable {
-                                        if (com.almuslim.app.notify.AdhanPlayer.playing) {
+                                        if (thisPlaying) {
                                             com.almuslim.app.notify.AdhanPlayer.stop(context)
                                         } else {
                                             com.almuslim.app.notify.AdhanPlayer.start(context, com.almuslim.app.data.Strings.t("معاينة"), true, preview = true, voice = voice.id)
@@ -337,7 +246,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    if (com.almuslim.app.notify.AdhanPlayer.playing) AlIcons.pause else AlIcons.play,
+                                    if (thisPlaying) AlIcons.pause else AlIcons.play,
                                     contentDescription = "معاينة " + voice.name,
                                     tint = AlColors.gold,
                                     modifier = Modifier.size(16.dp)
@@ -357,24 +266,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                         .cardDepth(DepthStyle.Embossed, RoundedCornerShape(16.dp), AlColors.card)
                 ) {
                     SettingRow(title = com.almuslim.app.data.Strings.t("الإصدار"), value = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }, onClick = null)
-                    Divider()
-                    SettingRow(
-                        title = com.almuslim.app.data.Strings.t("وقف لله تعالى"),
-                        value = com.almuslim.app.data.Strings.t("أذكار حصن المسلم — للشيخ سعيد بن علي بن وهف القحطاني، طبعة ١٤٣٦هـ"),
-                        onClick = null
-                    )
-                    Divider()
-                    SettingRow(
-                        title = com.almuslim.app.data.Strings.t("بيانات القرآن والتلاوات"),
-                        value = "Quran data provided by Quran Foundation",
-                        onClick = null
-                    )
-                    Divider()
-                    SettingRow(
-                        title = com.almuslim.app.data.Strings.t("طريقة حساب مواقيت الصلاة"),
-                        value = com.almuslim.app.prayer.CalcMethods.byId(settings.calcMethodId).name,
-                        onClick = null
-                    )
+                    
+                    
+                    
                     Divider()
                     SettingRow(
                         title = com.almuslim.app.data.Strings.t("سياسة الخصوصية"),

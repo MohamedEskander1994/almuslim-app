@@ -60,6 +60,7 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
     var more by remember { mutableStateOf(false) }
     var openGroup by remember { mutableStateOf<com.almuslim.app.data.AdhkarLibrary.Group?>(null) }
     var libraryOpen by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     fun update(list: List<CustomAdhkar.Entry>) { mine = list; CustomAdhkar.save(context, list) }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -73,12 +74,14 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                     onDelete = { e -> update(mine.filter { it.id != e.id }) },
                     onRead = { managing = false; open = CustomAdhkar.category(mine) }
                 )
+            } else if (settingsOpen) {
+                AdhkarSettingsScreen(onBack = { settingsOpen = false })
             } else if (more) {
                 MoreScreen(
                     mineCount = mine.size,
                     onOpenMine = { more = false; open = CustomAdhkar.category(mine) },
                     onManageMine = { more = false; managing = true },
-                    onOpenSettings = onOpenSettings
+                    onOpenSettings = { settingsOpen = true }
                 )
             } else if (category != null) {
                 AdhkarReader(category, onBack = { open = null })
@@ -293,13 +296,17 @@ private fun categoryArt(id: String): Int = when (id) {
 @Composable
 private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
     val total = category.items.size
-    var index by remember(category.id) { mutableStateOf(0) }
-    var remaining by remember(category.id) { mutableStateOf(category.items.firstOrNull()?.count ?: 0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    var index by remember(category.id) {
+        mutableStateOf(com.almuslim.app.data.AdhkarState.savedIndex(appContext, category.id))
+    }
+    var remaining by remember(category.id) {
+        mutableStateOf(category.items.getOrNull(index)?.count ?: 0)
+    }
     val rootView = androidx.compose.ui.platform.LocalView.current
     val audio = appContext.getSystemService(android.media.AudioManager::class.java)
     val clickOn = com.almuslim.app.data.Settings(appContext).adhkarClickOn(appContext)
-    fun tick() { if (clickOn) try { audio?.playSoundEffect(android.media.AudioManager.FX_KEY_CLICK) } catch (_: Exception) {} }
+    fun tick() { if (clickOn) com.almuslim.app.data.ClickSound.play(appContext) }
     fun goTo(i: Int) {
         index = i
         remaining = category.items.getOrNull(i)?.count ?: 0
@@ -628,6 +635,103 @@ private fun GroupsScreen(onBack: () -> Unit, onOpenGroup: (com.almuslim.app.data
                     Text("‹", fontSize = 18.sp, color = AlColors.ink3)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun adhkarArTime(hour24: Int, minute: Int): String {
+    val h = if (hour24 % 12 == 0) 12 else hour24 % 12
+    return h.toString() + ":" + minute.toString().padStart(2, '0') + (if (hour24 < 12) " ص" else " م")
+}
+
+/** إعدادات الأذكار لوحدها: مواعيد تذكير الصباح والمساء والنوم + صوت العدّ. */
+@Composable
+internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val settings = remember { com.almuslim.app.data.Settings(context) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
+                fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+        ) {
+            com.almuslim.app.notify.AdhkarReminder.kinds.forEachIndexed { i, kind ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AlColors.line2))
+                var on by remember { mutableStateOf(settings.adhkarOn(kind.key)) }
+                var time by remember { mutableStateOf(settings.adhkarTime(kind.key, kind.defHour, kind.defMin)) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(kind.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                        Text(
+                            if (on) "تذكير يومي الساعة " + adhkarArTime(time.first, time.second)
+                            else com.almuslim.app.data.Strings.t("متوقف"),
+                            style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                        )
+                    }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(10.dp))
+                            .clickable {
+                                android.app.TimePickerDialog(context, { _, h, m ->
+                                    time = h to m
+                                    settings.setAdhkarTime(kind.key, h, m)
+                                    if (!on) { on = true; settings.setAdhkarOn(kind.key, true) }
+                                    com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
+                                }, time.first, time.second, false).show()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) { Text(adhkarArTime(time.first, time.second), fontSize = 13.sp, color = AlColors.gold, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.width(10.dp))
+                    GlossySwitch(
+                        checked = on,
+                        onCheckedChange = {
+                            on = it
+                            settings.setAdhkarOn(kind.key, it)
+                            com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
+                        }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            var clickOn by remember { mutableStateOf(settings.adhkarClickOn(context)) }
+            Column(Modifier.weight(1f)) {
+                Text(com.almuslim.app.data.Strings.t("صوت الضغط عند العدّ"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                Text(
+                    if (clickOn) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
+                    style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                )
+            }
+            GlossySwitch(
+                checked = clickOn,
+                onCheckedChange = {
+                    clickOn = it
+                    settings.adhkarClick = if (it) "on" else "off"
+                    if (it) com.almuslim.app.data.ClickSound.play(context)
+                }
+            )
         }
     }
 }

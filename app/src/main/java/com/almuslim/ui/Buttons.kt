@@ -171,10 +171,10 @@ fun GlossySwitch(
 ) {
     val t by animateFloatAsState(if (checked) 1f else 0f, label = "switch")
     val shape = RoundedCornerShape(999.dp)
-    val offTrackTop = if (AlColors.dark) Color(0xFF0A1120) else Color(0xFFD8C69E)
-    val offTrackBottom = if (AlColors.dark) Color(0xFF121B2C) else Color(0xFFCDB98D)
-    val knobTop = if (checked) Color(0xFFFFFFFF) else if (AlColors.dark) Color(0xFF6E7A93) else Color(0xFFFBF5E7)
-    val knobBottom = if (checked) Color(0xFFEDE2CC) else if (AlColors.dark) Color(0xFF44506A) else Color(0xFFE4D6B8)
+    val offTrackTop = if (AlColors.dark) Color(0xFF0A1120) else Color(0xFFE7E2D6)
+    val offTrackBottom = if (AlColors.dark) Color(0xFF121B2C) else Color(0xFFCFC9BA)
+    val knobTop = if (checked) Color(0xFFFFFFFF) else if (AlColors.dark) Color(0xFF6E7A93) else Color(0xFFF7F4EC)
+    val knobBottom = if (checked) Color(0xFFEDE2CC) else if (AlColors.dark) Color(0xFF44506A) else Color(0xFFDAD4C6)
     Box(
         modifier
             .size(width = 52.dp, height = 30.dp)

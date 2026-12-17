@@ -623,10 +623,7 @@ private fun HeaderBar() {
             Text(com.almuslim.app.data.Strings.t("المُسْلِم"), fontSize = androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.Bold, color = AlColors.ink)
             Text(com.almuslim.app.data.Strings.t("أوقات الصلاة"), style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = AlColors.ink3)
         }
-        // الترس اتشال من هنا بقرار المستخدم — الإعدادات بتتفتح من الرئيسية بس
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RoundIconButton(if (AlColors.dark) AlIcons.sun else AlIcons.moon) { AlColors.toggle(ctx) }
-        }
+        // الترس والهلال اتشالوا من هنا بقرار المستخدم — الإعدادات وتبديل الوضع الليلي من الرئيسية/الإعدادات بس
     }
 }
 

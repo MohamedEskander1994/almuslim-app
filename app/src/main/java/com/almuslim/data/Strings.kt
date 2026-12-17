@@ -49,9 +49,10 @@ object Strings {
         Settings(context).lang = lang.code
     }
 
+    /** التطبيق عربى بس — أى اختيار لغة قديم محفوظ بيتجاهَل. */
     fun restore(context: Context) {
         load(context)
-        lang = Lang.entries.firstOrNull { it.code == Settings(context).lang } ?: Lang.AR
+        lang = Lang.AR
     }
 
     /** ترجمة نص واجهة. لو مفيش ترجمة أو اللغة عربي بيرجّع العربي زي ما هو. */

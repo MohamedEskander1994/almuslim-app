@@ -166,7 +166,7 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.height(18.dp))
-                AdhkarCard(depth, now = now) { onOpenSection("adhkar") }
+                AdhkarCard(depth, now = now) { cat -> onOpenSection("adhkar:" + cat) }
                 Spacer(Modifier.height(12.dp))
                 ReadingCard(depth) { onOpenSection("quran") }
 
@@ -529,13 +529,13 @@ private fun CircleItem(item: Circle, onOpenSection: (String) -> Unit) {
 }
 
 @Composable
-private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, onClick: () -> Unit) {
+private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, onClick: (String) -> Unit) {
     val context = LocalContext.current
     val state = remember(now) { AdhkarState.of(context, now) }
     val evening = state.period == AdhkarState.Period.EVENING
     Column(
         Modifier.fillMaxWidth().cardDepth(depth, RoundedCornerShape(22.dp), AlColors.card)
-            .clickable { onClick() }.padding(16.dp)
+            .clickable { onClick(if (evening) "evening" else "morning") }.padding(16.dp)
     ) {
         Text(if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"), fontWeight = FontWeight.Bold, color = AlColors.ink)
         Spacer(Modifier.height(10.dp))

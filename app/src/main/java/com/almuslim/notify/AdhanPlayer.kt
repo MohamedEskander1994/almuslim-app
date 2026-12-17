@@ -31,12 +31,19 @@ data class AdhanVoice(val id: String, val name: String, val res: Int, val credit
 val adhanVoices = listOf(
     AdhanVoice("qatami", com.almuslim.app.data.Strings.t("الشيخ ناصر القطامي"), R.raw.adhan_qatami, com.almuslim.app.data.Strings.t("تسجيل التطبيق الأصلى")),
     AdhanVoice("aaqib", com.almuslim.app.data.Strings.t("أذان مكة"), R.raw.adhan_aaqib, "CC0 · Aaqib Azeez · Wikimedia Commons"),
-    AdhanVoice("fakhry", com.almuslim.app.data.Strings.t("أذان شامي"), R.raw.adhan_fakhry, com.almuslim.app.data.Strings.t("ملكية عامة · Sabah Fakhri · Wikimedia Commons"))
+    AdhanVoice("fakhry", com.almuslim.app.data.Strings.t("أذان شامي"), R.raw.adhan_fakhry, com.almuslim.app.data.Strings.t("ملكية عامة · Sabah Fakhri · Wikimedia Commons")),
+    AdhanVoice("rec1", com.almuslim.app.data.Strings.t("أذان · تسجيل ١"), R.raw.adhan_rec1, "CC BY-SA 4.0 · Andrewler · Wikimedia Commons"),
+    AdhanVoice("rec2", com.almuslim.app.data.Strings.t("أذان · تسجيل ٢"), R.raw.adhan_rec2, "CC0 · Adam-synagda · Wikimedia Commons"),
+    AdhanVoice("rec3", com.almuslim.app.data.Strings.t("أذان · تسجيل ٣"), R.raw.adhan_rec3, "CC BY-SA 4.0 · Mahfoudou · Wikimedia Commons")
 )
 
 object AdhanPlayer {
 
     var playing by mutableStateOf(false)
+        internal set
+
+    /** الصوت الشغال دلوقتي — عشان كل صف فى الإعدادات يعرض حالته هو بس. */
+    var playingVoice by mutableStateOf<String?>(null)
         internal set
 
     /**
@@ -59,12 +66,14 @@ object AdhanPlayer {
             .putExtra(AdhanService.EXTRA_VOICE, voice)
             .putExtra(AdhanService.EXTRA_PRAYER, prayer)
             .putExtra(AdhanService.EXTRA_REMINDER, reminder)
+        playingVoice = voice
         return runCatching { ContextCompat.startForegroundService(context, intent) }.isSuccess
     }
 
     /** إيقاف فورى من أى مسار: أمر للخدمة، وبعدين إغلاقها، وبعدين إلغاء الإشعار. */
     fun stop(context: Context) {
         playing = false
+        playingVoice = null
         val app = context.applicationContext
         runCatching { app.startService(Intent(app, AdhanService::class.java).setAction(AdhanService.ACTION_STOP)) }
         runCatching { app.stopService(Intent(app, AdhanService::class.java)) }
@@ -210,6 +219,7 @@ class AdhanService : Service() {
             runCatching { mp.release() }
             player = null
             AdhanPlayer.playing = false
+            AdhanPlayer.playingVoice = null
             stopSelf()
         }
         return START_NOT_STICKY
@@ -241,6 +251,7 @@ class AdhanService : Service() {
         }
         player = null
         AdhanPlayer.playing = false
+        AdhanPlayer.playingVoice = null
     }
 
     private fun channel() {
