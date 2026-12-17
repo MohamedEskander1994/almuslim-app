@@ -389,6 +389,8 @@ internal fun MushafPage(
         m
     }
     val measurer = rememberTextMeasurer()
+    // قياس منفصل لنسخ العلامات المرفوعة، عشان مايغيّرش قياسات السطر نفسه
+    val markMeasurer = rememberTextMeasurer(cacheSize = 2)
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         if (reciterPick) {
@@ -627,15 +629,10 @@ internal fun MushafPage(
                         }
                         // لازم بعد ستايلات الكلمات، وإلا بيتلغى
                         // تنوين فوق الحرف بس (الفتح والضم والقلب) — الكسرة تحت الحرف وبتتساب زي ما هي
-                        if (MUSHAF_TANWEEN_DETACH || MUSHAF_TANWEEN_MEASURE) {
+                        if (MUSHAF_TANWEEN_MEASURE) {
                             line.forEachIndexed { ci, c ->
                                 if (c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C') {
-                                    if (MUSHAF_TANWEEN_MEASURE) {
-                                        addStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF0000)), ci, ci + 1)
-                                    } else {
-                                        addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), ci, ci + 1)
-                                        tanweenIdx.getOrPut(index) { ArrayList() }.add(ci)
-                                    }
+                                    addStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFF0000)), ci, ci + 1)
                                 }
                             }
                         }
@@ -654,6 +651,7 @@ internal fun MushafPage(
                 val preInkH = FloatArray(slots)
                 val preSqueeze = FloatArray(slots) { 1f }
                 val preMarkVariants = arrayOfNulls<List<Pair<Float, androidx.compose.ui.text.TextLayoutResult>>>(slots)
+                val preBaseHidden = arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(slots)
                 val preLs = FloatArray(slots)
                 val availW = wPx - 2 * sidePad0
                 val spaceW = measurer.measure(androidx.compose.ui.text.AnnotatedString(" "), base, maxLines = 1, softWrap = false).size.width.toFloat().coerceAtLeast(1f)
@@ -745,21 +743,32 @@ internal fun MushafPage(
                     // نسخة لكل قيمة رفع: كل حاجة شفافة إلا علامات المجموعة — العلامة بتترسم مكانها بالظبط ومرفوعة
                     if (MUSHAF_TANWEEN_DETACH) {
                         val groups = LinkedHashMap<Float, MutableList<Int>>()
+                        val pageLineKey = page * 100000 + i * 1000
                         text.forEachIndexed { ci, c ->
                             if (ci > 0 && isAboveTanween(c)) {
-                                val l = MUSHAF_TANWEEN_LIFT[tanweenKey(text[ci - 1], c)] ?: 0f
+                                val l = MUSHAF_TANWEEN_WORD_LIFT[pageLineKey + ci] ?: 0f
                                 if (l > 0f) groups.getOrPut(l) { ArrayList() }.add(ci)
                             }
                         }
-                        if (groups.isNotEmpty()) preMarkVariants[i] = groups.map { (lift, cs) ->
-                            val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
-                            b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), 0, st.length)
-                            cs.forEach { b.addStyle(androidx.compose.ui.text.SpanStyle(color = ink), it, it + 1) }
-                            lift to measurer.measure(b.toAnnotatedString(), base, maxLines = 1, softWrap = false)
+                        if (groups.isNotEmpty()) {
+                            // السطر العادي: العلامات المرفوعة بتتشال منه (شفافة) وبتترسم في نسخة مرفوعة
+                            val hidden = androidx.compose.ui.text.AnnotatedString.Builder(st)
+                            groups.values.flatten().forEach {
+                                hidden.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), it, it + 1)
+                            }
+                            preBaseHidden[i] = markMeasurer.measure(hidden.toAnnotatedString(), base, maxLines = 1, softWrap = false)
+                            if (page == 520 && i == 9) java.io.File("/tmp/native/line9.txt").appendText("base=${lay.size.width} hidden=${preBaseHidden[i]!!.size.width} ink=${preInkW[i]} squeeze=${preSqueeze[i]} center=${preCenter[i]} ls=${preLs[i]}\n")
+                            preMarkVariants[i] = groups.map { (lift, cs) ->
+                                val b = androidx.compose.ui.text.AnnotatedString.Builder(st)
+                                b.addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), 0, st.length)
+                                cs.forEach { b.addStyle(androidx.compose.ui.text.SpanStyle(color = ink), it, it + 1) }
+                                lift to markMeasurer.measure(b.toAnnotatedString(), base, maxLines = 1, softWrap = false)
+                            }
                         }
                     }
                 }
                 val colTopPad = (pageHPx * 0.101f - boxTopPx - stdRowPx * 0.19f).coerceAtLeast(0f)
+                val lineAbsTop = remember { FloatArray(slots) }
                 Column(
                     Modifier.fillMaxWidth()
                         .padding(top = with(density) { colTopPad.toDp() })
@@ -793,7 +802,9 @@ internal fun MushafPage(
                                      else kotlin.math.round(0.963f * pageW - padPx - (inkLeft + inkW) * sx)
                             val oy = kotlin.math.round((hPx - inkH * sy) / 2 - inkTop * sy)
                             Canvas(
-                                Modifier.fillMaxWidth().height(rowHeight).semantics { text = styled }
+                                Modifier.fillMaxWidth().height(rowHeight)
+                                    .onGloballyPositioned { lineAbsTop[index] = it.positionInRoot().y }
+                                    .semantics { text = styled }
                                     .pointerInput(line, refs, sx, sy, ox, oy, tasmee == null) {
                                         detectTapGestures { pos ->
                                             if (refs.isEmpty() || tasmee != null) return@detectTapGestures
@@ -838,7 +849,7 @@ internal fun MushafPage(
                                         if (ci > 0 && isAboveTanween(c)) runCatching {
                                             val r = layout.getPathForRange(ci, ci + 1).getBounds()
                                             java.io.File("/tmp/native/tanween-marks.tsv")
-                                                .appendText("$page\t$index\t$ci\t${line[ci - 1].code}\t${c.code}\t${(ox + r.left * sx).toInt()}\t$sy\t${(colTopPad + oy + inkTop * sy).toInt()}\t${(inkH * sy).toInt()}\n")
+                                                .appendText("$page\t$index\t$ci\t${line[ci - 1].code}\t${c.code}\t${(ox + r.left * sx).toInt()}\t$sy\t${(lineAbsTop[index] + oy + inkTop * sy).toInt()}\t${(inkH * sy).toInt()}\n")
                                         }
                                     }
                                 }
@@ -873,8 +884,9 @@ internal fun MushafPage(
                                                 )
                                             }
                                         }
-                                        drawText(layout, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
-                                        drawText(layout, color = ink, drawStyle = Fill)
+                                        val baseDraw = preBaseHidden[index] ?: layout
+                                        drawText(baseDraw, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
+                                        drawText(baseDraw, color = ink, drawStyle = Fill)
                                         // العلامات اللي محتاجة رفع: نسخة شفافة إلا العلامة، مرسومة مكانها ومرفوعة
                                         preMarkVariants[index]?.forEach { (lift, vlay) ->
                                             translate(top = -lift) {
