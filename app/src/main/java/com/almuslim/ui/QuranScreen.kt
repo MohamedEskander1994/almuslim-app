@@ -890,7 +890,7 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(head?.ayahs ?: 0) + ")" else ""),
+                (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(com.almuslim.app.data.MushafHeads.ayahCount(context, surahNum)) + ")" else ""),
                 color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
             )
             Text("صفحة " + ar(page), color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
