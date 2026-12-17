@@ -70,10 +70,12 @@ class AdhkarFlowTest {
 
     @Test
     fun indexShowsCounts() {
-        ActivityScenario.launch<MainActivity>(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("openAdhkar", "mine")).use { sc ->
+        ActivityScenario.launch<MainActivity>(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)).use { sc ->
+            compose.waitForIdle()
+            compose.onAllNodesWithContentDescription("الأذكار").onFirst().performClick()
             compose.waitForIdle()
             shot(sc, "adhkar-index.png")
-            println("FLOW index shot")
+            println("FLOW index shot texts=" + allTexts().take(6).joinToString("|"))
         }
     }
 

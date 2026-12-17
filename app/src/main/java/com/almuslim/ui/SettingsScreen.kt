@@ -256,6 +256,28 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth().cardDepth(DepthStyle.Embossed, RoundedCornerShape(16.dp), AlColors.card)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    var clickOn by remember { mutableStateOf(settings.adhkarClickOn(context)) }
+                    Column(Modifier.weight(1f)) {
+                        Text(com.almuslim.app.data.Strings.t("صوت الضغط عند العدّ"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                        Text(
+                            if (clickOn) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
+                            style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                        )
+                    }
+                    GlossySwitch(
+                        checked = clickOn,
+                        onCheckedChange = {
+                            clickOn = it
+                            settings.adhkarClick = if (it) "on" else "off"
+                        }
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
                 Text(com.almuslim.app.data.Strings.t("صوت الأذان"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
                 Spacer(Modifier.height(8.dp))
                 Row(

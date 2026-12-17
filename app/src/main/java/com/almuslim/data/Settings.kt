@@ -151,6 +151,23 @@ class Settings(context: Context) {
         prefs.getInt("adhkar_${key}_h", defHour) to prefs.getInt("adhkar_${key}_m", defMin)
     fun setAdhkarTime(key: String, hour: Int, minute: Int) = prefs.edit { putInt("adhkar_${key}_h", hour); putInt("adhkar_${key}_m", minute) }
 
+    /** صوت ضغطة عند عدّ الذكر: "auto" = حسب أصوات اللمس في التليفون، "on" / "off" = اختيار المستخدم. */
+    var adhkarClick: String
+        get() = prefs.getString("adhkar_click", "auto") ?: "auto"
+        set(value) = prefs.edit { putString("adhkar_click", value) }
+
+    fun systemTouchSounds(context: android.content.Context): Boolean = try {
+        android.provider.Settings.System.getInt(
+            context.contentResolver, android.provider.Settings.System.SOUND_EFFECTS_ENABLED, 1
+        ) == 1
+    } catch (e: Exception) { true }
+
+    fun adhkarClickOn(context: android.content.Context): Boolean = when (adhkarClick) {
+        "on" -> true
+        "off" -> false
+        else -> systemTouchSounds(context)
+    }
+
     var darkMode: Boolean
         get() = prefs.getBoolean("dark_mode", false)
         set(value) = prefs.edit { putBoolean("dark_mode", value) }

@@ -304,6 +304,10 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
     var index by remember(category.id) { mutableStateOf(0) }
     var remaining by remember(category.id) { mutableStateOf(category.items.firstOrNull()?.count ?: 0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    val audio = appContext.getSystemService(android.media.AudioManager::class.java)
+    val clickOn = com.almuslim.app.data.Settings(appContext).adhkarClickOn(appContext)
+    fun tick() { if (clickOn) try { audio?.playSoundEffect(android.media.AudioManager.FX_KEY_CLICK) } catch (_: Exception) {} }
     fun goTo(i: Int) {
         index = i
         remaining = category.items.getOrNull(i)?.count ?: 0
@@ -361,7 +365,14 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
                 Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AlColors.card)
                     .border(1.dp, AlColors.line2, RoundedCornerShape(24.dp))
                     .clickable {
-                        if (remaining > 1) remaining -= 1 else goTo(index + 1)
+                        tick()
+                        if (remaining > 1) {
+                            remaining -= 1
+                        } else {
+                            // اهتزاز خفيف مرة واحدة عند الانتقال للذكر اللي بعده (بينفّذ بس لو الهزاز مفعّل في التليفون)
+                            rootView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                            goTo(index + 1)
+                        }
                     }
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
