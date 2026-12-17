@@ -800,14 +800,15 @@ internal fun MushafPage(
                     pageRefs.flatten().firstOrNull { it.word > 0 }?.surah else null
                 val topFrameName = topFrameSurah?.let { n -> SURAHS.firstOrNull { it.n == n }?.name }
                 if (topFrameSurah != null && topFrameName != null) {
+                    val frameTitle = "سورة " + topFrameName
                     val nameLay = markMeasurer.measure(
-                        androidx.compose.ui.text.AnnotatedString("سورة " + topFrameName),
+                        androidx.compose.ui.text.AnnotatedString(frameTitle),
                         base.copy(fontSize = (requested * 0.80f).sp, color = ink),
                         maxLines = 1, softWrap = false
                     )
                     Canvas(
                         Modifier.fillMaxWidth()
-                            .height(with(density) { (colTopPad * 0.80f).toDp() })
+                            .height(with(density) { (colTopPad * 0.94f).toDp() })
                             .align(Alignment.TopCenter)
                     ) {
                         val bw = size.width - 2 * insetPx
