@@ -87,7 +87,8 @@ fun QuranScreen(
     previewSelect: Pair<Int, Int>? = null,
     previewSheet: String? = null,
     showSurahBand: Boolean = true,
-    demoHighlight: String? = null
+    demoHighlight: String? = null,
+    demoWord: Triple<Int, Int, Int>? = null
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(initialSurah) }
@@ -134,7 +135,8 @@ fun QuranScreen(
                         previewSelect = previewSelect,
                         onPrev = { if (page > 1) page -= 1 },
                         onNext = { if (page < 604) page += 1 },
-                        bottomPad = 78.dp
+                        bottomPad = 78.dp,
+                        demoWord = demoWord
                     )
                 }
                 MushafActionBar(
@@ -342,6 +344,8 @@ var MUSHAF_TANWEEN_SHIFT_SP = 0f
 var MUSHAF_TANWEEN_DETACH = false
 // وضع قياس: العلامات بتترسم أحمر عشان نقيس حبرها من البكسل
 var MUSHAF_TANWEEN_MEASURE = false
+// معاينة: بسملة جوه برواز السورة للصفحات اللي بتبدأ سورة ومفيهاش سطر بسملة
+var MUSHAF_BASMALA_IN_FRAME = false
 var MUSHAF_TANWEEN_LIFT_DP = 1.2f
 // جدول الرفع المقيس من البكسل: مفتاح = (كود الحرف قبل العلامة * 1000 + كود العلامة)، القيمة = رفع بوحدات الـlayout
 var MUSHAF_TANWEEN_LIFT: Map<Int, Float> = emptyMap()
@@ -353,7 +357,8 @@ data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> =
 @Composable
 internal fun MushafPage(
     page: Int, previewSelect: Pair<Int, Int>?, onPrev: () -> Unit, onNext: () -> Unit,
-    tasmee: TasmeeMask? = null, bottomPad: androidx.compose.ui.unit.Dp = 66.dp, onHome: (() -> Unit)? = null
+    tasmee: TasmeeMask? = null, bottomPad: androidx.compose.ui.unit.Dp = 66.dp, onHome: (() -> Unit)? = null,
+    demoWord: Triple<Int, Int, Int>? = null
 ) {
     val context = LocalContext.current
     val pages by produceState(initialValue = emptyList<List<String>>(), Unit) {
@@ -370,8 +375,8 @@ internal fun MushafPage(
         value = Quran.pageRefs(context)
     }
     val pageRefs = refPages.getOrNull(page - 1) ?: emptyList()
-    var selected by remember(page) { mutableStateOf<Pair<Int, Int>?>(previewSelect) }
-    var tappedWord by remember(page) { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    var selected by remember(page) { mutableStateOf<Pair<Int, Int>?>(demoWord?.let { it.first to it.second } ?: previewSelect) }
+    var tappedWord by remember(page) { mutableStateOf<Triple<Int, Int, Int>?>(demoWord) }
     var tafsirFor by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
     var reciterPick by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { QuranAudio.loadReciter(context) }
@@ -554,6 +559,11 @@ internal fun MushafPage(
                     rowHeight = with(density) { (blockHPx / usedRows).toDp() }
                     hPx = blockHPx / usedRows.toFloat()
                 }
+                // هل الصفحة بتبدأ سورة ومفيهاش سطر بسملة؟ (غير الفاتحة والتوبة)
+                val firstRaw = lines.firstOrNull { it.isNotBlank() }.orEmpty()
+                val firstSurahN = if (firstRaw.startsWith("@surah:")) firstRaw.substringAfter(':').toIntOrNull() else null
+                val pageNeedsBasmala = MUSHAF_BASMALA_IN_FRAME && firstSurahN != null &&
+                    firstSurahN != 1 && firstSurahN != 9 && lines.none { it.trim() == "@basmala" }
                 val hazbPos = HashMap<Int, Int>()
                 val tanweenIdx = HashMap<Int, ArrayList<Int>>()
                 fun styledFor(index: Int, line: String, rawRefs: List<com.almuslim.app.data.Quran.WordRef> = pageRefs.getOrElse(index) { emptyList() }): androidx.compose.ui.text.AnnotatedString {
@@ -652,6 +662,7 @@ internal fun MushafPage(
                 val preSqueeze = FloatArray(slots) { 1f }
                 val preMarkVariants = arrayOfNulls<List<Pair<Float, androidx.compose.ui.text.TextLayoutResult>>>(slots)
                 val preBaseHidden = arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(slots)
+                var preBasmala: androidx.compose.ui.text.TextLayoutResult? = null
                 val preLs = FloatArray(slots)
                 val availW = wPx - 2 * sidePad0
                 val spaceW = measurer.measure(androidx.compose.ui.text.AnnotatedString(" "), base, maxLines = 1, softWrap = false).size.width.toFloat().coerceAtLeast(1f)
@@ -740,6 +751,13 @@ internal fun MushafPage(
                     preInkTop[i] = box?.top ?: 0f
                     preInkW[i] = (box?.width ?: lay.size.width.toFloat()).coerceAtLeast(1f)
                     preInkH[i] = (box?.height ?: lay.size.height.toFloat()).coerceAtLeast(1f)
+                    if (pageNeedsBasmala && lines.getOrElse(i) { "" }.startsWith("@surah:")) {
+                        preBasmala = markMeasurer.measure(
+                            androidx.compose.ui.text.AnnotatedString("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"),
+                            base.copy(fontSize = base.fontSize * 0.50f, color = ink),
+                            maxLines = 1, softWrap = false
+                        )
+                    }
                     // نسخة لكل قيمة رفع: كل حاجة شفافة إلا علامات المجموعة — العلامة بتترسم مكانها بالظبط ومرفوعة
                     if (MUSHAF_TANWEEN_DETACH) {
                         val groups = LinkedHashMap<Float, MutableList<Int>>()
@@ -891,8 +909,20 @@ internal fun MushafPage(
                                             }
                                         }
                                         val baseDraw = preBaseHidden[index] ?: layout
-                                        drawText(baseDraw, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
-                                        drawText(baseDraw, color = ink, drawStyle = Fill)
+                                        val titleShift = if (pageNeedsBasmala && isTitle && line.startsWith("سورة")) -rowHeight.toPx() * 0.17f else 0f
+                                        translate(top = titleShift) {
+                                            drawText(baseDraw, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
+                                            drawText(baseDraw, color = ink, drawStyle = Fill)
+                                        }
+                                        if (titleShift != 0f) preBasmala?.let { bl ->
+                                            drawText(
+                                                bl,
+                                                topLeft = Offset(
+                                                    (size.width - bl.size.width) / 2f,
+                                                    size.height - bl.size.height - 10f
+                                                )
+                                            )
+                                        }
                                         // العلامات اللي محتاجة رفع: نسخة شفافة إلا العلامة، مرسومة مكانها ومرفوعة
                                         preMarkVariants[index]?.forEach { (lift, vlay) ->
                                             translate(top = -lift) {
@@ -925,7 +955,8 @@ internal fun MushafPage(
                         }
                     }
                 }
-                selected?.let { sel ->
+                // في وضع العرض التجريبي للكلمة مانفتحش شيت الآية، عشان الكلمة تبان على الصفحة
+                if (demoWord == null) selected?.let { sel ->
                     val sName = SURAHS.firstOrNull { it.n == sel.first }?.name.orEmpty()
                     Column(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 6.dp)

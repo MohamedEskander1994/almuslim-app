@@ -22,13 +22,13 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class MushafPagesShotTest {
-    private fun shoot(page: Int, band: Boolean = true, tag: String = "", demo: String? = null, image: Boolean = true) {
+    private fun shoot(page: Int, band: Boolean = true, tag: String = "", demo: String? = null, image: Boolean = true, sel: Pair<Int, Int>? = null, word: Triple<Int, Int, Int>? = null) {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Settings(ctx).mushafImagePages = image
         Settings(ctx).tajweed = !image
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
-        activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page, showSurahBand = band, demoHighlight = demo) } }
+        activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page, previewSelect = sel, showSurahBand = band, demoHighlight = demo, demoWord = word) } }
         shadowOf(Looper.getMainLooper()).idle()
         val decor: View = activity.window.decorView
         decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
@@ -45,8 +45,9 @@ class MushafPagesShotTest {
     fun drawn() {
         com.almuslim.app.ui.MUSHAF_TANWEEN_DETACH = false
         shoot(520, true, "-approved", image = false)
-        shoot(602, true, "-approved", image = false)
-        shoot(604, true, "-approved", image = false)
+        shoot(77, true, "-top", image = false)
+        shoot(602, true, "-top", image = false)
+        shoot(2, true, "-top", image = false)
     }
 
     @Test
