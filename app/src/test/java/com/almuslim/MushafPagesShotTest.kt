@@ -42,6 +42,6 @@ class MushafPagesShotTest {
 
     @Test
     fun pages() {
-        for (p in listOf(187, 221, 416)) shoot(p)
+        for (p in listOf(187, 112)) shoot(p)
     }
 }

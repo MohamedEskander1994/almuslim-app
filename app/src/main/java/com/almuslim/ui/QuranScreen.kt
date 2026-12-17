@@ -874,7 +874,8 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
     }
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
     val meta = remember(page) { Quran.pageMeta(context)[page] }
-    val head = remember(page) { com.almuslim.app.data.MushafHeads.get(context, page) }
+    val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
+    val head = heads.firstOrNull()
     val surahNum = head?.surah ?: (meta?.surah ?: 0)
     val surahName = remember(surahNum) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == surahNum }?.name ?: "" }
     val density = LocalDensity.current
@@ -899,13 +900,6 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                     (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
                     color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
                 )
-                if (meta != null) {
-                    Box(
-                        Modifier.padding(start = 4.dp).size(16.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
-                            .background(Color(0xFFEFF0DC)).border(1.dp, goldDeep, androidx.compose.foundation.shape.RoundedCornerShape(3.dp)),
-                        contentAlignment = Alignment.Center
-                    ) { Text(ar(meta.juz), color = inkGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-                }
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
@@ -919,28 +913,31 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
             )
             val bw = bmp.width.toFloat(); val bh = bmp.height.toFloat()
             Canvas(Modifier.fillMaxSize()) {
-                if (head == null || frame == null) return@Canvas
+                if (heads.isEmpty() || frame == null) return@Canvas
                 val imgAspect = bw / bh
                 val boxAspect = size.width / size.height
                 val dw: Float; val dh: Float
                 if (boxAspect > imgAspect) { dh = size.height; dw = dh * imgAspect } else { dw = size.width; dh = dw / imgAspect }
                 val ox = (size.width - dw) / 2f; val oy = 0f
                 val sx = dw / bw; val sy = dh / bh
-                val top = oy + head.y0 * sy - (head.y1 - head.y0) * sy * 0.16f
-                val h = (head.y1 - head.y0) * sy * 1.45f
-                drawImage(
-                    image = frame,
-                    srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
-                    srcSize = androidx.compose.ui.unit.IntSize(frame.width, frame.height),
-                    dstOffset = androidx.compose.ui.unit.IntOffset(ox.toInt(), top.toInt()),
-                    dstSize = androidx.compose.ui.unit.IntSize(dw.toInt(), h.toInt())
-                )
-                val style = androidx.compose.ui.text.TextStyle(
-                    color = inkGreen, fontFamily = mushafFont,
-                    fontSize = with(density) { (h * 0.52f).toSp() }
-                )
-                val laid = measurer.measure(androidx.compose.ui.text.AnnotatedString("سُورَةُ " + surahName), style = style, maxLines = 1, softWrap = false)
-                drawText(laid, topLeft = Offset(ox + dw / 2f - laid.size.width / 2f, top + (h - laid.size.height) / 2f))
+                for (hd in heads) {
+                    val h = dw * (frame.height.toFloat() / frame.width.toFloat())
+                    val top = oy + hd.y0 * sy - h * 0.18f
+                    drawImage(
+                        image = frame,
+                        srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                        srcSize = androidx.compose.ui.unit.IntSize(frame.width, frame.height),
+                        dstOffset = androidx.compose.ui.unit.IntOffset(ox.toInt(), top.toInt()),
+                        dstSize = androidx.compose.ui.unit.IntSize(dw.toInt(), h.toInt())
+                    )
+                    val nm = com.almuslim.app.data.SURAHS.firstOrNull { it.n == hd.surah }?.name ?: ""
+                    val style = androidx.compose.ui.text.TextStyle(
+                        color = inkGreen, fontFamily = mushafFont,
+                        fontSize = with(density) { (h * 0.30f).toSp() }
+                    )
+                    val laid = measurer.measure(androidx.compose.ui.text.AnnotatedString("سُورَةُ " + nm), style = style, maxLines = 1, softWrap = false)
+                    drawText(laid, topLeft = Offset(ox + dw / 2f - laid.size.width / 2f, top + (h - laid.size.height) / 2f))
+                }
             }
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
