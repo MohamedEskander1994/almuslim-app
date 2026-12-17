@@ -913,7 +913,7 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val mushafFont = remember { quranFont(context) }
-    val inkGreen = Color(0xFF3E5A2C)
+    val inkGreen = Color(0xFF45715B)
     val goldDeep = Color(0xFF9C7B22)
     Column(modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 2.dp).padding(bottom = bottomPad)) {
         // الترويسة: يمين اسم السورة وعدد آياتها، وسط رقم الصفحة، شمال الجزء
@@ -924,13 +924,13 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
         ) {
             Text(
                 (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(com.almuslim.app.data.MushafHeads.ayahCount(context, surahNum)) + ")" else ""),
-                color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
             )
-            Text("صفحة " + ar(page), color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("صفحة " + ar(page), color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
-                    color = inkGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                    color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
                 )
             }
         }
@@ -975,8 +975,18 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                         color = inkGreen, fontFamily = mushafFont,
                         fontSize = with(density) { (h * 0.40f).toSp() }
                     )
-                    val laid = measurer.measure(androidx.compose.ui.text.AnnotatedString("سُورَةُ " + nm), style = style, maxLines = 1, softWrap = false)
-                    drawText(laid, topLeft = Offset(ox + dw / 2f - laid.size.width / 2f, top + h * 0.5f - laid.size.height / 2f))
+                    val txt = androidx.compose.ui.text.AnnotatedString("سُورَةُ " + nm)
+                    val laid = measurer.measure(txt, style = style, maxLines = 1, softWrap = false)
+                    val boldStyle = style.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = h * 0.022f,
+                        join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round
+                    ))
+                    val laidBold = measurer.measure(txt, style = boldStyle, maxLines = 1, softWrap = false)
+                    val tx = ox + dw / 2f - laid.size.width / 2f
+                    val ty = top + h * 0.5f - laid.size.height / 2f
+                    drawText(laid, topLeft = Offset(tx, ty))
+                    drawText(laidBold, topLeft = Offset(tx, ty))
                 }
             }
         } else {
