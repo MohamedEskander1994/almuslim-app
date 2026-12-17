@@ -793,6 +793,44 @@ internal fun MushafPage(
                 }
                 val colTopPad = (pageHPx * 0.101f - boxTopPx - stdRowPx * 0.19f).coerceAtLeast(0f)
                 val lineAbsTop = remember { FloatArray(slots) }
+                // الصفحة اللي السورة بتبدأ فيها من أولها: المصدر مفيهوش سطر اسم سورة،
+                // فالبرواز بيترسم في الهامش العلوي فوق البسملة من غير ما ياكل سطر
+                val firstLineRaw = lines.firstOrNull { it.isNotBlank() }.orEmpty()
+                val topFrameSurah: Int? = if (firstLineRaw == "@basmala")
+                    pageRefs.flatten().firstOrNull { it.word > 0 }?.surah else null
+                val topFrameName = topFrameSurah?.let { n -> SURAHS.firstOrNull { it.n == n }?.name }
+                if (topFrameSurah != null && topFrameName != null) {
+                    val nameLay = markMeasurer.measure(
+                        androidx.compose.ui.text.AnnotatedString("سورة " + topFrameName),
+                        base.copy(fontSize = (requested * 0.80f).sp, color = ink),
+                        maxLines = 1, softWrap = false
+                    )
+                    Canvas(
+                        Modifier.fillMaxWidth()
+                            .height(with(density) { (colTopPad * 0.80f).toDp() })
+                            .align(Alignment.TopCenter)
+                    ) {
+                        val bw = size.width - 2 * insetPx
+                        val bh = size.height - 6f
+                        val marker = AlColors.marker
+                        val crOuter = androidx.compose.ui.geometry.CornerRadius(14f)
+                        drawRoundRect(marker.copy(alpha = 0.1f), Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter)
+                        drawRoundRect(marker, Offset(insetPx, 3f), androidx.compose.ui.geometry.Size(bw, bh), crOuter, style = Stroke(3f))
+                        drawRoundRect(
+                            AlColors.gold,
+                            Offset(insetPx + 9f, 12f),
+                            androidx.compose.ui.geometry.Size(bw - 18f, bh - 24f),
+                            androidx.compose.ui.geometry.CornerRadius(10f),
+                            style = Stroke(1.5f)
+                        )
+                        val cy = size.height / 2f
+                        for (cx in listOf(insetPx + 40f, size.width - insetPx - 40f)) {
+                            drawCircle(marker, size.height * 0.22f, Offset(cx, cy), style = Stroke(3f))
+                            drawCircle(AlColors.gold, size.height * 0.10f, Offset(cx, cy))
+                        }
+                        drawText(nameLay, topLeft = Offset((size.width - nameLay.size.width) / 2f, (size.height - nameLay.size.height) / 2f))
+                    }
+                }
                 Column(
                     Modifier.fillMaxWidth()
                         .padding(top = with(density) { colTopPad.toDp() })
