@@ -858,7 +858,7 @@ internal fun MushafPage(
  * الطبقة على مستوى الصفحة/الآية لحد ما توفر مواضع الكلمات.
  */
 @Composable
-internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad: androidx.compose.ui.unit.Dp = 66.dp) {
+internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad: androidx.compose.ui.unit.Dp = 62.dp) {
     val context = LocalContext.current
     val bmp = remember(page) {
         runCatching {
@@ -869,9 +869,13 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
     }
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
     val meta = remember(page) { Quran.pageMeta(context)[page] }
-    val surahName = remember(page) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == (meta?.surah ?: 0) }?.name ?: "" }
+    val head = remember(page) { com.almuslim.app.data.MushafHeads.get(context, page) }
+    val surahNum = head?.surah ?: (meta?.surah ?: 0)
+    val surahName = remember(surahNum) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == surahNum }?.name ?: "" }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
     Box(
-        modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 4.dp, vertical = 2.dp).padding(bottom = bottomPad),
+        modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 2.dp, vertical = 1.dp).padding(bottom = bottomPad),
         contentAlignment = Alignment.Center
     ) {
         if (bmp != null) {
@@ -881,24 +885,69 @@ internal fun MushafImagePage(page: Int, modifier: Modifier = Modifier, bottomPad
                 modifier = Modifier.fillMaxSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
+            val bw = bmp.width.toFloat(); val bh = bmp.height.toFloat()
+            Canvas(Modifier.fillMaxSize()) {
+                if (head == null) return@Canvas
+                val imgAspect = bw / bh
+                val boxAspect = size.width / size.height
+                val dw: Float; val dh: Float
+                if (boxAspect > imgAspect) { dh = size.height; dw = dh * imgAspect } else { dw = size.width; dh = dw / imgAspect }
+                val ox = (size.width - dw) / 2f; val oy = (size.height - dh) / 2f
+                val sx = dw / bw; val sy = dh / bh
+                // نغطي اسم السورة المطبوع ثم نرسم البرواز المزخرف مكانه
+                val bx0 = ox + head.x0 * sx; val bx1 = ox + head.x1 * sx
+                val by0 = oy + head.y0 * sy; val by1 = oy + head.y1 * sy
+                val padX = dw * 0.06f
+                val left = (bx0 - padX).coerceAtLeast(ox + dw * 0.02f)
+                val right = (bx1 + padX).coerceAtMost(ox + dw * 0.98f)
+                val bandH = (by1 - by0) * 1.05f
+                val top = by0 - (bandH - (by1 - by0)) / 2f
+                drawRect(androidx.compose.ui.graphics.Color.White, Offset(left - 4f, top - 2f), androidx.compose.ui.geometry.Size(right - left + 8f, bandH + 4f))
+                val deep = Color(0xFF14603C); val leaf = Color(0xFF2F8B57)
+                drawRoundRect(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(deep, leaf, deep)),
+                    Offset(left, top), androidx.compose.ui.geometry.Size(right - left, bandH),
+                    androidx.compose.ui.geometry.CornerRadius(bandH * 0.22f)
+                )
+                drawRoundRect(AlColors.gold, Offset(left, top), androidx.compose.ui.geometry.Size(right - left, bandH), androidx.compose.ui.geometry.CornerRadius(bandH * 0.22f), style = Stroke(3f))
+                drawRoundRect(Color(0xFFFFE9A8), Offset(left + 7f, top + 7f), androidx.compose.ui.geometry.Size(right - left - 14f, bandH - 14f), androidx.compose.ui.geometry.CornerRadius(bandH * 0.15f), style = Stroke(1.2f))
+                val r0 = bandH * 0.34f
+                for (cx in listOf(left + bandH * 0.6f, right - bandH * 0.6f)) {
+                    for (i in 0 until 8) {
+                        val a = i * 0.7853982f
+                        drawCircle(Color(0xFFFFF3D0).copy(alpha = 0.9f), r0 * 0.30f, Offset(cx + kotlin.math.cos(a) * r0 * 0.62f, top + bandH / 2 + kotlin.math.sin(a) * r0 * 0.62f))
+                    }
+                    drawCircle(AlColors.gold, r0 * 0.36f, Offset(cx, top + bandH / 2))
+                    drawCircle(deep, r0 * 0.18f, Offset(cx, top + bandH / 2))
+                }
+                val label = "سُورَةُ " + surahName
+                val style = androidx.compose.ui.text.TextStyle(
+                    color = Color(0xFFFFF6DE), fontSize = with(density) { (bandH * 0.52f).toSp() },
+                    fontWeight = FontWeight.SemiBold
+                )
+                val laid = measurer.measure(androidx.compose.ui.text.AnnotatedString(label), style = style, maxLines = 1, softWrap = false)
+                drawText(laid, topLeft = Offset((left + right) / 2f - laid.size.width / 2f, top + (bandH - laid.size.height) / 2f))
+            }
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(com.almuslim.app.data.Strings.t("صورة الصفحة مش موجودة"), color = AlColors.ink3, fontSize = 14.sp)
             }
         }
-        // ترويسة علوية زي تطبيق «سورة»: اسم السورة يمين، الجزء ورقم الصفحة شمال
-        if (surahName.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("سورة " + surahName, color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    (meta?.let { "الجزء " + ar(it.juz) + "  •  " } ?: "") + "صفحة " + ar(page),
-                    color = AlColors.gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
-                )
-            }
+        // الترويسة: يمين اسم السورة وعدد آياتها، وسط رقم الصفحة، شمال الجزء
+        Row(
+            Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(head?.ayahs ?: 0) + ")" else ""),
+                color = AlColors.gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+            )
+            Text("صفحة " + ar(page), color = AlColors.gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
+                color = AlColors.gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+            )
         }
         // طبقة النص المخفية: نفس نص الصفحة بشفافية كاملة، بتخلي البحث والتسميع شغالين
         Text(
