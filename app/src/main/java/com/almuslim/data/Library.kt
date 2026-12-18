@@ -12,7 +12,8 @@ data class LibraryBook(
     val files: List<LibraryFile> = emptyList(),
     val bytes: Int = 0,
     val licence: String = "",
-    val source: String = ""
+    val source: String = "",
+    val officialUrl: String? = null
 )
 data class LibrarySection(val id: String, val name: String, val books: List<LibraryBook>)
 data class LibraryPage(val page: Int, val text: String)
@@ -52,7 +53,8 @@ object Library {
                         files = files,
                         bytes = b.optInt("bytes"),
                         licence = b.optString("lic"),
-                        source = b.optString("src")
+                        source = b.optString("src"),
+                        officialUrl = b.optString("official_url").takeIf { it.isNotBlank() }
                     )
                 )
             }

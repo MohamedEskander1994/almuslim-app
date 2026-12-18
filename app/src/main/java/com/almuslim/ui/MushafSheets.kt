@@ -85,9 +85,7 @@ private fun BarItem(label: String, icon: androidx.compose.ui.graphics.vector.Ima
 internal fun MushafMoreSheet(
     settings: Settings,
     onClose: () -> Unit,
-    onOpenReciters: () -> Unit,
-    onOpenDownloads: () -> Unit = {},
-    onOpenTafsir: () -> Unit = {}
+    onOpenReciters: (() -> Unit)? = null
 ) {
     var revision by remember { mutableStateOf(0) }
     val dark = remember(revision) { AlColors.dark }
@@ -100,41 +98,10 @@ internal fun MushafMoreSheet(
         title = { Text(com.almuslim.app.data.Strings.t("إعدادات المصحف"), color = AlColors.ink, fontSize = 17.sp) },
         text = {
             Column {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                        .clickable { onOpenReciters() }.padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("القارئ"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                    Text(com.almuslim.app.quran.QuranAudio.reciterName(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (AlColors.dark) AlColors.gold2 else AlColors.gold)
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                        .clickable { onOpenTafsir() }.padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("التفسير"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                    Text(com.almuslim.app.data.Tafsir.bySlug(settings.tafsirSlug).name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (AlColors.dark) AlColors.gold2 else AlColors.gold)
-                }
-                Spacer(Modifier.height(8.dp))
                 Text(
                     com.almuslim.app.data.Strings.t("صفحات المصحف: مصحف المدينة النبوية — مجمع الملك فهد لطباعة المصحف الشريف"),
                     fontSize = 10.5.sp, color = AlColors.ink3
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                        .clickable { onOpenDownloads() }.padding(horizontal = 12.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("التنزيل والاستماع بدون نت"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                    Text("▾", fontSize = 13.sp, color = AlColors.gold2)
-                }
                 Spacer(Modifier.height(8.dp))
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)

@@ -146,29 +146,31 @@ class NewScreensShotTest {
 
     @Test fun hitMap() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
-        // ١) رياضيات: كلمة صناعيه، نضرب مركزها لصفحة الشاشة ونشوف اللمس بيرجّعها
-        val w = com.almuslim.app.data.WordBox(surah = 18, ayah = 77, wordIndex = 1, line = 0, wordInLine = 1,
-            x = 400f, y = 300f, w = 40f, h = 20f)
-        val bw = 998f; val bh = 1607f; val dw = 1200f; val dh = 1200f * bh / bw
-        val cropX0 = 6; val cropY0 = 8; val ox = 10f; val oy = 0f; val shift = 12f
-        val cx = ox + (w.x + w.w / 2f - cropX0) * (dw / bw)
-        val cy = oy + shift + (w.y + w.h / 2f - cropY0) * (dh / bh)
-        val hit = com.almuslim.app.ui.mushafHitWord(cx, cy, ox, oy, shift, dw, dh, bw, bh, cropX0, cropY0, listOf(w))
-        println("HITMAP synthetic ok=" + (hit === w))
-        check(hit === w) { "synthetic round trip failed" }
-        // ٢) بيانات حقيقية: صفحة ٣٠٢، كل كلمة، مركزها لازم يرجع نفس الكلمة
-        val words = com.almuslim.app.data.MushafWords.list(ctx, 302)
-        check(words.size > 50) { "no words for page 302" }
-        val bw2 = 998f; val bh2 = 1607f; val dw2 = 1233f; val dh2 = 1233f * bh2 / bw2
-        var ok = 0; val bad = ArrayList<String>()
-        words.forEach { wb ->
-            val px = 10f + (wb.x + wb.w / 2f - 6) * (dw2 / bw2)
-            val py = 0f + 12f + (wb.y + wb.h / 2f - 8) * (dh2 / bh2)
-            val h = com.almuslim.app.ui.mushafHitWord(px, py, 10f, 0f, 12f, dw2, dh2, bw2, bh2, 6, 8, words)
-            if (h === wb) ok++ else bad.add("${wb.ayah}:${wb.wordIndex}->${h?.ayah}:${h?.wordIndex}")
+        // الضغطه لازم ترجّع الكلمه نفسها على صفحات مختلفه وفى أكتر من مقاس شاشه
+        val boxes = listOf(1233f to 2673f, 1080f to 1920f, 800f to 1400f, 1440f to 3200f)
+        val pages = listOf(2, 50, 302, 304, 604)
+        var total = 0; var ok = 0; val bad = ArrayList<String>()
+        for (pg in pages) {
+            val words = com.almuslim.app.data.MushafWords.list(ctx, pg)
+            if (words.isEmpty()) { println("HITMAP page $pg has no words"); continue }
+            val bw = 998f; val bh = 1607f
+            val cropX0 = 6; val cropY0 = 8
+            for ((boxW, boxH) in boxes) {
+                val imgAspect = bw / bh; val boxAspect = boxW / boxH
+                val dw: Float; val dh: Float
+                if (boxAspect > imgAspect) { dh = boxH; dw = dh * imgAspect } else { dw = boxW; dh = dw / imgAspect }
+                val ox = (boxW - dw) / 2f; val shift = 12f
+                words.forEach { wb ->
+                    val cx = ox + (wb.x + wb.w / 2f - cropX0 * (com.almuslim.app.data.MushafWords.SRC_W / bw)) * (dw / com.almuslim.app.data.MushafWords.SRC_W)
+                    val cy = shift + (wb.y + wb.h / 2f - cropY0 * (com.almuslim.app.data.MushafWords.SRC_H / bh)) * (dh / com.almuslim.app.data.MushafWords.SRC_H)
+                    val h = com.almuslim.app.ui.mushafHitWord(cx, cy, ox, 0f, shift, dw, dh, bw, bh, cropX0, cropY0, words)
+                    total++
+                    if (h === wb) ok++ else if (bad.size < 6) bad.add("p$pg box${boxW.toInt()}: ${wb.ayah}:${wb.wordIndex}->${h?.ayah}:${h?.wordIndex}")
+                }
+            }
         }
-        println("HITMAP real words=" + words.size + " exact=" + ok + " misses=" + bad.take(6))
-        check(ok >= words.size - 1) { "hit map off: $ok / ${words.size}" }
+        println("HITMAP total=" + total + " exact=" + ok + " sample=" + bad)
+        check(ok == total) { "hit map wrong: $ok / $total" }
     }
 
     @Test fun tasmeeEmpty604() = shot("prev-tasmee-604") {
@@ -222,5 +224,33 @@ class NewScreensShotTest {
         val id = com.almuslim.app.ui.TASBEEH_PRESETS.firstOrNull()?.id ?: ""
         prefs.edit().putString("chosen", id).putInt("count_" + id, 100).putInt("target_" + id, 100).apply()
         shot("prev-tasbih-done") { com.almuslim.app.ui.TasbeehScreen(onBack = {}) }
+    }
+
+    @Test fun tasmee604After() = shot("prev-tasmee-604-after") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 604, bottomPad = 0.dp, tasmee = com.almuslim.app.ui.TasmeeMask(2, emptySet()))
+        }
+    }
+
+    @Test fun tafsirNaziat() = shot("prev-tafsir-naziat") {
+        com.almuslim.app.ui.TafsirSurahScreen(slug = "muyassar", surah = 79, onBack = {})
+    }
+
+    @Test fun bookmarkOff() = shot("prev-bookmark-off") {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        com.almuslim.app.data.MushafPaper.select(ctx, "cream")
+        com.almuslim.app.data.Settings(ctx).bookmarks = emptySet()
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 304, bottomPad = 0.dp)
+        }
+    }
+
+    @Test fun bookmarkOn304() = shot("prev-bookmark-on") {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        com.almuslim.app.data.MushafPaper.select(ctx, "cream")
+        com.almuslim.app.data.Settings(ctx).bookmarks = setOf(304)
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 304, bottomPad = 0.dp)
+        }
     }
 }

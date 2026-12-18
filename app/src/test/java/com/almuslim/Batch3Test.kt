@@ -61,8 +61,9 @@ class Batch3Test {
         assertTrue(31 in s.bookmarks)
         assertFalse(s.toggleBookmark(31))
         assertTrue(s.bookmarks.isEmpty())
-        s.bookmarks = setOf(5, 31)
-        assertTrue(31 in Settings(context).bookmarks)
+        assertTrue(s.toggleBookmark(5))
+        assertTrue(s.toggleBookmark(31))
+        assertEquals(setOf(31), Settings(context).bookmarks)
         s.bookmarks = emptySet()
     }
 

@@ -203,8 +203,16 @@ class Settings(context: Context) {
         set(value) = prefs.edit { putInt("last_page", value) }
 
     var bookmarks: Set<Int>
-        get() = prefs.getStringSet("bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
-        set(value) = prefs.edit { putStringSet("bookmarks", value.map { it.toString() }.toSet()) }
+        get() {
+            val stored = prefs.getStringSet("bookmarks", emptySet()).orEmpty()
+            val valid = stored.mapNotNull { it.toIntOrNull()?.takeIf { page -> page in 1..604 } }
+            // Old versions stored a set with no timestamps. Keep the last-read page if marked.
+            val selected = lastPage.takeIf { it in valid } ?: valid.maxOrNull()
+            val normalized = selected?.let { setOf(it.toString()) }.orEmpty()
+            if (stored != normalized) prefs.edit { putStringSet("bookmarks", normalized) }
+            return selected?.let { setOf(it) }.orEmpty()
+        }
+        set(value) = prefs.edit { putStringSet("bookmarks", value.singleOrNull()?.takeIf { it in 1..604 }?.let { setOf(it.toString()) }.orEmpty()) }
 
     /** عدد صفحات ورد كل صلاة من الخمس. */
     fun khatmaWird(key: String): Int = prefs.getInt("khatma_wird_" + key, 0)
@@ -234,7 +242,7 @@ class Settings(context: Context) {
     fun toggleBookmark(page: Int): Boolean {
         val current = bookmarks
         val added = page !in current
-        bookmarks = if (added) current + page else current - page
+        bookmarks = if (added) setOf(page) else emptySet()
         return added
     }
 

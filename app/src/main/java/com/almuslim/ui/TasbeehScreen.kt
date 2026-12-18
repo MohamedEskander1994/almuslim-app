@@ -106,7 +106,8 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     var editing by remember { mutableStateOf<TasbeehPreset?>(null) }
     var target by remember(chosen.id) { mutableStateOf(prefs.getInt("target_" + chosen.id, chosen.target)) }
     var count by remember(chosen.id) { mutableStateOf(prefs.getInt("count_" + chosen.id, 0)) }
-    val complete = count >= target
+    val complete = target > 0 && count >= target
+    var statsRevision by remember { mutableStateOf(0) }
     // تابات المسبحة: التسبيح / المزيد
     // 0 = التسبيح، 1 = إضافة، 2 = المزيد
     var tab by remember { mutableStateOf(if (initialManage) 1 else if (initialMore) 2 else 0) }
@@ -194,7 +195,7 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                     } else {
                                         Text(
                                             count.toString(), fontSize = 64.sp, fontWeight = FontWeight.Bold,
-                                            color = if (complete) AlColors.gold2 else AlColors.gold
+                                            color = AlColors.ink
                                         )
                                     }
                                     Text("من " + target, fontSize = 12.5.sp, color = AlColors.ink2)
@@ -233,8 +234,10 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                         .background(AlColors.gold)
                                         .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
                                         .clickable {
+                                            val id = chosen.id
+                                            prefs.edit().putString("chosen", id).putInt("count_" + id, 0).apply()
+                                            chosenId = id
                                             count = 0
-                                            prefs.edit().putInt("count_" + chosen.id, 0).apply()
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -264,6 +267,11 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                         )
                         AdhkarManageContent(
                             customs = customs,
+                            onSelect = { item ->
+                                prefs.edit().putString("chosen", item.id).apply()
+                                chosenId = item.id
+                                tab = 0
+                            },
                             onEdit = { editing = it },
                             onDelete = { pendingDelete = it },
                             onAdd = { adding = true }
@@ -360,6 +368,7 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                     val ed = prefs.edit()
                                     prefs.all.keys.filter { it.startsWith("day_") }.forEach { ed.remove(it) }
                                     ed.apply()
+                                    statsRevision++
                                     confirmClear = false
                                 }) { Text("امسح", color = AlColors.red, fontWeight = FontWeight.Bold) }
                             },
@@ -373,7 +382,7 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    val days = remember(tab, count) {
+                    val days = remember(tab, count, statsRevision) {
                         prefs.all.filterKeys { it.startsWith("day_") }
                             .map { (k, v) -> k.removePrefix("day_") to ((v as? Int) ?: 0) }
                             .sortedByDescending { it.first }.take(14)
@@ -659,6 +668,7 @@ internal fun TasbeehTimeDialog(hour: Int, minute: Int, onClose: () -> Unit, onSa
 @Composable
 private fun AdhkarManageContent(
     customs: List<TasbeehPreset>,
+    onSelect: (TasbeehPreset) -> Unit,
     onEdit: (TasbeehPreset) -> Unit,
     onDelete: (TasbeehPreset) -> Unit,
     onAdd: () -> Unit
@@ -669,7 +679,7 @@ private fun AdhkarManageContent(
         } else {
             customs.forEach { item ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.text, fontSize = 14.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
+                    Text(item.text, fontSize = 14.sp, color = AlColors.ink, modifier = Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = 8.dp))
                     Text(item.target.toString(), fontSize = 12.sp, color = AlColors.ink3)
                     Spacer(Modifier.width(10.dp))
                     Text("✎", fontSize = 15.sp, color = AlColors.gold,

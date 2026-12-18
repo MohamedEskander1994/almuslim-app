@@ -81,6 +81,7 @@ private data class ScreenPage(val bookPage: Int, val text: String)
 fun LibraryScreen(onBack: () -> Unit, initialBookId: Int? = null) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val sections = remember { Library.sections(context) }
     var open by remember { mutableStateOf(initialBookId?.let { id -> Library.book(context, id) }) }
     var query by remember { mutableStateOf("") }
@@ -100,7 +101,13 @@ fun LibraryScreen(onBack: () -> Unit, initialBookId: Int? = null) {
                     refresh = refresh,
                     position = { id -> settings.libraryPosition(id) },
                     marks = { id -> settings.libraryBookmarks(id).size },
-                    onOpen = { open = it },
+                    onOpen = { book ->
+                        val url = book.officialUrl
+                        if (url == null) open = book
+                        else runCatching { uriHandler.openUri(url) }.onFailure {
+                            android.widget.Toast.makeText(context, "مش قادر أفتح المصدر الرسمي", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
                     onTafsir = { tafsirOpen = true },
                     onBack = onBack
                 )
@@ -145,7 +152,7 @@ private fun LibraryList(
                     }
         Spacer(Modifier.height(4.dp))
         Text(
-            ar(sections.sumOf { it.books.size }) + " كتاب في " + ar(sections.size) + " أقسام — أوفلاين",
+            ar(sections.sumOf { section -> section.books.count { it.officialUrl == null } }) + " كتاب أوفلاين في " + ar(sections.size) + " أقسام",
             style = MaterialTheme.typography.labelMedium,
             color = AlColors.ink3
         )
@@ -238,7 +245,7 @@ private fun LibraryList(
                     Column(Modifier.weight(1f)) {
                         Text(b.name, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
                         Text(
-                            b.author + " · " + ar(b.pages) + " صفحة",
+                            b.author + " · " + if (b.officialUrl == null) ar(b.pages) + " صفحة" else "المصدر الرسمي ↗",
                             style = MaterialTheme.typography.labelMedium,
                             color = AlColors.ink3
                         )

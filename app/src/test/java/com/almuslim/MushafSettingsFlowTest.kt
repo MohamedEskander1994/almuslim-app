@@ -31,36 +31,12 @@ class MushafSettingsFlowTest {
     }
 
     @Test
-    fun reciterRowOpensReciterList() {
+    fun mushafSettingsKeepPaperChoicesWithoutPlaybackOrTafsir() {
         openMore()
-        rule.onNodeWithText("القارئ").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("محمود خليل الحصري").assertIsDisplayed()
-    }
-
-    @Test
-    fun tafsirRowOpensPicker() {
-        openMore()
-        rule.onNodeWithText("التفسير").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("تفسير ابن كثير").assertIsDisplayed()
-    }
-
-    @Test
-    fun downloadsRowOpensDownloads() {
-        openMore()
-        rule.onNodeWithText("التنزيل والاستماع بدون نت").performClick()
-        rule.waitForIdle()
-        rule.onAllNodesWithText("نزّل قراءة الكلمة").fetchSemanticsNodes().let {
-            check(it.isNotEmpty()) { "downloads sheet did not open" }
-        }
-    }
-
-    @Test
-    fun tajweedRowToggles() {
-        openMore()
-        rule.onNodeWithText("تلوين أحكام التجويد").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("مفتوح").assertIsDisplayed()
+        rule.onNodeWithText("خلفية الصفحة").assertIsDisplayed()
+        rule.onNodeWithText("القارئ").assertDoesNotExist()
+        rule.onNodeWithText("التفسير").assertDoesNotExist()
+        rule.onNodeWithText("التنزيل والاستماع بدون نت").assertDoesNotExist()
+        rule.onNodeWithText("تلوين أحكام التجويد").assertDoesNotExist()
     }
 }

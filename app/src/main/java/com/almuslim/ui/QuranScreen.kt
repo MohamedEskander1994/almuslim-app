@@ -95,64 +95,30 @@ fun QuranScreen(
     demoWord: Triple<Int, Int, Int>? = null
 ) {
     val context = LocalContext.current
-    var open by remember { mutableStateOf(initialSurah) }
-    var showList by remember { mutableStateOf(initialSurah != null) }
+    var showList by remember { mutableStateOf(false) }
     val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
     androidx.compose.runtime.LaunchedEffect(Unit) { com.almuslim.app.data.MushafPaper.load(context) }
-    var page by remember { mutableStateOf(if (initialPage > 1) initialPage else prefs.lastPage) }
-    // اختيار شكل المصحف: نص مرسوم (زي الويب) أو صفحات مصورة — محفوظ في الإعدادات
-    // أصل المصحف: صفحة مطبوعة كصورة، ومفيش أى رسم فوقها. الإعداد القديم بيتجاهل.
-    val imagePages = MUSHAF_IMAGE_PAGES
-    val playingAyah = com.almuslim.app.quran.QuranAudio.playingAyah
-    androidx.compose.runtime.LaunchedEffect(playingAyah) {
-        val cur = playingAyah ?: return@LaunchedEffect
-        val target = com.almuslim.app.data.Quran.pageOfAyah(context, cur.first, cur.second)
-        if (target != null && target != page) page = target
-    }
+    var page by remember { mutableStateOf(initialSurah?.let { Quran.surahStartPage(context)[it.n] }
+        ?: if (initialPage > 1) initialPage else prefs.lastPage) }
+    var markVersion by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
     var sheet by remember { mutableStateOf(previewSheet) }
-    val bookmarked = remember(page, sheet) { page in prefs.bookmarks }
+    val bookmarked = remember(page, sheet, markVersion) { page in prefs.bookmarks }
     androidx.compose.runtime.LaunchedEffect(page) { prefs.lastPage = page }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
-            val surah = open
-            if (surah != null) {
-                SurahReader(surah = surah, onBack = { open = null; showList = true })
-            } else if (showList) {
-                QuranList(
-                    query = query,
-                    onQuery = { query = it },
-                    onOpen = { surah ->
-                        val startPage = Quran.surahStartPage(context)[surah.n]
-                        if (startPage != null) {
-                            page = startPage
-                            showList = false
-                        } else {
-                            open = surah
-                            showList = false
-                        }
-                    }
-                )
+            if (showList) {
+                QuranList(query = query, onQuery = { query = it }, onOpen = { surah ->
+                    Quran.surahStartPage(context)[surah.n]?.let { page = it; showList = false }
+                })
             } else {
-                if (true) {
-                    MushafImagePage(
-                        page = page,
-                        bottomPad = 78.dp,
-                        showBand = false,
-                        demo = demoHighlight,
-                        onPrev = { if (page > 1) page -= 1 },
-                        onNext = { if (page < 604) page += 1 }
-                    )
-                } else {
-                    MushafPage(
-                        page = page,
-                        previewSelect = previewSelect,
-                        onPrev = { if (page > 1) page -= 1 },
-                        onNext = { if (page < 604) page += 1 },
-                        bottomPad = 78.dp,
-                        demoWord = demoWord
-                    )
-                }
+                MushafImagePage(
+                    page = page, bottomPad = 78.dp, showBand = false,
+                    bookmarkRevision = markVersion to sheet,
+                    onBookmarkChanged = { markVersion++ },
+                    onPrev = { if (page > 1) page -= 1 },
+                    onNext = { if (page < 604) page += 1 }
+                )
                 MushafActionBar(
                     bookmarked = bookmarked,
                     onHome = { onSelectTab(AlTab.Home) },
@@ -163,7 +129,7 @@ fun QuranScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 )
             }
-            if (open != null || showList) {
+            if (showList) {
                 AlBottomBar(active = AlTab.Quran, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter), compact = true, paperColor = com.almuslim.app.data.MushafPaper.color())
             }
             when (sheet) {
@@ -175,10 +141,7 @@ fun QuranScreen(
                     onClose = { sheet = null }
                 )
                 "marks" -> MushafBookmarksDialog(prefs, page, onGo = { page = it }, onClose = { sheet = null })
-                "more" -> MushafMoreSheet(prefs, onClose = { sheet = null }, onOpenReciters = { sheet = "reciters" }, onOpenDownloads = { sheet = "downloads" }, onOpenTafsir = { sheet = "tafsir" })
-                "tafsir" -> TafsirPickerDialog(prefs, onClose = { sheet = null })
-                "downloads" -> QuranDownloadsDialog(onClose = { sheet = null })
-                "reciters" -> ReciterDialog(onClose = { sheet = null })
+                "more" -> MushafMoreSheet(prefs, onClose = { sheet = null })
             }
         }
     }
@@ -1143,15 +1106,12 @@ internal fun MushafImagePage(
     tasmee: TasmeeMask? = null,
     onPrev: () -> Unit = {},
     onNext: () -> Unit = {},
-    onToggleMode: (() -> Unit)? = null
+    onToggleMode: (() -> Unit)? = null,
+    bookmarkRevision: Any? = null,
+    onBookmarkChanged: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(Unit) { QuranAudio.loadReciter(context) }
     val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
-    var tafsirFor by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var sheetAyah by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var menuAt by remember(page) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    var reciterPick by remember { mutableStateOf(false) }
     // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
     val crop = remember(page) {
         runCatching {
@@ -1197,27 +1157,6 @@ internal fun MushafImagePage(
     val meta = remember(page) { Quran.pageMeta(context)[page] }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
     val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
-    // تشغيل السورة كاملة: لو الآية اللي بتتقرا مش على الصفحة دي، ننقل للصفحة اللي بعدها
-    androidx.compose.runtime.LaunchedEffect(
-        com.almuslim.app.quran.QuranAudio.playingAyah,
-        com.almuslim.app.quran.QuranAudio.continuous
-    ) {
-        val pl = com.almuslim.app.quran.QuranAudio.playingAyah
-        if (com.almuslim.app.quran.QuranAudio.continuous && pl != null) {
-            if (words.none { it.surah == pl.first && it.ayah == pl.second }) onNext()
-        }
-    }
-    var selWord by remember(page, demo) {
-        val parts = demo?.split(":") ?: emptyList()
-        mutableStateOf(if (parts.size >= 4 && parts[0] == "word") words.firstOrNull {
-            it.surah == parts[1].toIntOrNull() && it.ayah == parts[2].toIntOrNull() && it.wordIndex == parts[3].toIntOrNull()
-        } else null)
-    }
-    var selAyah by remember(page, demo) {
-        val parts = demo?.split(":") ?: emptyList()
-        mutableStateOf(if (parts.size >= 3 && parts[0] == "ayah")
-            (parts[1].toIntOrNull() to parts[2].toIntOrNull()) as Pair<Int, Int>? else null)
-    }
     val head = heads.firstOrNull()
     val surahNum = head?.surah ?: (meta?.surah ?: 0)
     val surahName = remember(surahNum) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == surahNum }?.name ?: "" }
@@ -1245,19 +1184,45 @@ internal fun MushafImagePage(
                 color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
             )
             // رقم الصفحه، وجنبه علامة صغيرة لو الصفحه محفوظة — مفيش أى حاجه على الصفحه نفسها
-            val pageMarked = remember(page) {
-                runCatching { page in com.almuslim.app.data.Settings(context).bookmarks }.getOrDefault(false)
-            }
+            val marks = remember(page, bookmarkRevision) { mutableStateOf(prefs.bookmarks) }
+            val pageMarked = page in marks.value
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("صفحة " + ar(page), color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-                if (pageMarked) {
-                    Spacer(Modifier.width(5.dp))
+                if (tasmee == null) {
+                    Spacer(Modifier.width(4.dp))
                     Box(
-                        Modifier.size(14.dp).clip(RoundedCornerShape(4.dp))
-                            .background(AlColors.goldWash)
-                            .border(1.dp, AlColors.gold.copy(alpha = 0.6f), RoundedCornerShape(4.dp)),
+                        Modifier.size(36.dp).semantics {
+                            contentDescription = if (pageMarked) "إزالة علامة الحفظ" else "حفظ الصفحة"
+                        }.clickable {
+                            prefs.toggleBookmark(page)
+                            marks.value = prefs.bookmarks
+                            onBookmarkChanged()
+                        },
                         contentAlignment = Alignment.Center
-                    ) { Text("\u25AE", fontSize = 8.sp, color = AlColors.gold) }
+                    ) {
+                        Canvas(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                            .background(paper)) {
+                            val u = size.width / 72f
+                            // Dark green sampled from the printed-style surah frame border.
+                            val ink = if (paperDark) Color(0xFFB3D3BD) else Color(0xFF465C4B)
+                            val ribbon = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(37f * u, 17f * u)
+                                lineTo(24f * u, 17f * u)
+                                quadraticTo(21f * u, 17f * u, 21f * u, 20f * u)
+                                lineTo(21f * u, 54f * u)
+                                lineTo(35f * u, 47f * u)
+                                lineTo(49f * u, 54f * u)
+                                lineTo(49f * u, 33f * u)
+                                if (pageMarked) { lineTo(49f * u, 17f * u); close() }
+                            }
+                            if (pageMarked) drawPath(ribbon, ink)
+                            drawPath(ribbon, ink, style = Stroke(4.6f * u))
+                            run {
+                                drawLine(ink, Offset(42f * u, 22f * u), Offset(55f * u, 22f * u), 4.6f * u)
+                                drawLine(ink, Offset(48.5f * u, 15.5f * u), Offset(48.5f * u, 28.5f * u), 4.6f * u)
+                            }
+                        }
+                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1432,40 +1397,6 @@ internal fun MushafImagePage(
             var drag by remember(page) { mutableStateOf(0f) }
             Box(
                 Modifier.fillMaxSize()
-                    .pointerInput(page, words, dw, dh, ox, oy, shift) {
-                        fun hitAt(off: androidx.compose.ui.geometry.Offset): com.almuslim.app.data.WordBox? =
-                            mushafHitWord(
-                                offX = off.x, offY = off.y,
-                                ox = ox, oy = oy, shift = shift,
-                                dw = dw, dh = dh, bw = bw, bh = bh,
-                                cropX0 = cropX0, cropY0 = cropY0,
-                                words = words
-                            )
-                        detectTapGestures(
-                            onLongPress = { off ->
-                                val hit = hitAt(off)
-                                if (hit != null) {
-                                    // الضغطه المطوله بتفتح الكارت تحت بس — مفيش تظليل على الصفحه
-                                    selWord = null; selAyah = null
-                                    menuAt = off
-                                    sheetAyah = hit.surah to hit.ayah
-                                }
-                            },
-                            onTap = { off ->
-                            // ضغطة على آيه: تشغّل الآيه اللى تحت الصباع بالظبط، ونفس الآيه توقف
-                            selWord = null; selAyah = null; sheetAyah = null; menuAt = null
-                            val hit = hitAt(off)
-                            if (hit != null) {
-                                val cur = com.almuslim.app.quran.QuranAudio.playingAyah
-                                if (cur != null && cur.first == hit.surah && cur.second == hit.ayah) {
-                                    com.almuslim.app.quran.QuranAudio.stop()
-                                } else {
-                                    com.almuslim.app.quran.QuranAudio.playAyah(hit.surah, hit.ayah)
-                                }
-                            }
-                        }
-                        )
-                    }
                     .pointerInput(page) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
@@ -1490,67 +1421,7 @@ internal fun MushafImagePage(
             modifier = Modifier.fillMaxSize().padding(4.dp)
                 .semantics { contentDescription = com.almuslim.app.data.Strings.t("نص صفحة المصحف") }
         )
-        // قائمة الضغط المطوّل: صغيرة، بتظهر مكان الضغط، والصفحة تفضل نضيفة
-        sheetAyah?.let { ay ->
-            AyahMenu(
-                surah = ay.first,
-                ayah = ay.second,
-                page = page,
-                at = menuAt ?: androidx.compose.ui.geometry.Offset.Zero,
-                onDismiss = { sheetAyah = null; menuAt = null },
-                onTafsir = { tafsirFor = ay; sheetAyah = null; menuAt = null }
-            )
-        }
-        tafsirFor?.let { tf ->
-            val slug = prefs.tafsirSlug
-            val body = remember(tf, slug) { com.almuslim.app.data.Tafsir.text(context, page, tf.first, tf.second) }
-            val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == tf.first }?.name.orEmpty()
-            AlertDialog(
-                onDismissRequest = { tafsirFor = null },
-                confirmButton = {
-                    TextButton(onClick = { tafsirFor = null }) {
-                        Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
-                    }
-                },
-                title = { Text("سورة " + sName + " · آية " + ar(tf.second), color = AlColors.ink, fontSize = 16.sp) },
-                text = {
-                    Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
-                        Text(com.almuslim.app.data.Tafsir.bySlug(slug).name, fontSize = 12.sp, color = AlColors.gold2)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            body ?: com.almuslim.app.data.Strings.t("التفسير ده لسه مش منزّل — نزّله من «المزيد» ← «التفسير»."),
-                            color = AlColors.ink, fontSize = 16.sp, lineHeight = 28.sp
-                        )
-                    }
-                }
-            )
-        }
-        if (reciterPick) {
-            AlertDialog(
-                onDismissRequest = { reciterPick = false },
-                confirmButton = {
-                    TextButton(onClick = { reciterPick = false }) {
-                        Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
-                    }
-                },
-                title = { Text(com.almuslim.app.data.Strings.t("القارئ"), color = AlColors.ink, fontSize = 16.sp) },
-                text = {
-                    Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
-                        com.almuslim.app.quran.quranReciters.forEach { r ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    QuranAudio.selectReciter(context, r.id); reciterPick = false
-                                }.padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(r.name, fontSize = 15.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
-                                if (r.id == QuranAudio.reciterId) Text("✓", color = AlColors.gold, fontSize = 14.sp)
-                            }
-                        }
-                    }
-                }
-            )
-        }
+
     }
     }
 
@@ -1839,8 +1710,9 @@ internal fun mushafHitWord(
     words: List<com.almuslim.app.data.WordBox>
 ): com.almuslim.app.data.WordBox? {
     if (bw <= 0f || bh <= 0f || dw <= 0f || dh <= 0f || words.isEmpty()) return null
-    val px = (offX - ox) * (bw / dw) + cropX0
-    val py = (offY - oy - shift) * (bh / dh) + cropY0
+    // صناديق الكلمات متسجلة فى مساحة SRC_W×SRC_H، مش فى بكسل الصوره — لازم التحويل ده
+    val px = (offX - ox) * (com.almuslim.app.data.MushafWords.SRC_W / dw) + cropX0 * (com.almuslim.app.data.MushafWords.SRC_W / bw)
+    val py = (offY - oy - shift) * (com.almuslim.app.data.MushafWords.SRC_H / dh) + cropY0 * (com.almuslim.app.data.MushafWords.SRC_H / bh)
     // 1) الصندوق اللى النقطه جواه (بهامش سماح صغير للعلامات فوق وتحت)
     words.firstOrNull { wb ->
         px >= wb.x - 3f && px <= wb.x + wb.w + 3f && py >= wb.y - 8f && py <= wb.y + wb.h + 10f
