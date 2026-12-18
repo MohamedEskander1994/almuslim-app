@@ -99,16 +99,6 @@ class Batch3Test {
         rule.onAllNodesWithText("إغلاق").onFirst().performClick()
         rule.waitForIdle()
 
-        rule.onAllNodesWithText("العلامات").onFirst().performClick()
-        rule.waitForIdle()
-        assertTrue(has("حط علامة"))
-        rule.onAllNodesWithText("حط علامة").onFirst().performClick()
-        rule.waitForIdle()
-        println("MARKS saved=" + Settings(context).bookmarks)
-        assertTrue(31 in Settings(context).bookmarks)
-        rule.onAllNodesWithText("إغلاق").onFirst().performClick()
-        rule.waitForIdle()
-
         rule.onAllNodesWithText("الفهرس").onFirst().performClick()
         rule.waitForIdle()
         assertTrue(has("الأجزاء"))
@@ -131,6 +121,21 @@ class Batch3Test {
         com.almuslim.app.notify.AdhanPlayer.playing = true
         com.almuslim.app.notify.AdhanPlayer.stop(context)
         assertFalse(com.almuslim.app.notify.AdhanPlayer.playing)
+    }
+
+    @Test
+    fun marksSheetShowsOnlyTheSavedPage() {
+        Settings(context).bookmarks = setOf(31)
+        rule.setContent {
+            AlMuslimTheme { com.almuslim.app.ui.MushafBookmarksDialog(settings = Settings(context), currentPage = 31, onGo = {}, onClose = {}) }
+        }
+        rule.waitForIdle()
+        val saved = rule.onAllNodesWithText("الصفحة ٣١", substring = true).fetchSemanticsNodes().isNotEmpty()
+        println("MARKS savedRow=" + saved + " addButton=" + has("حط علامة"))
+        assertTrue(saved)
+        assertFalse(has("حط علامة"))
+        assertFalse(has("شيل العلامة"))
+        Settings(context).bookmarks = emptySet()
     }
 
     @Test

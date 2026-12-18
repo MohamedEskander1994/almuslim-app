@@ -441,7 +441,6 @@ internal fun MushafBookmarksDialog(settings: Settings, currentPage: Int, onGo: (
     val context = LocalContext.current
     var revision by remember { mutableStateOf(0) }
     val marks = remember(revision) { settings.bookmarks.sorted() }
-    val has = currentPage in marks
     val meta = remember { Quran.pageMeta(context) }
     fun surahName(page: Int): String {
         val n = meta[page]?.surah ?: 1
@@ -456,42 +455,28 @@ internal fun MushafBookmarksDialog(settings: Settings, currentPage: Int, onGo: (
         title = { Text(com.almuslim.app.data.Strings.t("العلامات المرجعية"), color = AlColors.ink, fontSize = 17.sp) },
         text = {
             Column(Modifier.height(400.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.goldWash)
-                        .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("الصفحة " + ar2(currentPage) + " · " + surahName(currentPage), fontSize = 14.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
-                    Box(
-                        Modifier.clip(RoundedCornerShape(10.dp)).background(if (has) AlColors.card else AlColors.gold)
-                            .border(1.dp, if (has) AlColors.line else AlColors.gold, RoundedCornerShape(10.dp))
-                            .clickable { settings.toggleBookmark(currentPage); revision++ }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                    ) {
-                        Text(if (has) com.almuslim.app.data.Strings.t("شيل العلامة") else com.almuslim.app.data.Strings.t("حط علامة"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (has) AlColors.ink2 else AlColors.goldInk)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                if (marks.isEmpty()) {
+                // العلامة صفحة واحدة بس: الشاشة بتعرض المحفوظ، ومفيش زرار «حط علامة»
+                val saved = marks.lastOrNull()
+                if (saved == null) {
                     Text(com.almuslim.app.data.Strings.t("مفيش علامات لسه."), fontSize = 13.sp, color = AlColors.ink3)
                 } else {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        marks.forEach { page ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                    .clickable { onGo(page); onClose() }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(AlIcons.mark, contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("صفحة " + ar2(page) + " · " + surahName(page), fontSize = 14.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
-                                Text(
-                                    com.almuslim.app.data.Strings.t("حذف"), fontSize = 12.sp, color = AlColors.red,
-                                    modifier = Modifier.clickable { settings.bookmarks = settings.bookmarks - page; revision++ }.padding(6.dp)
-                                )
-                            }
-                        }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                            .clickable { onGo(saved); onClose() }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(AlIcons.mark, contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "الصفحة " + ar2(saved) + " · " + surahName(saved),
+                            fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink, modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            com.almuslim.app.data.Strings.t("حذف"), fontSize = 12.sp, color = AlColors.red,
+                            modifier = Modifier.clickable { settings.bookmarks = emptySet(); revision++ }.padding(6.dp)
+                        )
                     }
                 }
             }
