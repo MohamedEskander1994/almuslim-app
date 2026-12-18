@@ -168,7 +168,7 @@ function loadAdhkar(){
 }
 function renderAdhkar(){
   if (S.openCat) return renderItems();
-  var h = '';
+  var h = adhkarPublishCard();
   if (!S.cats.length) h += '<div class="card"><h2>القاعدة فاضية</h2><p class="mut">اضغط استيراد عشان تنسخ الأذكار الموجودة جوه التطبيق (٤ أقسام) وتبدأ تعدّل عليها.</p><button class="b" data-act="import" type="button">استيراد الأذكار الافتراضية</button></div>';
   h += S.cats.map(function(c, i){
     var n = S.items.filter(function(x){ return x.category_id === c.id; }).length;
@@ -185,6 +185,52 @@ function renderAdhkar(){
     '<label for="nc-t">الاسم</label><input id="nc-t"><label for="nc-h">وصف قصير</label><input id="nc-h"><p><button class="b" data-act="cat-add" type="button">إضافة القسم</button></p></div>';
   shell(h);
 }
+function adhkarPublishCard(){
+  var cats = (S.cats || []).filter(function(c){ return c.active; });
+  var items = (S.items || []).filter(function(x){ return x.active; });
+  var n = items.filter(function(x){ return cats.some(function(c){ return c.id === x.category_id; }); }).length;
+  return '<div class="card"><h3>نشر للتطبيق</h3>' +
+    '<p class="mut">اللي هنا هو اللي هيظهر في شاشة الأذكار في التطبيق: ' + cats.length + ' قسم و' + n + ' ذكر. شيل العلامة من أي قسم أو ذكر عشان يختفي من التطبيق.</p>' +
+    '<p><button class="b" data-act="adhkar-publish" type="button">نشر الأذكار للتطبيق</button></p>' +
+    '<p class="mut">النشر بيبني نسخة كاملة من الأقسام والأذكار ويزوّد رقم نسختها، والتطبيقات بتاخدها أول ما تفتح.</p></div>';
+}
+
+function publishAdhkar(){
+  var cats = (S.cats || []).filter(function(c){ return c.active; }).sort(function(a,b){ return (a.sort||0) - (b.sort||0); });
+  var all = (S.items || []).filter(function(x){ return x.active; });
+  var out = [];
+  cats.forEach(function(c){
+    var list = all.filter(function(x){ return x.category_id === c.id; }).sort(function(a,b){ return (a.sort||0) - (b.sort||0); });
+    if (!list.length) return;
+    out.push({
+      id: c.id,
+      title: c.title,
+      hint: c.hint || '',
+      sort: c.sort || 0,
+      items: list.map(function(it, i){
+        return { text: it.text, count: Number(it.count || 1), ref: it.ref || '', sort: i + 1 };
+      })
+    });
+  });
+  if (!out.length) { toast('مفيش أذكار ظاهرة تنشر', true); return; }
+  toast('بيتم النشر…');
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
+    var doc = row ? parseJson(row.value, {}) : {};
+    doc.adhkarVersion = (Number(doc.adhkarVersion) || 0) + 1;
+    doc.version = (Number(doc.version) || 0) + 1;
+    var stamp = new Date().toISOString();
+    var payload = [
+      { key: 'app_adhkar', value: JSON.stringify(out), updated_at: stamp },
+      { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+      { key: 'app_config_version', value: String(doc.version), updated_at: stamp }
+    ];
+    return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal');
+  }).then(function(){
+    toast('اتنشرت ' + out.length + ' قسم للتطبيق.');
+  });
+}
+
 function renderItems(){
   var c = S.cats.filter(function(x){ return x.id === S.openCat; })[0];
   if (!c) { S.openCat = null; return renderAdhkar(); }
@@ -1398,6 +1444,7 @@ document.addEventListener('click', function(ev){
   if (a === 'content-seed') return seedContent();
   if (a === 'content-del') { if (!window.confirm('حذف الملف من سوبابيز؟')) return; return deleteContent(id); }
   if (a === 'import') return importDefaults();
+  if (a === 'adhkar-publish') { try { return publishAdhkar(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'open') { S.openCat = id; return renderAdhkar(); }
   if (a === 'back') { S.openCat = null; return renderAdhkar(); }
   if (a === 'cat-add') {
