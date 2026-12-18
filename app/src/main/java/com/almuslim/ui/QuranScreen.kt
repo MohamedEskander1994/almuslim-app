@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -74,6 +75,9 @@ import com.almuslim.app.data.Quran
 import com.almuslim.app.data.SURAHS
 import com.almuslim.app.data.Surah
 
+/** الصفحه بتتعرض من صورة المطبوع نفسها، مش رسم خط. */
+private const val MUSHAF_IMAGE_PAGES = true
+
 private fun quranFont(context: android.content.Context): FontFamily =
     FontFamily(Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets))
 
@@ -97,7 +101,8 @@ fun QuranScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) { com.almuslim.app.data.MushafPaper.load(context) }
     var page by remember { mutableStateOf(if (initialPage > 1) initialPage else prefs.lastPage) }
     // اختيار شكل المصحف: نص مرسوم (زي الويب) أو صفحات مصورة — محفوظ في الإعدادات
-    var imagePages by remember { mutableStateOf(prefs.mushafImagePages) }
+    // أصل المصحف: صفحة مطبوعة كصورة، ومفيش أى رسم فوقها. الإعداد القديم بيتجاهل.
+    val imagePages = MUSHAF_IMAGE_PAGES
     val playingAyah = com.almuslim.app.quran.QuranAudio.playingAyah
     androidx.compose.runtime.LaunchedEffect(playingAyah) {
         val cur = playingAyah ?: return@LaunchedEffect
@@ -1061,6 +1066,18 @@ internal fun MushafPage(
                         }
                     }
                 }
+                // أصل المصحف: صورة الصفحة المطبوعة زى ما هى، مفيش أى حاجة بتترسم فوقها
+                if (MUSHAF_IMAGE_PAGES) {
+                    val pageBmp = remember(page) { mushafPageBitmap(context, page) }
+                    if (pageBmp != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = pageBmp,
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
                 // في وضع العرض التجريبي للكلمة مانفتحش شيت الآية، عشان الكلمة تبان على الصفحة
                 if (demoWord == null) selected?.let { sel ->
                     val sName = SURAHS.firstOrNull { it.n == sel.first }?.name.orEmpty()
@@ -1356,43 +1373,6 @@ internal fun MushafImagePage(
                 // تظليل الكلمة أو الآية المختارة
                 val sxx = dw / com.almuslim.app.data.MushafWords.SRC_W
                 val syy = dh / com.almuslim.app.data.MushafWords.SRC_H
-                fun paint(w: com.almuslim.app.data.WordBox, strong: Boolean) {
-                    val l = ox + w.x * sxx
-                    val t = oy + shift + w.y * syy
-                    val ww = w.w * sxx
-                    val hh = w.h * syy
-                    drawRoundRect(
-                        color = inkGreen.copy(alpha = if (strong) 0.26f else 0.18f),
-                        topLeft = Offset(l, t),
-                        size = androidx.compose.ui.geometry.Size(ww, hh),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f)
-                    )
-                    if (strong) drawRoundRect(
-                        color = inkGreen.copy(alpha = 0.9f),
-                        topLeft = Offset(l, t),
-                        size = androidx.compose.ui.geometry.Size(ww, hh),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f)
-                    )
-                }
-                // الآية المختارة: خط ذهب رفيع تحت كلماتها عشان تبان متحددة
-                selAyah?.let { sa ->
-                    val goldSel = androidx.compose.ui.graphics.Color(0xFFC48B2B)
-                    words.forEach { wb ->
-                        if (wb.surah == sa.first && wb.ayah == sa.second) {
-                            val l = ox + wb.x * sxx
-                            val t = oy + shift + wb.y * syy
-                            val ww = wb.w * sxx
-                            val hh = wb.h * syy
-                            drawRoundRect(
-                                color = goldSel,
-                                topLeft = Offset(l, t + hh - 4f),
-                                size = androidx.compose.ui.geometry.Size(ww, 4f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f)
-                            )
-                        }
-                    }
-                }
                 // التسميع على الصفحة المصورة: اللى لسه ماتقالش بيتغطى بلون الورق،
                 // واللى اتقال صح/غلط بياخد خط تحت الكلمة.
                 tasmee?.let { m ->
@@ -1545,22 +1525,15 @@ internal fun MushafImagePage(
                             onLongPress = { off ->
                                 val hit = hitAt(off)
                                 if (hit != null) {
-                                    selWord = hit; selAyah = hit.surah to hit.ayah
+                                    // الضغطه المطوله بتفتح الكارت تحت بس — مفيش تظليل على الصفحه
+                                    selWord = null; selAyah = null
                                     menuAt = off
                                     sheetAyah = hit.surah to hit.ayah
                                 }
                             },
-                            onTap = { off ->
-                            val hit = hitAt(off)
-                            if (hit != null) {
-                                // ضغطة عادية = تحديد الآية بس. مفيش أى حاجة بتظهر فوق الصفحة
-                                selWord = null
-                                selAyah = hit.surah to hit.ayah
-                                sheetAyah = null
-                                menuAt = null
-                            } else {
-                                selWord = null; selAyah = null; sheetAyah = null; menuAt = null
-                            }
+                            onTap = { _ ->
+                            // ضغطة عادية مابتحددش حاجة ومبترسمش أى حاجة على الصفحه
+                            selWord = null; selAyah = null; sheetAyah = null; menuAt = null
                         }
                         )
                     }
@@ -1816,30 +1789,70 @@ internal fun AyahMenu(
     onTafsir: () -> Unit
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val widthDp = 190.dp
-    val widthPx = with(density) { widthDp.toPx() }
-    Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onDismiss() }) {
-        val x = at.x.coerceIn(8f, 1000f)
-        val y = at.y.coerceIn(8f, 1400f)
+    val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == surah }?.name.orEmpty()
+    Box(
+        Modifier.fillMaxSize().clickable(
+            indication = null,
+            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        ) { onDismiss() }
+    ) {
         Column(
-            Modifier
-                .width(widthDp)
-                .offset { androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt()) }
-                .clip(RoundedCornerShape(14.dp))
-                .background(AlColors.card)
-                .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
-                .padding(vertical = 4.dp)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().wrapContentHeight().padding(12.dp)
+                .clip(RoundedCornerShape(16.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp))
+                .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            MenuRow("قراءة الآية") { QuranAudio.playAyah(surah, ayah); onDismiss() }
-            MenuRow("قراءة السورة") {
-                QuranAudio.startSurah(ctx, surah, ayah, com.almuslim.app.data.MushafHeads.ayahCount(ctx, surah))
-                onDismiss()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "سورة " + sName + " · آية " + ar(ayah),
+                    fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.ink3, fontSize = 13.sp,
+                    modifier = Modifier.clickable { onDismiss() }.padding(6.dp)
+                )
             }
-            MenuRow("التفسير") { onTafsir() }
-            MenuRow("إضافة علامة") {
-                com.almuslim.app.data.Settings(ctx).toggleAyahMark(surah, ayah, page)
-                onDismiss()
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .background(AlColors.gold.copy(alpha = 0.16f))
+                        .border(1.dp, AlColors.gold, RoundedCornerShape(12.dp))
+                        .clickable { QuranAudio.playAyah(surah, ayah); onDismiss() }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("تشغيل الآية"),
+                        color = AlColors.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp
+                    )
+                }
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(AlColors.goldWash)
+                        .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                        .clickable { onTafsir() }.padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("التفسير"),
+                        color = AlColors.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp
+                    )
+                }
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(AlColors.goldWash)
+                        .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                        .clickable {
+                            com.almuslim.app.data.Settings(ctx).toggleAyahMark(surah, ayah, page)
+                            onDismiss()
+                        }.padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("علامة الحفظ"),
+                        color = AlColors.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp
+                    )
+                }
             }
         }
     }
@@ -1852,3 +1865,17 @@ private fun MenuRow(label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink) }
 }
+
+/** صور صفحات المصحف المطبوعة — كاش صغير عشان تقليب الصفحات يبقى سريع. */
+private val mushafBitmapCache = object : LinkedHashMap<Int, androidx.compose.ui.graphics.ImageBitmap>(4, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, androidx.compose.ui.graphics.ImageBitmap>?): Boolean = size > 3
+}
+
+internal fun mushafPageBitmap(context: android.content.Context, page: Int): androidx.compose.ui.graphics.ImageBitmap? =
+    synchronized(mushafBitmapCache) {
+        mushafBitmapCache[page] ?: runCatching {
+            context.assets.open("mushaf/p%03d.png".format(page)).use { stream ->
+                android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()?.also { mushafBitmapCache[page] = it }
+    }

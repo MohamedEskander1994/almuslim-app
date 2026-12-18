@@ -142,10 +142,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("mushaf_image_pages_v2", true)
         set(value) = prefs.edit { putBoolean("mushaf_image_pages_v2", value) }
 
-    /** تلوين أحكام التجويد في نص المصحف. */
-    var tajweed: Boolean
-        get() = prefs.getBoolean("tajweed_on", false)
-        set(value) = prefs.edit { putBoolean("tajweed_on", value) }
+    /** اتشال: المستخدم مش عايز أى علامات قراءة على الصفحة. */
 
     /** خلفية صفحة المصحف المختارة (معرّف من MushafPaper). */
     var mushafPaper: String

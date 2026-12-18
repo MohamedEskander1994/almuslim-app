@@ -25,7 +25,6 @@ class MushafPagesShotTest {
     private fun shoot(page: Int, band: Boolean = true, tag: String = "", demo: String? = null, image: Boolean = true, sel: Pair<Int, Int>? = null, word: Triple<Int, Int, Int>? = null) {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Settings(ctx).mushafImagePages = image
-        Settings(ctx).tajweed = !image
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = page, previewSelect = sel, showSurahBand = band, demoHighlight = demo, demoWord = word) } }
@@ -50,7 +49,6 @@ class MushafPagesShotTest {
         } else (1..604).toList()
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         Settings(ctx).mushafImagePages = false
-        Settings(ctx).tajweed = true
         com.almuslim.app.ui.MUSHAF_DUMP_WORDS = true
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()

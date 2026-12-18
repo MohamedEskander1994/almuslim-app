@@ -108,4 +108,23 @@ class NewScreensShotTest {
     @Test fun mutunBook() = shot("prev-mutun-book") {
         com.almuslim.app.ui.LibraryScreen(onBack = {}, initialBookId = 9110)
     }
+
+    @Test fun page304() = shot("prev-page304") {
+        com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 304)
+    }
+
+    @Test fun ayahCardOnPage() = shot("prev-ayah-card") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 302, bottomPad = 0.dp)
+            com.almuslim.app.ui.AyahMenu(
+                surah = 18, ayah = 77, page = 302,
+                at = androidx.compose.ui.geometry.Offset(320f, 700f),
+                onDismiss = {}, onTafsir = {}
+            )
+        }
+    }
+
+    @Test fun tafsirAlImran() = shot("prev-tafsir-alimran") {
+        com.almuslim.app.ui.TafsirSurahScreen(slug = "muyassar", surah = 3, onBack = {})
+    }
 }

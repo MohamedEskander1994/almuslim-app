@@ -67,13 +67,6 @@ class LicenceShotsTest {
     }
 
     @Test
-    fun tajweedLegend() = shot("lic-tajweed-legend.png") {
-        Box(Modifier.fillMaxSize().background(AlColors.bg)) {
-            com.almuslim.app.ui.TajweedLegendPage(onClose = {})
-        }
-    }
-
-    @Test
     fun aboutSection() = shot("lic-settings-about.png", height = 4300) {
         com.almuslim.app.ui.SettingsScreen(onBack = {})
     }

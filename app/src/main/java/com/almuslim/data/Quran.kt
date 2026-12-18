@@ -132,7 +132,9 @@ object Quran {
     fun tafsir(context: Context, page: Int, surah: Int, ayah: Int): String? {
         val key = (surah * 1000 + ayah).toString()
         val juz = pageMeta(context)[page]?.juz ?: 1
-        for (j in listOf(juz, juz - 1, juz + 1)) {
+        // لو الصفحة مش معروفة (أو الآية مش فى الجزء ده) بندوّر فى كل الأجزاء
+        val order = (listOf(juz, juz - 1, juz + 1) + (1..30).toList()).distinct()
+        for (j in order) {
             if (j !in 1..30) continue
             val chunk = tafsirCache[j] ?: runCatching {
                 val name = "tafsir/j" + j.toString().padStart(2, '0') + ".json"

@@ -26,7 +26,6 @@ class TextModePreviewTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val s = com.almuslim.app.data.Settings(ctx)
         s.mushafImagePages = false
-        s.tajweed = true
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { AlMuslimTheme { QuranScreen(onSelectTab = {}, initialPage = 2) } }

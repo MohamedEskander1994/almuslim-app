@@ -106,7 +106,11 @@ object Tafsir {
     /** نص تفسير آية بتفسير محدد (مش بالضرورة المختار في الإعدادات). */
     @Synchronized
     fun textOf(context: Context, slug: String, page: Int, surah: Int, ayah: Int): String? {
-        if (bySlug(slug).bundled) return Quran.tafsir(context, page, surah, ayah)
+        if (bySlug(slug).bundled) {
+            // شاشة المكتبة بتبعت page = 0، فبنجيب صفحة الآية من المصحف نفسه
+            val p = if (page > 0) page else Quran.pageOfAyah(context, surah, ayah) ?: 0
+            return Quran.tafsir(context, p, surah, ayah)
+        }
         val key = slug + "/" + surah
         val arr = cache[key] ?: runCatching {
             val f = surahFile(context, slug, surah)
