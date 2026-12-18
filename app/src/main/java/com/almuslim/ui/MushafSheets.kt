@@ -55,8 +55,8 @@ internal fun MushafActionBar(
 ) {
     Row(
         modifier.fillMaxWidth()
-            .cardDepth(DepthStyle.Embossed, RoundedCornerShape(18.dp), AlColors.card)
-            .padding(vertical = 7.dp),
+            .background(AlColors.card)
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -254,8 +254,8 @@ internal fun KhatmaBody(
     scrollStart: Int = 0
 ) {
     var revision by remember { mutableStateOf(0) }
-    val daily = remember(revision) { settings.khatmaDaily }
-    val running = remember(revision) { Khatma.started(settings) }
+    val daily = settings.khatmaDaily
+    val running = settings.khatmaDaily > 0
     val khatmaCtx = androidx.compose.ui.platform.LocalContext.current
     val juzStarts = remember(khatmaCtx) { Khatma.juzStartPages(khatmaCtx) }
     val firstJuz = Khatma.juzOfPage(juzStarts, currentPage)
@@ -370,100 +370,25 @@ internal fun KhatmaBody(
                     }
                 }
             }
-                // الورد اليومى بالأجزاء + خطة الأيام
-                val dailyPages = settings.khatmaDaily
-                val fullJuzs = Khatma.fullJuzs(juzStarts, firstJuz, dailyPages)
-                val dailyJuzLabel = juzText(dailyPages)
-                val setDaily: (Int) -> Unit = { pages ->
-                    val n = pages.coerceIn(0, Khatma.TOTAL)
-                    settings.khatmaDaily = n
-                    if (n > 0 && settings.khatmaStartDay == 0L) {
-                        settings.khatmaStartDay = java.time.LocalDate.now().toEpochDay()
-                        settings.khatmaStartPage = currentPage.coerceIn(1, Khatma.TOTAL)
-                    }
-                    revision++
-                }
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
-                        .border(1.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("الورد اليومى", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                            Text(
-                                if (dailyPages <= 0) "حدده بالأجزاء أو بالأيام"
-                                else "= " + ar2(dailyPages) + " صفحة",
-                                fontSize = 11.5.sp, color = AlColors.ink3
-                            )
-                        }
-                        Box(
-                            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.raised)
-                                .border(1.dp, AlColors.line2, RoundedCornerShape(9.dp))
-                                .clickable {
-                                    setDaily(Khatma.pagesForJuzs(juzStarts, firstJuz, (fullJuzs - 1).coerceAtLeast(0)))
-                                },
-                            contentAlignment = Alignment.Center
-                        ) { Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink) }
-                        Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(dailyJuzLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                            Text("جزء · " + ar2(Khatma.pagesInJuz(juzStarts, firstJuz + fullJuzs)) + " ص", fontSize = 9.5.sp, color = AlColors.ink2)
-                        }
-                        Box(
-                            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.gold)
-                                .clickable {
-                                    setDaily(Khatma.pagesForJuzs(juzStarts, firstJuz, fullJuzs + 1))
-                                },
-                            contentAlignment = Alignment.Center
-                        ) { Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text("أو أكملها فى", fontSize = 11.5.sp, color = AlColors.ink3)
+                if (!running) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp))
+                            .background(AlColors.gold)
+                            .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                            .clickable {
+                                val startPages = settings.khatmaDailyTotal.coerceAtLeast(1)
+                                Khatma.start(settings, startPages, currentPage.coerceIn(1, Khatma.TOTAL))
+                                revision++
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { Text("ابدأ الختمة", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(30, 60, 90).forEach { days ->
-                            val pagesPerDay = ((Khatma.remaining(currentPage) + days - 1) / days).coerceAtLeast(1)
-                            val on = dailyPages == pagesPerDay
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                                    .background(if (on) AlColors.gold else AlColors.card)
-                                    .border(1.dp, if (on) AlColors.gold2 else AlColors.line2, RoundedCornerShape(11.dp))
-                                    .clickable { setDaily(pagesPerDay) }
-                                    .padding(vertical = 7.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(ar2(days) + " يوم", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = if (on) AlColors.goldInk else AlColors.ink)
-                                    Text(ar2(pagesPerDay) + " صفحة/يوم", fontSize = 10.sp, color = if (on) AlColors.goldInk else AlColors.ink3)
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (dailyPages <= 0) "الصلوات: " + ar2(settings.khatmaDailyTotal) + " صفحة · حدد الورد اليومى"
-                            else if (settings.khatmaDailyTotal == dailyPages) "متوزّع على الصلوات ✓"
-                            else "الصلوات: " + ar2(settings.khatmaDailyTotal) + " من " + ar2(dailyPages) + " صفحة",
-                            fontSize = 11.sp, color = AlColors.ink3, modifier = Modifier.weight(1f)
-                        )
-                        if (dailyPages > 0) {
-                            Text(
-                                "وزّع على الصلوات",
-                                fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
-                                modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        val base = dailyPages / Khatma.PRAYERS.size
-                                        val rem = dailyPages % Khatma.PRAYERS.size
-                                        Khatma.PRAYERS.forEachIndexed { i, (key, _) ->
-                                            settings.setKhatmaWird(key, base + if (i < rem) 1 else 0)
-                                        }
-                                        revision++
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        "هيبدأ من صفحة " + ar2((currentPage + 1).coerceAtMost(Khatma.TOTAL)) + " بورد " +
+                            ar2(settings.khatmaDailyTotal.coerceAtLeast(1)) + " صفحة",
+                        fontSize = 11.5.sp, color = AlColors.ink3
+                    )
                 }
                 if (running) {
                     Spacer(Modifier.height(12.dp))

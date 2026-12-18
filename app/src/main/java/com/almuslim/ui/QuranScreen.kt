@@ -155,7 +155,7 @@ fun QuranScreen(
                     onIndex = { sheet = "index" },
                     onMarks = { sheet = "marks" },
                     onMore = { sheet = "more" },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 )
             }
             if (open != null || showList) {
@@ -542,7 +542,7 @@ internal fun MushafPage(
                 val insetPx = with(density) { 2.dp.toPx() }
                 val requested = MUSHAF_TEXT_SP
                 val base = TextStyle(fontFamily = mushaf, fontSize = requested.sp, textDirection = TextDirection.Rtl, textAlign = TextAlign.Start)
-                val tajweedOn = com.almuslim.app.data.Settings(androidx.compose.ui.platform.LocalContext.current).tajweed
+                val tajweedOn = false // المستخدم مش عايز أى خطوط أو تلوين فوق الكلام
                 val playingAyah = com.almuslim.app.quran.QuranAudio.playingAyah
                 val ink = AlColors.mushafInk
                 val slots = 15
@@ -627,9 +627,12 @@ internal fun MushafPage(
                                 if (isNum) {
                                     var j0 = i0
                                     while (j0 < line.length && (line[j0] in '\u0660'..'\u0669' || line[j0] == '\u06DD')) j0++
+                                    // مسافة رقيقة حوالين رقم الآية عشان ما يبقاش لازق فى الكلمة
+                                    append('\u2009')
                                     pushStyle(androidx.compose.ui.text.SpanStyle(fontSize = (requested * 0.6f).sp))
                                     append(line.substring(i0, j0))
                                     pop()
+                                    append('\u2009')
                                     i0 = j0
                                 } else {
                                     var j0 = i0
@@ -1130,6 +1133,7 @@ internal fun MushafImagePage(
     val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
     var tafsirFor by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
     var sheetAyah by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var menuAt by remember(page) { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var reciterPick by remember { mutableStateOf(false) }
     // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
     val crop = remember(page) {
@@ -1542,19 +1546,20 @@ internal fun MushafImagePage(
                                 val hit = hitAt(off)
                                 if (hit != null) {
                                     selWord = hit; selAyah = hit.surah to hit.ayah
+                                    menuAt = off
                                     sheetAyah = hit.surah to hit.ayah
                                 }
                             },
                             onTap = { off ->
                             val hit = hitAt(off)
                             if (hit != null) {
-                                // الضغط بيحدّد الآية بس، وبعدها المستخدم يختار: قراءة أو تفسير
+                                // ضغطة عادية = تحديد الآية بس. مفيش أى حاجة بتظهر فوق الصفحة
                                 selWord = null
                                 selAyah = hit.surah to hit.ayah
-                                sheetAyah = hit.surah to hit.ayah
+                                sheetAyah = null
+                                menuAt = null
                             } else {
-                                // ضغطة بره أى آية = إلغاء التحديد وغلق القائمة
-                                selWord = null; selAyah = null; sheetAyah = null
+                                selWord = null; selAyah = null; sheetAyah = null; menuAt = null
                             }
                         }
                         )
@@ -1583,15 +1588,15 @@ internal fun MushafImagePage(
             modifier = Modifier.fillMaxSize().padding(4.dp)
                 .semantics { contentDescription = com.almuslim.app.data.Strings.t("نص صفحة المصحف") }
         )
-        // لوحة الآية: الضغط المطوّل على أى كلمة يفتحها (تشغيل الآية / التفسير / القارئ)
+        // قائمة الضغط المطوّل: صغيرة، بتظهر مكان الضغط، والصفحة تفضل نضيفة
         sheetAyah?.let { ay ->
-            AyahSheetContent(
+            AyahMenu(
                 surah = ay.first,
                 ayah = ay.second,
                 page = page,
-                onClose = { sheetAyah = null; QuranAudio.stop() },
-                onTafsir = { tafsirFor = ay; sheetAyah = null },
-                onReciter = { reciterPick = true }
+                at = menuAt ?: androidx.compose.ui.geometry.Offset.Zero,
+                onDismiss = { sheetAyah = null; menuAt = null },
+                onTafsir = { tafsirFor = ay; sheetAyah = null; menuAt = null }
             )
         }
         tafsirFor?.let { tf ->
@@ -1798,4 +1803,52 @@ internal fun AyahSheetContent(
     }
     }
     }
+}
+
+/** قائمة الضغط المطوّل على صفحة المصحف: صغيرة، مكان الضغط، ومفيش حاجة تفضل فوق الصفحة بعدها. */
+@Composable
+internal fun AyahMenu(
+    surah: Int,
+    ayah: Int,
+    page: Int,
+    at: androidx.compose.ui.geometry.Offset,
+    onDismiss: () -> Unit,
+    onTafsir: () -> Unit
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val widthDp = 190.dp
+    val widthPx = with(density) { widthDp.toPx() }
+    Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { onDismiss() }) {
+        val x = at.x.coerceIn(8f, 1000f)
+        val y = at.y.coerceIn(8f, 1400f)
+        Column(
+            Modifier
+                .width(widthDp)
+                .offset { androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt()) }
+                .clip(RoundedCornerShape(14.dp))
+                .background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
+                .padding(vertical = 4.dp)
+        ) {
+            MenuRow("قراءة الآية") { QuranAudio.playAyah(surah, ayah); onDismiss() }
+            MenuRow("قراءة السورة") {
+                QuranAudio.startSurah(ctx, surah, ayah, com.almuslim.app.data.MushafHeads.ayahCount(ctx, surah))
+                onDismiss()
+            }
+            MenuRow("التفسير") { onTafsir() }
+            MenuRow("إضافة علامة") {
+                com.almuslim.app.data.Settings(ctx).toggleAyahMark(surah, ayah, page)
+                onDismiss()
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(label: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink) }
 }

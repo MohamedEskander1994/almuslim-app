@@ -49,6 +49,29 @@ class NewScreensShotTest {
         com.almuslim.app.ui.TafsirSurahScreen(slug = "muyassar", surah = 2, onBack = {})
     }
 
+    @Test fun ayahMenu() = shot("prev-ayah-menu") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.almuslim.app.ui.AlColors.bg)) {
+            com.almuslim.app.ui.AyahMenu(
+                surah = 18, ayah = 77, page = 302,
+                at = androidx.compose.ui.geometry.Offset(320f, 700f),
+                onDismiss = {}, onTafsir = {}
+            )
+        }
+    }
+
+    @Test fun page302() = shot("prev-page302") {
+        com.almuslim.app.ui.QuranScreen(onSelectTab = {}, initialPage = 302)
+    }
+
+    @Test fun khatmaStart() = shot("prev-khatma-start") {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val s = com.almuslim.app.data.Settings(ctx)
+        listOf("fajr", "dhuhr", "asr", "maghrib", "isha").forEach { s.setKhatmaWird(it, 4) }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.almuslim.app.ui.AlColors.bg).padding(16.dp)) {
+            com.almuslim.app.ui.KhatmaBody(settings = s, currentPage = 120, onGo = {}, onAdvance = {}, onClose = {}, scrollStart = 4000)
+        }
+    }
+
     @Test fun ayahSheet() = shot("prev-ayah-sheet") {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.almuslim.app.ui.AlColors.bg).padding(10.dp)) {
             com.almuslim.app.ui.AyahSheetContent(
