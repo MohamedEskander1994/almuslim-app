@@ -278,6 +278,15 @@ internal fun KhatmaBody(
     }
     val wirdLabel = Khatma.PRAYERS.firstOrNull { it.first == wirdKey }?.second ?: ""
     val todayRange = remember(revision, currentPage, wirdKey) { Khatma.currentWirdRange(settings, currentPage, wirdKey) }
+    // الصفحه اللى عليها الدور، والسوره اللى فيها — بتظهر فى الشيت و«ابدأ الختمة» بيفتحها
+    val ctxK = androidx.compose.ui.platform.LocalContext.current
+    val nextPage = (currentPage + 1).coerceAtMost(Khatma.TOTAL)
+    val surahOfNext = remember(nextPage) {
+        runCatching {
+            val n = com.almuslim.app.data.Quran.pageMeta(ctxK)[nextPage]?.surah ?: 0
+            com.almuslim.app.data.SURAHS.firstOrNull { it.n == n }?.name.orEmpty()
+        }.getOrDefault("")
+    }
 
             Column(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState(scrollStart))) {
@@ -294,7 +303,13 @@ internal fun KhatmaBody(
                     trackColor = AlColors.raised
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("باقى " + ar2(left) + " صفحة", fontSize = 12.5.sp, color = AlColors.ink2)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("باقى " + ar2(left) + " صفحة", fontSize = 12.5.sp, color = AlColors.ink2)
+                    if (surahOfNext.isNotEmpty()) {
+                        Spacer(Modifier.weight(1f))
+                        Text("السورة: " + surahOfNext, fontSize = 12.5.sp, color = AlColors.gold, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
                 Text(com.almuslim.app.data.Strings.t("ورد بعد كل صلاة"), fontSize = 13.sp, color = AlColors.ink3)
                 Spacer(Modifier.height(8.dp))
@@ -380,6 +395,9 @@ internal fun KhatmaBody(
                                 val startPages = settings.khatmaDailyTotal.coerceAtLeast(1)
                                 Khatma.start(settings, startPages, currentPage.coerceIn(1, Khatma.TOTAL))
                                 revision++
+                                // «ابدأ الختمة» بيفتح الصفحه اللى عليها الدور
+                                onGo(nextPage)
+                                onClose()
                             },
                         contentAlignment = Alignment.Center
                     ) { Text("ابدأ الختمة", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
