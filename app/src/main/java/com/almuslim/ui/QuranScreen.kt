@@ -332,7 +332,14 @@ var MUSHAF_TANWEEN_LIFT: Map<Int, Float> = emptyMap()
 fun tanweenKey(letter: Char, mark: Char): Int = letter.code * 1000 + mark.code
 fun isAboveTanween(c: Char): Boolean = c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C'
 
-data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet(), val reveal: Boolean = false)
+data class TasmeeMask(
+    val pos: Int,
+    val wrong: Set<Int>,
+    val correct: Set<Int> = emptySet(),
+    val reveal: Boolean = false,
+    /** لو السوره بتبدأ فى نص الصفحه: بنغطى اللى فوق شريط اسمها كمان. */
+    val coverTopTo: Int? = null
+)
 
 @Composable
 internal fun MushafPage(
@@ -1108,7 +1115,8 @@ internal fun MushafImagePage(
     onNext: () -> Unit = {},
     onToggleMode: (() -> Unit)? = null,
     bookmarkRevision: Any? = null,
-    onBookmarkChanged: () -> Unit = {}
+    onBookmarkChanged: () -> Unit = {},
+    surahOverride: Int = 0
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
@@ -1158,7 +1166,7 @@ internal fun MushafImagePage(
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
     val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
     val head = heads.firstOrNull()
-    val surahNum = head?.surah ?: (meta?.surah ?: 0)
+    val surahNum = if (surahOverride > 0) surahOverride else head?.surah ?: (meta?.surah ?: 0)
     val surahName = remember(surahNum) { com.almuslim.app.data.SURAHS.firstOrNull { it.n == surahNum }?.name ?: "" }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -1358,6 +1366,15 @@ internal fun MushafImagePage(
                 // واللى اتقال صح/غلط بياخد خط تحت الكلمة.
                 tasmee?.let { m ->
                     if (!m.reveal) {
+                        // السوره بتبدأ فى نص الصفحه: اللى فوق شريط اسمها بيتغطى بردوه
+                        m.coverTopTo?.let { bandTop ->
+                            val top = oy + shift + bandTop * ky
+                            drawRect(
+                                color = paper,
+                                topLeft = Offset(ox - 4f, oy + shift - 2f),
+                                size = androidx.compose.ui.geometry.Size(dw + 8f, (top - (oy + shift)).coerceAtLeast(0f))
+                            )
+                        }
                         // كل اللى لسه ماتقالش بيتغطى بلون الورق من أول سطر مخفى لآخر الصفحه —
                         // مستطيل واحد، فمفيش سطور بتفضل مكشوفة لو بيانات الكلمات ناقصة.
                         val rows = align

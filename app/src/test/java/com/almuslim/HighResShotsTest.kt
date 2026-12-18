@@ -301,6 +301,22 @@ class HighResShotsTest {
     }
 
     @Test
+    fun tasmeeBlankSurahs() {
+        for ((n, slug) in listOf(79 to "naziat", 1 to "fatiha", 18 to "kahf", 36 to "yasin", 55 to "rahman", 67 to "mulk")) {
+            shot("tasmee-zero-" + slug + ".png") {
+                val c = LocalContext.current
+                val page = remember(n) { com.almuslim.app.data.Quran.surahStartPage(c)[n] ?: 1 }
+                TasmeeScreen(onBack = {}, initialPage = page, previewSurah = n, previewStarted = true, previewPos = 0)
+            }
+            shot("tasmee-two-" + slug + ".png") {
+                val c = LocalContext.current
+                val page = remember(n) { com.almuslim.app.data.Quran.surahStartPage(c)[n] ?: 1 }
+                TasmeeScreen(onBack = {}, initialPage = page, previewSurah = n, previewStarted = true, previewPos = 2)
+            }
+        }
+    }
+
+    @Test
     fun marksSheet() = shot("hi-mushaf-marks.png") {
         val context = LocalContext.current
         remember(context) { Settings(context).bookmarks = setOf(31, 50, 100) }

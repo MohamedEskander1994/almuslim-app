@@ -65,6 +65,8 @@ fun TasmeeScreen(
     previewWrong: Set<Int> = emptySet(),
     previewSaid: String = "",
     previewModel: OfflineModel.State? = null,
+    previewSurah: Int = 0,
+    previewStarted: Boolean = false,
 ) {
     val context = LocalContext.current
     var page by remember { mutableStateOf(initialPage) }
@@ -74,8 +76,12 @@ fun TasmeeScreen(
     var said by remember { mutableStateOf(previewSaid) }
     var listening by remember { mutableStateOf(false) }
     var voiceError by remember { mutableStateOf<String?>(null) }
-    var started by remember { mutableStateOf(previewPos > 0 || previewWrong.isNotEmpty() || previewSaid.isNotBlank()) }
+    var started by remember { mutableStateOf(previewStarted || previewPos > 0 || previewWrong.isNotEmpty() || previewSaid.isNotBlank()) }
 
+    // السوره المختاره بتتحفظ بالـID بتاعها، مش بأول سوره فى الصفحه (النازعات تبدأ فى نص صفحه النبأ)
+    var chosenSurah by remember { mutableStateOf(previewSurah) }
+    val surahNo = if (chosenSurah > 0) chosenSurah else (Quran.pageMeta(context)[page]?.surah ?: 1)
+    val surah = SURAHS.firstOrNull { it.n == surahNo } ?: SURAHS[0]
     val refPages by produceState(initialValue = emptyList<List<List<Quran.WordRef>>>(), Unit) { value = Quran.pageRefs(context) }
     val pageLines by produceState(initialValue = emptyList<List<String>>(), Unit) { value = Quran.pageLines(context) }
     val modelState: OfflineModel.State = previewModel ?: OfflineModel.state
@@ -87,8 +93,8 @@ fun TasmeeScreen(
     val controller = remember { VoiceController(context) }
     DisposableEffect(Unit) { onDispose { controller.stop() } }
 
-    val total = refPages.getOrNull(page - 1)?.sumOf { line -> line.count { it.word > 0 } } ?: 0
-    val refWords = remember(refPages, pageLines, page) {
+    // كل كلمات الصفحه بترتيبها، وبعدها بنبدأ من أول كلمه للسوره المختاره لو بتبدأ فى نص الصفحه
+    val allWords = remember(refPages, pageLines, page) {
         val lines = pageLines.getOrNull(page - 1) ?: emptyList()
         refPages.getOrNull(page - 1)?.flatMapIndexed { li, refs ->
             val line = lines.getOrNull(li).orEmpty()
@@ -97,6 +103,14 @@ fun TasmeeScreen(
             }
         } ?: emptyList()
     }
+    val wordSurahs = remember(refPages, page) {
+        refPages.getOrNull(page - 1)?.flatMap { line -> line.filter { it.word > 0 }.map { it.surah } } ?: emptyList()
+    }
+    val startOffset = remember(wordSurahs, surahNo) {
+        if (chosenSurah <= 0) 0 else wordSurahs.indexOfFirst { it == surahNo }.coerceAtLeast(0)
+    }
+    val refWords = remember(allWords, startOffset) { allWords.drop(startOffset) }
+    val total = refWords.size
     // محاذاة مقيّدة من موضع المؤشر: النص ما يتكشفيش غير بكلامه هو، والتقدّم ما يسبقش كلامه
     val match = remember(said, refWords, pos) {
         if (said.isBlank() || refWords.isEmpty()) null
@@ -107,11 +121,10 @@ fun TasmeeScreen(
     val effWrong = wrong + (match?.wrong ?: emptySet())
     val effCorrect = (match?.ok ?: emptySet()) - effWrong
     val done = total > 0 && effPos >= total
-    val surahNo = remember(page) { Quran.pageMeta(context)[page]?.surah ?: 1 }
-    val surah = SURAHS.firstOrNull { it.n == surahNo } ?: SURAHS[0]
 
-    fun goTo(p: Int) {
+    fun goTo(p: Int, keepSurah: Boolean = false) {
         page = p.coerceIn(1, 604)
+        if (!keepSurah) chosenSurah = 0
         pos = 0
         wrong = emptySet()
         said = ""
@@ -326,11 +339,27 @@ fun TasmeeScreen(
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     // التسميع بقى على صفحة الصور نفسها (نفس ترتيب الكلمات المطبوع)
+                    // شريط اسم السوره المختاره: بنغطى اللى فوقه لو السوره بتبدأ فى نص الصفحه
+                    val bandTop = remember(page, surahNo, chosenSurah) {
+                        if (chosenSurah <= 0) null
+                        else runCatching {
+                            com.almuslim.app.data.MushafHeads.list(context, page)
+                                .firstOrNull { it.surah == chosenSurah }?.y0
+                        }.getOrNull()
+                    }
                     MushafImagePage(
                         page = page,
                         onPrev = { goTo(page - 1) }, onNext = { goTo(page + 1) },
-                        tasmee = TasmeeMask(if (done) Int.MAX_VALUE else effPos, effWrong, effCorrect, reveal),
-                        bottomPad = 2.dp
+                        tasmee = TasmeeMask(
+                            if (done) Int.MAX_VALUE else startOffset + effPos,
+                            effWrong.map { startOffset + it }.toSet(),
+                            effCorrect.map { startOffset + it }.toSet(),
+                            reveal,
+                            // بنغطى اللى فوق شريط الاسم بس لما السوره تبدأ فى نص الصفحه
+                            coverTopTo = if (startOffset > 0) bandTop else null
+                        ),
+                        bottomPad = 2.dp,
+                        surahOverride = if (chosenSurah > 0) chosenSurah else 0
                     )
                 }
                 if (done) {
@@ -396,7 +425,11 @@ fun TasmeeScreen(
                     SURAHS.forEach { s2 ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                                .clickable { goTo(starts[s2.n] ?: 1); picking = false }
+                                .clickable {
+                                    chosenSurah = s2.n
+                                    goTo(starts[s2.n] ?: 1, keepSurah = true)
+                                    picking = false
+                                }
                                 .padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
