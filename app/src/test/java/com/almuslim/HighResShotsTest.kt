@@ -301,6 +301,11 @@ class HighResShotsTest {
     }
 
     @Test
+    fun tasmeeSurahList() = shot("tasmee-list.png") {
+        TasmeeScreen(onBack = {})
+    }
+
+    @Test
     fun tasmeeBlankSurahs() {
         for ((n, slug) in listOf(79 to "naziat", 1 to "fatiha", 18 to "kahf", 36 to "yasin", 55 to "rahman", 67 to "mulk")) {
             shot("tasmee-zero-" + slug + ".png") {

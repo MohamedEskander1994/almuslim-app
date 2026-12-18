@@ -198,6 +198,11 @@ class Settings(context: Context) {
         get() = prefs.getString("adhan_voice", "qatami") ?: "qatami"
         set(value) = prefs.edit { putString("adhan_voice", value) }
 
+    /** آخر نسبة تسميع لكل سوره (0-100)، و0 معناها لسه ماتسمعتش. */
+    fun tasmeeScore(surah: Int): Int = prefs.getInt("tasmee_score_" + surah, 0)
+    fun setTasmeeScore(surah: Int, percent: Int) =
+        prefs.edit { putInt("tasmee_score_" + surah, percent.coerceIn(0, 100)) }
+
     var lastPage: Int
         get() = prefs.getInt("last_page", 1)
         set(value) = prefs.edit { putInt("last_page", value) }

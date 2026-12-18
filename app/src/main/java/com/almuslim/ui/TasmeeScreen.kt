@@ -190,76 +190,21 @@ fun TasmeeScreen(
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         if (!started) {
-            Column(Modifier.fillMaxSize().background(AlColors.bg).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(com.almuslim.app.data.Strings.t("التسميع"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                            .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(AlIcons.home, contentDescription = com.almuslim.app.data.Strings.t("رجوع"), tint = AlColors.ink, modifier = Modifier.size(19.dp)) }
-                }
-                Spacer(Modifier.height(18.dp))
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp)).padding(18.dp)
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("السورة"), fontSize = 13.sp, color = AlColors.ink3)
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.raised)
-                            .border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
-                            .clickable { picking = true }.padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("سورة " + surah.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                        Text("▾", fontSize = 14.sp, color = AlColors.gold)
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Text(com.almuslim.app.data.Strings.t("الصفحة"), fontSize = 13.sp, color = AlColors.ink3)
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.raised)
-                            .border(1.dp, AlColors.line, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.card)
-                                .border(1.dp, AlColors.line, RoundedCornerShape(10.dp))
-                                .clickable(enabled = page < 604) { goTo(page + 1) },
-                            contentAlignment = Alignment.Center
-                        ) { Text("\u2190", fontSize = 16.sp, color = AlColors.ink) }
-                        Text(
-                            ar(page) + " من " + ar(604),
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
-                            textAlign = TextAlign.Center, modifier = Modifier.weight(1f)
-                        )
-                        Box(
-                            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.card)
-                                .border(1.dp, AlColors.line, RoundedCornerShape(10.dp))
-                                .clickable(enabled = page > 1) { goTo(page - 1) },
-                            contentAlignment = Alignment.Center
-                        ) { Text("\u2192", fontSize = 16.sp, color = AlColors.ink) }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(ar(total) + " كلمة فى الصفحة", fontSize = 12.sp, color = AlColors.ink2)
-                }
-                Spacer(Modifier.height(14.dp))
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AlColors.gold)
-                        .clickable { startSession() }.padding(vertical = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("ابدأ التسميع"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk)
-                }
-                Spacer(Modifier.height(14.dp))
-                OfflineCard(
-                    state = modelState,
-                    onDownload = { OfflineModel.download(context) },
-                    onDelete = { OfflineModel.delete(context) }
-                )
-            }
+            val settings = remember { com.almuslim.app.data.Settings(context) }
+            val starts = remember { Quran.surahStartPage(context) }
+            TasmeeSurahList(
+                scores = { n -> settings.tasmeeScore(n) },
+                onStart = { n ->
+                    chosenSurah = n
+                    goTo(starts[n] ?: 1, keepSurah = true)
+                    startSession()
+                },
+                onResume = { startSession() },
+                onBack = onBack,
+                modelState = modelState,
+                onDownload = { OfflineModel.download(context) },
+                onDelete = { OfflineModel.delete(context) }
+            )
         } else {
             Column(Modifier.fillMaxSize().background(AlColors.bg).padding(top = 10.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -587,6 +532,122 @@ private fun TasmeeWordsPage(
                 ),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
             )
+        }
+    }
+}
+
+/**
+ * قايمة السور للتسميع: كارت لكل سوره (رقمها فى مثمن، اسمها، مكية/مدنية · آيات · جزء)،
+ * آخر نسبة تسميع، وزرار مايك يبدأ السوره. وفوق بحث و«سمّع من أى موضع».
+ */
+@Composable
+private fun TasmeeSurahList(
+    scores: (Int) -> Int,
+    onStart: (Int) -> Unit,
+    onResume: () -> Unit,
+    onBack: () -> Unit,
+    modelState: OfflineModel.State,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val meta = remember(ctx) { com.almuslim.app.data.Quran.pageMeta(ctx) }
+    val starts = remember(ctx) { com.almuslim.app.data.Quran.surahStartPage(ctx) }
+    val shown = remember(query) {
+        val q = query.trim()
+        if (q.isEmpty()) SURAHS
+        else SURAHS.filter { it.name.contains(q) || it.n.toString() == q || ar(it.n) == q }
+    }
+    Column(Modifier.fillMaxSize().background(AlColors.bg).padding(horizontal = 14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("تسميع القرآن الكريم", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                Text("مئة وأربعة عشر سورة · رواية حفص عن عاصم", fontSize = 11.5.sp, color = AlColors.ink3)
+            }
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Icon(AlIcons.home, contentDescription = "رجوع", tint = AlColors.ink, modifier = Modifier.size(18.dp)) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AlColors.goldWash)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp)).clickable { onResume() }
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(46.dp).clip(RoundedCornerShape(999.dp)).background(AlColors.gold)
+                    .border(2.dp, AlColors.gold2, RoundedCornerShape(999.dp)),
+                contentAlignment = Alignment.Center
+            ) { Icon(AlIcons.mic, contentDescription = null, tint = AlColors.goldInk, modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("سمّع من أى موضع", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                Text("اقرأ من حفظك، ونكمل من المكان اللى وقفت عنده", fontSize = 11.5.sp, color = AlColors.ink2)
+            }
+            Text("‹", fontSize = 20.sp, color = AlColors.ink3)
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = AlColors.ink, textAlign = TextAlign.Right),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) Text("ابحث باسم السورة أو رقمها…", fontSize = 13.5.sp, color = AlColors.ink3)
+                    inner()
+                }
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+            shown.forEach { s ->
+                val juz = meta[starts[s.n] ?: 1]?.juz ?: 1
+                val score = scores(s.n)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                        .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(16.dp))
+                        .clickable { onStart(s.n) }.padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) { Text(ar(s.n), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(s.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                        Text(
+                            s.place + " · " + ar(s.ayahs) + " آية · الجزء " + ar(juz),
+                            fontSize = 11.5.sp, color = AlColors.ink3
+                        )
+                        if (score > 0) {
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                Modifier.clip(RoundedCornerShape(999.dp)).background(AlColors.ok.copy(alpha = 0.12f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text("آخر تسميع " + ar(score) + "٪", fontSize = 10.5.sp, color = AlColors.ok, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Box(
+                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable { onStart(s.n) },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(AlIcons.mic, contentDescription = "ابدأ " + s.name, tint = AlColors.gold2, modifier = Modifier.size(17.dp)) }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
         }
     }
 }
