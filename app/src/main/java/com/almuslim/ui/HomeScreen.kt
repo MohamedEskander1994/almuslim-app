@@ -81,16 +81,21 @@ private fun objIcon(key: String): Int = when (key) {
 
 private val OBJ_ICON_SIZE = 46.dp
 
-private val CIRCLES = listOf(
-    Circle("prayer", com.almuslim.app.data.Strings.t("الصلاة"), AlIcons.mosque),
-    Circle("quran", com.almuslim.app.data.Strings.t("القرآن"), AlIcons.quran),
-    Circle("hadith", com.almuslim.app.data.Strings.t("الحديث"), AlIcons.hadith),
-    Circle("adhkar", com.almuslim.app.data.Strings.t("الأذكار"), AlIcons.bookopen),
-    Circle("tasbeeh", com.almuslim.app.data.Strings.t("المسبحة"), AlIcons.flag),
-    Circle("tasmee", com.almuslim.app.data.Strings.t("التسميع"), AlIcons.mark),
-    Circle("qibla", com.almuslim.app.data.Strings.t("القبلة"), AlIcons.qibla),
-    Circle("library", com.almuslim.app.data.Strings.t("المكتبة"), AlIcons.layers)
-)
+/** الدواير بتيجي من لوحة التحكم (ظهور وترتيب واسم)، والافتراضي هو الثمانية المعتادين. */
+private fun circlesFromConfig(context: android.content.Context): List<Circle> =
+    com.almuslim.app.data.AppConfig.circles(context).map { e ->
+        val icon = when (e.key) {
+            "prayer" -> AlIcons.mosque
+            "quran" -> AlIcons.quran
+            "hadith" -> AlIcons.hadith
+            "adhkar" -> AlIcons.bookopen
+            "tasbeeh" -> AlIcons.flag
+            "tasmee" -> AlIcons.mark
+            "qibla" -> AlIcons.qibla
+            else -> AlIcons.layers
+        }
+        Circle(e.key, com.almuslim.app.data.Strings.t(e.label), icon)
+    }
 
 @Composable
 fun HomeScreen(
@@ -124,7 +129,8 @@ fun HomeScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(com.almuslim.app.data.Strings.t("المُسْلِم"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                        val ctxName = androidx.compose.ui.platform.LocalContext.current
+                        Text(com.almuslim.app.data.Strings.t(com.almuslim.app.data.AppConfig.appName(ctxName)), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
                     }
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     RoundIcon(AlIcons.gear, com.almuslim.app.data.Strings.t("الإعدادات"), onOpenSettings)
@@ -148,12 +154,16 @@ fun HomeScreen(
                 )
 
                 Spacer(Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    CIRCLES.take(4).forEach { CircleItem(it, onOpenSection) }
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    CIRCLES.drop(4).forEach { CircleItem(it, onOpenSection) }
+                val ctxCircles = androidx.compose.ui.platform.LocalContext.current
+                val circles = remember(ctxCircles) { circlesFromConfig(ctxCircles) }
+                circles.chunked(4).forEachIndexed { rowIndex, row ->
+                    if (rowIndex > 0) Spacer(Modifier.height(14.dp))
+                    Row(
+                        horizontalArrangement = if (row.size >= 4) Arrangement.SpaceBetween else Arrangement.spacedBy(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        row.forEach { CircleItem(it, onOpenSection) }
+                    }
                 }
 
                 Spacer(Modifier.height(18.dp))
@@ -435,7 +445,15 @@ private fun CircleItem(item: Circle, onOpenSection: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(item.label, style = MaterialTheme.typography.labelMedium, color = AlColors.ink2, fontWeight = FontWeight.SemiBold)
+        Text(
+            item.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = AlColors.ink2,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            lineHeight = 14.sp
+        )
     }
 }
 

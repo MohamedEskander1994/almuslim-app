@@ -222,14 +222,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://mohamedeskander1994.github.io/almuslim-app/privacy.html"))
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(com.almuslim.app.data.AppConfig.privacyUrl(context)))
                                 )
                             }
                         }
                     )
                     Divider()
-                    SettingRow(title = com.almuslim.app.data.Strings.t("التواصل"), value = "محمد السيد إسكندر - 01013940384", onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:01013940384"))) }
+                    val contactName = com.almuslim.app.data.AppConfig.contactName(context)
+                    val contactPhone = com.almuslim.app.data.AppConfig.contactPhone(context)
+                    SettingRow(title = com.almuslim.app.data.Strings.t("التواصل"), value = "$contactName - $contactPhone", onClick = {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$contactPhone"))) }
                     })
                 }
             }

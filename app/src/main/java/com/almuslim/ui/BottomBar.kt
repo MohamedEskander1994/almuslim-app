@@ -31,6 +31,16 @@ enum class AlTab(val label: String, val iconRes: Int) {
     Radio(com.almuslim.app.data.Strings.t("الإذاعة"), com.almuslim.app.R.drawable.ic_bar_radio)
 }
 
+/** مفاتيح تبويبات الشريط السفلي في لوحة التحكم. */
+private fun tabFor(key: String): AlTab? = when (key) {
+    "home" -> AlTab.Home
+    "prayer" -> AlTab.Prayer
+    "quran" -> AlTab.Quran
+    "adhkar" -> AlTab.Adhkar
+    "radio" -> AlTab.Radio
+    else -> null
+}
+
 @Composable
 fun AlBottomBar(
     active: AlTab,
@@ -59,7 +69,12 @@ fun AlBottomBar(
                 .padding(vertical = if (compact) 4.dp else 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            AlTab.entries.forEach { tab ->
+            val ctxBar = androidx.compose.ui.platform.LocalContext.current
+            val order = androidx.compose.runtime.remember(ctxBar) {
+                com.almuslim.app.data.AppConfig.tabs(ctxBar).mapNotNull { e -> tabFor(e.key) }
+                    .ifEmpty { AlTab.entries.toList() }
+            }
+            order.forEach { tab ->
                 val isActive = tab == active
                 val live = tab == AlTab.Radio && RadioPlayback.playing
                 Column(

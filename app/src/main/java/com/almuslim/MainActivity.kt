@@ -130,6 +130,9 @@ class MainActivity : ComponentActivity() {
         AdhanReceiver.ensureChannel(this)
         // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت
         com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+        // إعدادات اللوحة: نقرا آخر نسخة محفوظة فورًا، وبنجيب الأحدث في الخلفية
+        com.almuslim.app.data.AppConfig.load(this)
+        com.almuslim.app.data.AppConfig.refresh(this)
         // افتراضيات اللوحة (أذكار المسبحة، ورد الختمة، كتب المكتبة) بتتحدّث في الخلفية
         com.almuslim.app.data.Defaults.refresh(this)
         askForNotifications()

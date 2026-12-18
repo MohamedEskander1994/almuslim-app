@@ -57,9 +57,9 @@ object Strings {
 
     /** ترجمة نص واجهة. لو مفيش ترجمة أو اللغة عربي بيرجّع العربي زي ما هو. */
     fun t(ar: String): String {
-        if (lang == Lang.AR) return ar
+        if (lang == Lang.AR) return AppConfig.text(ar) ?: ar
         val v = map[ar]?.get(lang.code)
-        if (v.isNullOrBlank()) return ar
+        if (v.isNullOrBlank()) return AppConfig.text(ar) ?: ar
         return digits(v)
     }
 

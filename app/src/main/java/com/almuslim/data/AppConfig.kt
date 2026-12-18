@@ -1,0 +1,195 @@
+package com.almuslim.app.data
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * إعدادات التطبيق العامة اللي بتتحكم فيها لوحة التحكم (مفتاح app_config في جدول app_settings).
+ * مستند JSON واحد: اسم التطبيق، سطر التواصل، رابط الخصوصية، دوائر الرئيسية،
+ * تبويبات الشريط السفلي، ونصوص الواجهة.
+ *
+ * التطبيق بيقرأ آخر نسخة محفوظة عند الفتح (بيشتغل أوفلاين زي ما هو)،
+ * وبيجيب الأحدث في الخلفية وبيطبّقه لو رقم النسخة أكبر.
+ * الافتراضيات هنا هي القيم الحالية بالحرف، فلو المستند مش موجود مفيش أي تغيير.
+ */
+object AppConfig {
+
+    private const val BASE = "https://syxjciwipyirpflovljv.supabase.co/rest/v1/app_settings"
+    private const val KEY = "sb_publishable_4z61UsGfbA1NZMWcDaPipQ_d_6jrpi-"
+    private const val PREFS = "almuslim"
+    private const val CACHE = "app_config_json"
+    private const val VERSION = "app_config_version"
+
+    const val DEFAULT_NAME = "المُسْلِم"
+    const val DEFAULT_CONTACT_NAME = "محمد السيد إسكندر"
+    const val DEFAULT_CONTACT_PHONE = "01013940384"
+    const val DEFAULT_PRIVACY = "https://mohamedeskander1994.github.io/almuslim-app/privacy.html"
+
+    data class Entry(val key: String, val label: String, val on: Boolean)
+
+    data class Snapshot(
+        val version: Int,
+        val appName: String,
+        val contactName: String,
+        val contactPhone: String,
+        val privacyUrl: String,
+        val circles: List<Entry>,
+        val tabs: List<Entry>,
+        val strings: Map<String, String>,
+        val announce: String
+    )
+
+    val DEFAULT_CIRCLES = listOf(
+        Entry("prayer", "الصلاة", true),
+        Entry("quran", "القرآن", true),
+        Entry("hadith", "الحديث", true),
+        Entry("adhkar", "الأذكار", true),
+        Entry("tasbeeh", "المسبحة", true),
+        Entry("tasmee", "التسميع", true),
+        Entry("qibla", "القبلة", true),
+        Entry("library", "المكتبة", true)
+    )
+
+    val DEFAULT_TABS = listOf(
+        Entry("home", "الرئيسية", true),
+        Entry("prayer", "الصلاة", true),
+        Entry("quran", "القرآن", true),
+        Entry("adhkar", "الأذكار", true),
+        Entry("radio", "الإذاعة", true)
+    )
+
+    val DEFAULTS = Snapshot(
+        version = 0,
+        appName = DEFAULT_NAME,
+        contactName = DEFAULT_CONTACT_NAME,
+        contactPhone = DEFAULT_CONTACT_PHONE,
+        privacyUrl = DEFAULT_PRIVACY,
+        circles = DEFAULT_CIRCLES,
+        tabs = DEFAULT_TABS,
+        strings = emptyMap(),
+        announce = ""
+    )
+
+    @Volatile
+    private var memo: Snapshot? = null
+
+    @Volatile
+    private var overrides: Map<String, String> = emptyMap()
+
+    /** قراءة النسخة المحفوظة فورًا (من غير نت). */
+    fun load(context: Context) {
+        val raw = context.getSharedPreferences(PREFS, 0).getString(CACHE, null) ?: return
+        val parsed = runCatching { parse(raw) }.getOrNull() ?: return
+        memo = parsed
+        overrides = parsed.strings
+    }
+
+    fun snapshot(context: Context?): Snapshot {
+        memo?.let { return it }
+        if (context != null) load(context)
+        return memo ?: DEFAULTS
+    }
+
+    fun appName(context: Context?): String = snapshot(context).appName.ifBlank { DEFAULT_NAME }
+
+    fun contactName(context: Context?): String = snapshot(context).contactName.ifBlank { DEFAULT_CONTACT_NAME }
+
+    fun contactPhone(context: Context?): String = snapshot(context).contactPhone.ifBlank { DEFAULT_CONTACT_PHONE }
+
+    fun privacyUrl(context: Context?): String = snapshot(context).privacyUrl.ifBlank { DEFAULT_PRIVACY }
+
+    /** الدوائر الظاهرة بترتيبها، ولو كلهن مخفيين نرجع للافتراضي عشان الرئيسية ما تفضاش. */
+    fun circles(context: Context?): List<Entry> =
+        snapshot(context).circles.filter { it.on }.ifEmpty { DEFAULT_CIRCLES }
+
+    /** تبويبات الشريط السفلي الظاهرة بترتيبها. */
+    fun tabs(context: Context?): List<Entry> =
+        snapshot(context).tabs.filter { it.on }.ifEmpty { DEFAULT_TABS }
+
+    fun announce(context: Context?): String = snapshot(context).announce
+
+    /** نص الواجهة المعدّل من اللوحة، أو null لو مفيش تعديل. */
+    fun text(ar: String): String? = overrides[ar]
+
+    /** بينزّل أحدث نسخة في الخلفية ويطبّقها لو رقمها أكبر من المحفوظ. */
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        Thread {
+            val raw = runCatching { download() }.getOrNull() ?: return@Thread
+            val fresh = runCatching { parse(raw) }.getOrNull() ?: return@Thread
+            val prefs = app.getSharedPreferences(PREFS, 0)
+            if (fresh.version <= prefs.getInt(VERSION, 0)) return@Thread
+            prefs.edit().putString(CACHE, raw).putInt(VERSION, fresh.version).apply()
+            memo = fresh
+            overrides = fresh.strings
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun download(): String {
+        val conn = URL("$BASE?select=value&key=eq.app_config").openConnection() as HttpURLConnection
+        return try {
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("apikey", KEY)
+            conn.setRequestProperty("Cache-Control", "no-cache")
+            if (conn.responseCode != 200) throw IllegalStateException("HTTP " + conn.responseCode)
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val rows = org.json.JSONArray(body)
+            val row = if (rows.length() > 0) rows.optJSONObject(0) else null
+            row?.optString("value").orEmpty()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun entries(root: JSONObject, name: String, defs: List<Entry>): List<Entry> {
+        val arr = root.optJSONArray(name) ?: return defs
+        val out = ArrayList<Entry>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val key = o.optString("key").trim()
+            if (key.isEmpty()) continue
+            val def = defs.firstOrNull { it.key == key }
+            val label = o.optString("label").trim().ifBlank { def?.label ?: key }
+            out.add(Entry(key, label, o.optBoolean("on", true)))
+        }
+        return out.ifEmpty { defs }
+    }
+
+    fun parse(raw: String): Snapshot {
+        val root = JSONObject(raw)
+        val app = root.optJSONObject("app") ?: JSONObject()
+        val strings = LinkedHashMap<String, String>()
+        root.optJSONObject("strings")?.let { o ->
+            for (key in o.keys()) {
+                val v = o.optString(key).trim()
+                if (v.isNotEmpty() && v != key) strings[key] = v
+            }
+        }
+        return Snapshot(
+            version = root.optInt("version", 0),
+            appName = app.optString("name").trim().ifBlank { DEFAULT_NAME },
+            contactName = app.optString("contactName").trim().ifBlank { DEFAULT_CONTACT_NAME },
+            contactPhone = app.optString("contactPhone").trim().ifBlank { DEFAULT_CONTACT_PHONE },
+            privacyUrl = app.optString("privacyUrl").trim().ifBlank { DEFAULT_PRIVACY },
+            circles = entries(root, "circles", DEFAULT_CIRCLES),
+            tabs = entries(root, "tabs", DEFAULT_TABS),
+            strings = strings,
+            announce = root.optString("announce").trim()
+        )
+    }
+
+    /** للاختبارات والرسم: تطبيق مستند مباشرة من غير نت. */
+    fun useForTest(raw: String) {
+        val parsed = parse(raw)
+        memo = parsed
+        overrides = parsed.strings
+    }
+
+    fun resetForTest() {
+        memo = null
+        overrides = emptyMap()
+    }
+}
