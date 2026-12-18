@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -221,11 +222,12 @@ internal fun KhatmaBody(
     scrollStart: Int = 0
 ) {
     var revision by remember { mutableStateOf(0) }
+    val completedPage = remember(revision, currentPage) { settings.khatmaCompletedPage.takeIf { it >= 0 } ?: currentPage }
     val daily = settings.khatmaDaily
     val running = settings.khatmaDaily > 0
     val khatmaCtx = androidx.compose.ui.platform.LocalContext.current
     val juzStarts = remember(khatmaCtx) { Khatma.juzStartPages(khatmaCtx) }
-    val firstJuz = Khatma.juzOfPage(juzStarts, currentPage)
+    val firstJuz = Khatma.juzOfPage(juzStarts, completedPage)
     fun juzText(pages: Int): String {
         if (pages <= 0) return "٠"
         val jv = Khatma.juzValue(juzStarts, firstJuz, pages)
@@ -237,17 +239,21 @@ internal fun KhatmaBody(
             else -> ar2(whole) + "٫" + ar2(tenths)
         }
     }
-    val percent = Khatma.percent(currentPage)
-    val left = Khatma.remaining(currentPage)
-    val daysLeft = Khatma.daysLeft(daily, currentPage)
-    val wirdKey = remember(revision) {
-        Khatma.currentWirdKey(java.time.ZonedDateTime.now(com.almuslim.app.prayer.PrayerCalc.ZONE), settings)
+    val percent = Khatma.percent(completedPage)
+    val left = Khatma.remaining(completedPage)
+    val daysLeft = Khatma.daysLeft(daily, completedPage)
+    val prayerZone = settings.zone
+    val now by produceState(java.time.ZonedDateTime.now(prayerZone), prayerZone) {
+        while (true) {
+            value = java.time.ZonedDateTime.now(prayerZone)
+            kotlinx.coroutines.delay(15_000L)
+        }
     }
-    val wirdLabel = Khatma.PRAYERS.firstOrNull { it.first == wirdKey }?.second ?: ""
-    val todayRange = remember(revision, currentPage, wirdKey) { Khatma.currentWirdRange(settings, currentPage, wirdKey) }
+    val wird = remember(revision, now, completedPage) { Khatma.currentWird(now, settings, completedPage) }
+    val todayRange = wird?.pages
     // الصفحه اللى عليها الدور، والسوره اللى فيها — بتظهر فى الشيت و«ابدأ الختمة» بيفتحها
     val ctxK = androidx.compose.ui.platform.LocalContext.current
-    val nextPage = (currentPage + 1).coerceAtMost(Khatma.TOTAL)
+    val nextPage = (completedPage + 1).coerceAtMost(Khatma.TOTAL)
     val surahOfNext = remember(nextPage) {
         runCatching {
             val n = com.almuslim.app.data.Quran.pageMeta(ctxK)[nextPage]?.surah ?: 0
@@ -258,13 +264,13 @@ internal fun KhatmaBody(
             Column(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState(scrollStart))) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("الصفحة " + ar2(currentPage) + " من " + ar2(Khatma.TOTAL), fontSize = 14.sp, color = AlColors.ink, fontWeight = FontWeight.SemiBold)
+                    Text("الصفحة " + ar2(completedPage) + " من " + ar2(Khatma.TOTAL), fontSize = 14.sp, color = AlColors.ink, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     Text(com.almuslim.app.data.Strings.t("الإنجاز ٪") + ar2(percent), fontSize = 13.5.sp, color = AlColors.ink, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
-                    progress = { currentPage.toFloat() / Khatma.TOTAL },
+                    progress = { completedPage.toFloat() / Khatma.TOTAL },
                     modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(999.dp)),
                     color = AlColors.gold,
                     trackColor = AlColors.raised
@@ -318,7 +324,7 @@ internal fun KhatmaBody(
                 )
                 Spacer(Modifier.height(16.dp))
                 Spacer(Modifier.height(4.dp))
-                if (todayRange == null && Khatma.started(settings)) {
+                if (left == 0 && Khatma.started(settings)) {
                     Spacer(Modifier.height(14.dp))
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
@@ -383,13 +389,13 @@ internal fun KhatmaBody(
                     ) {
                         Column {
                             Text(
-                                todayRange?.let { "ورد " + wirdLabel + ": صفحة " + ar2(it.first) + " – " + ar2(it.last) }
-                                    ?: com.almuslim.app.data.Strings.t("خلصت الختمة"),
+                                wird?.let { "ورد " + it.label + ": صفحة " + ar2(it.pages.first) + " – " + ar2(it.pages.last) }
+                                    ?: if (left == 0) "خلصت الختمة" else "مفيش ورد محدد",
                                 fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                if (todayRange != null) "الختمة فى " + ar2(daysLeft) + " يوم" else "تمت الختمة",
+                                if (todayRange != null) "الختمة فى " + ar2(daysLeft) + " يوم" else if (left == 0) "تمت الختمة" else "",
                                 fontSize = 12.sp, color = AlColors.ink2
                             )
                         }
@@ -408,9 +414,11 @@ internal fun KhatmaBody(
                                 Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
                                     .background(AlColors.ink)
                                     .clickable {
-                                        onAdvance(range.last)
-                                        if (range.last >= Khatma.TOTAL) settings.khatmaDoneAt = System.currentTimeMillis()
-                                        revision++
+                                        if (wird != null && settings.completeKhatmaWird(wird.slotAt, range.last)) {
+                                            onAdvance(range.last)
+                                            if (range.last >= Khatma.TOTAL) settings.khatmaDoneAt = System.currentTimeMillis()
+                                            revision++
+                                        }
                                     },
                                 contentAlignment = Alignment.Center
                             ) { Text("أنتهيت من الوِرد", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.bg) }

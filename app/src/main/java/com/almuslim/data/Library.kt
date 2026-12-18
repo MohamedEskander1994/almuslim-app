@@ -56,7 +56,8 @@ object Library {
                     )
                 )
             }
-            out.add(LibrarySection(s.optString("id"), s.optString("name"), books))
+            val visible = books.filter { it.id !in Defaults.hiddenBooks(context) }
+            if (visible.isNotEmpty()) out.add(LibrarySection(s.optString("id"), s.optString("name"), visible))
         }
         cache = out
         return out

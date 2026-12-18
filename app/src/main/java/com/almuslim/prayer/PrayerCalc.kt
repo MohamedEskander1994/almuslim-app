@@ -126,10 +126,11 @@ object PrayerCalc {
         lat: Double,
         lng: Double,
         method: CalcMethod = CalcMethods.EGYPTIAN,
-        asrHanafi: Boolean = false
+        asrHanafi: Boolean = false,
+        zone: ZoneId = ZONE
     ): List<PrayerEntry> {
         val jd = julian(date.year, date.monthValue, date.dayOfMonth) - lng / (15.0 * 24.0)
-        val tzHours = date.atTime(12, 0).atZone(ZONE).offset.totalSeconds / 3600.0
+        val tzHours = date.atTime(12, 0).atZone(zone).offset.totalSeconds / 3600.0
 
         val guesses = mapOf(
             "fajr" to 5.0 / 24.0,
@@ -160,7 +161,7 @@ object PrayerCalc {
             "isha" to com.almuslim.app.data.Strings.t("العشاء")
         )
 
-        val startOfDay = date.atStartOfDay(ZONE)
+        val startOfDay = date.atStartOfDay(zone)
         return labels.map { (key, label) ->
             val hours = solar.getValue(key) + tzHours - lng / 15.0
             val seconds = Math.round(hours * 3600.0)

@@ -37,17 +37,23 @@ object Khatma {
         "isha" to "العشاء"
     )
 
-    /** آخر صلاة دخل وقتها دلوقتى (الورد اللي المفروض تقراه). */
-    fun currentWirdKey(now: java.time.ZonedDateTime, settings: Settings): String {
-        val gov = settings.governorate
-        val entries = com.almuslim.app.prayer.PrayerCalc.timesFor(
-            now.toLocalDate(), gov.lat, gov.lng, settings.calcMethod, settings.asrHanafi
-        )
-        var key = "fajr"
-        for (e in entries) {
-            if (e.key in setOf("fajr", "dhuhr", "asr", "maghrib", "isha") && !e.at.isAfter(now)) key = e.key
-        }
-        return key
+    data class Wird(val key: String, val label: String, val slotAt: Long, val pages: IntRange)
+
+    /** Select the latest due, unfinished configured slot, or the next one. */
+    fun currentWird(now: java.time.ZonedDateTime, settings: Settings, completedPage: Int): Wird? {
+        val local = now.withZoneSameInstant(settings.zone)
+        val place = settings.governorate
+        val date = local.toLocalDate()
+        val prayerOrder = PRAYERS.toMap()
+        val slots = (0L..2L).flatMap { days ->
+            com.almuslim.app.prayer.PrayerCalc.timesFor(
+                date.plusDays(days), place.lat, place.lng, settings.calcMethod, settings.asrHanafi, settings.zone
+            )
+        }.filter { it.key in prayerOrder && settings.khatmaWird(it.key) > 0 && it.at.toEpochSecond() > settings.khatmaCompletedSlot }
+            .sortedBy { it.at.toInstant() }
+        val slot = slots.lastOrNull { !it.at.isAfter(local) } ?: slots.firstOrNull() ?: return null
+        val range = currentWirdRange(settings, completedPage, slot.key) ?: return null
+        return Wird(slot.key, prayerOrder.getValue(slot.key), slot.at.toEpochSecond(), range)
     }
 
     /** ورد الصلاة الحالية، أو null لو مفيش صفحات محددة. */
@@ -61,14 +67,17 @@ object Khatma {
 
     fun start(settings: Settings, daily: Int, page: Int = 1) {
         settings.khatmaDaily = daily
+        settings.markKhatmaPlanCustom()
         settings.khatmaStartPage = page.coerceIn(1, TOTAL)
-        settings.khatmaStartDay = LocalDate.now().toEpochDay()
+        settings.khatmaStartDay = LocalDate.now(settings.zone).toEpochDay()
+        settings.resetKhatmaProgress(page.coerceIn(0, TOTAL))
     }
 
     fun reset(settings: Settings) {
         settings.khatmaDaily = 0
         settings.khatmaStartDay = 0L
         settings.khatmaStartPage = 1
+        settings.resetKhatmaProgress()
     }
 
     // ===== حدود الأجزاء الحقيقية فى المصحف (مش ٢٠ صفحة ثابتة) =====

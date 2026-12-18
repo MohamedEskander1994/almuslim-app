@@ -216,7 +216,22 @@ class Settings(context: Context) {
 
     /** عدد صفحات ورد كل صلاة من الخمس. */
     fun khatmaWird(key: String): Int = prefs.getInt("khatma_wird_" + key, 0)
-    fun setKhatmaWird(key: String, pages: Int) = prefs.edit { putInt("khatma_wird_" + key, pages.coerceIn(0, 100)) }
+
+    /** تعديل المستخدم نفسه — بعد كده افتراضيات اللوحة ما بتغيّرش ورده. */
+    fun setKhatmaWird(key: String, pages: Int) = prefs.edit {
+        putInt("khatma_wird_" + key, pages.coerceIn(0, 100))
+        putBoolean("khatma_wird_custom", true)
+    }
+
+    /** قيمة افتراضية من لوحة التحكم، من غير ما تتعلّم كتعديل من المستخدم. */
+    fun setKhatmaWirdDefault(key: String, pages: Int) =
+        prefs.edit { putInt("khatma_wird_" + key, pages.coerceIn(0, 100)) }
+
+    val khatmaWirdCustom: Boolean get() = prefs.getBoolean("khatma_wird_custom", false)
+
+    val khatmaPlanCustom: Boolean get() = prefs.getBoolean("khatma_plan_custom", false)
+
+    fun markKhatmaPlanCustom() = prefs.edit { putBoolean("khatma_plan_custom", true) }
     /** إجمالى ورد اليوم من الخمس صلوات. */
     val khatmaDailyTotal: Int
         get() = listOf("fajr", "dhuhr", "asr", "maghrib", "isha").sumOf { khatmaWird(it) }
@@ -257,6 +272,23 @@ class Settings(context: Context) {
     var khatmaStartPage: Int
         get() = prefs.getInt("khatma_start_page", 1)
         set(value) = prefs.edit { putInt("khatma_start_page", value) }
+
+    val khatmaCompletedPage: Int get() = prefs.getInt("khatma_completed_page", -1)
+    val khatmaCompletedSlot: Long get() = prefs.getLong("khatma_completed_slot", Long.MIN_VALUE)
+
+    fun resetKhatmaProgress(page: Int = -1) = prefs.edit {
+        putInt("khatma_completed_page", page)
+        remove("khatma_completed_slot")
+    }
+
+    fun completeKhatmaWird(slot: Long, page: Int): Boolean {
+        if (slot <= khatmaCompletedSlot || page <= khatmaCompletedPage) return false
+        prefs.edit {
+            putInt("khatma_completed_page", page)
+            putLong("khatma_completed_slot", slot)
+        }
+        return true
+    }
 
     fun observeQuranFontSize(onChange: (Int) -> Unit): () -> Unit {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

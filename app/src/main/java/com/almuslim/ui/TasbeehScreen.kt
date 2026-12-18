@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.testTag
 
 data class TasbeehPreset(val id: String, val text: String, val label: String, val target: Int)
 
@@ -98,15 +99,25 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tasbeeh", Context.MODE_PRIVATE) }
     var customs by remember { mutableStateOf(loadCustoms(prefs)) }
-    val allPresets = remember(customs) { TASBEEH_PRESETS + customs }
+    // القائمة الأساسية بتيجي من لوحة التحكم (أذكار وأعداد)، والمستخدم بيضيف عليها
+    val published = remember { com.almuslim.app.data.Defaults.tasbih(context).map { TasbeehPreset(it.id, it.text, it.label, it.target) } }
+    val allPresets = remember(customs, published) { published + customs }
     var chosenId by remember { mutableStateOf(prefs.getString("chosen", "") ?: "") }
     val chosen = allPresets.firstOrNull { it.id == chosenId } ?: allPresets.firstOrNull() ?: NO_PRESET
     var adding by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<TasbeehPreset?>(null) }
     var editing by remember { mutableStateOf<TasbeehPreset?>(null) }
-    var target by remember(chosen.id) { mutableStateOf(prefs.getInt("target_" + chosen.id, chosen.target)) }
+    var target by remember(chosen.id) { mutableStateOf(prefs.getInt("target_" + chosen.id, chosen.target).coerceAtLeast(1)) }
     var count by remember(chosen.id) { mutableStateOf(prefs.getInt("count_" + chosen.id, 0)) }
     val complete = target > 0 && count >= target
+    fun finished(item: TasbeehPreset): Boolean = if (item.id == chosen.id) complete else
+        prefs.getInt("count_" + item.id, 0) >= prefs.getInt("target_" + item.id, item.target).coerceAtLeast(1)
+    fun nextUnfinished(): TasbeehPreset? {
+        val current = allPresets.indexOfFirst { it.id == chosen.id }
+        val ordered = allPresets.drop(current + 1) + allPresets.take((current + 1).coerceAtLeast(0))
+        return ordered.firstOrNull { it.id != chosen.id && !finished(it) }
+    }
+    val listComplete = allPresets.isNotEmpty() && allPresets.all(::finished)
     var statsRevision by remember { mutableStateOf(0) }
     // تابات المسبحة: التسبيح / المزيد
     // 0 = التسبيح، 1 = إضافة، 2 = المزيد
@@ -123,7 +134,15 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     }
     val tick = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 40) }.getOrNull() }
     DisposableEffect(Unit) { onDispose { runCatching { tick?.release() } } }
-    // خلاص العدد: هزة واحدة بس وقت الوصول للعدد، ومفيش انتقال تلقائى لذكر تانى
+    // Handle a completed selection left by an older app version, or picked from the list.
+    LaunchedEffect(tab, chosen.id, complete, listComplete, allPresets) {
+        if (tab == 0 && complete && !listComplete) {
+            nextUnfinished()?.let {
+                prefs.edit().putString("chosen", it.id).apply()
+                chosenId = it.id
+            }
+        }
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -139,17 +158,21 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
 
                 if (tab == 0) {
                     Box(
-                        Modifier.fillMaxWidth().weight(1f).clickable {
-                            if (!complete && allPresets.isNotEmpty()) {
-                                count += 1
-                                prefs.edit().putInt("count_" + chosen.id, count).apply()
-                                if (sound) runCatching { com.almuslim.app.data.ClickSound.play(context) }
-                                // اهتزاز بس فى نهاية الذكر: هزتين عند اكتمال العدد، ومفيش هزة مع كل ضغطة
-                                if (haptic && com.almuslim.app.data.Settings(context).adhkarVibrate &&
-                                    target > 0 && count == target
-                                ) runCatching { com.almuslim.app.data.Haptics.strong(context) }
+                        Modifier.fillMaxWidth().weight(1f).testTag("tasbeeh-count-area").clickable {
+                            if (count < target && allPresets.isNotEmpty() && (chosenId.isBlank() || chosenId == chosen.id)) {
+                                val nextCount = count + 1
+                                count = nextCount
                                 val dayKey = "day_" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                                prefs.edit().putInt(dayKey, prefs.getInt(dayKey, 0) + 1).apply()
+                                val editor = prefs.edit().putInt("count_" + chosen.id, nextCount)
+                                    .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
+                                val next = if (nextCount == target) nextUnfinished() else null
+                                if (next != null) editor.putString("chosen", next.id)
+                                editor.apply()
+                                if (next != null) chosenId = next.id
+                                if (sound) runCatching { com.almuslim.app.data.ClickSound.play(context) }
+                                if (haptic && nextCount == target && com.almuslim.app.data.Settings(context).adhkarVibrate) {
+                                    runCatching { com.almuslim.app.data.Haptics.strong(context) }
+                                }
                             }
                         },
                         contentAlignment = Alignment.Center
@@ -200,10 +223,9 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                     }
                                     Text("من " + target, fontSize = 12.5.sp, color = AlColors.ink2)
                                     Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        if (complete) com.almuslim.app.data.Strings.t("أكتمل الوِرد") else com.almuslim.app.data.Strings.t("اضغط للعدّ"),
-                                        fontSize = 11.5.sp, color = AlColors.ink3
-                                    )
+                                    if (!complete && allPresets.isNotEmpty()) {
+                                        Text(com.almuslim.app.data.Strings.t("اضغط للعدّ"), fontSize = 11.5.sp, color = AlColors.ink3)
+                                    }
                                 }
                             }
                         }
@@ -227,17 +249,22 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
-                            if (complete) {
-                                // خلص العد: «بداية جديدة» تحت تبدأ من الأول تانى
+                            if (listComplete) {
+                                Text("اكتمل", style = MaterialTheme.typography.labelLarge, color = AlColors.ink, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(6.dp))
                                 Box(
                                     Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
                                         .background(AlColors.gold)
                                         .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
                                         .clickable {
-                                            val id = chosen.id
-                                            prefs.edit().putString("chosen", id).putInt("count_" + id, 0).apply()
-                                            chosenId = id
-                                            count = 0
+                                            val first = allPresets.firstOrNull()
+                                            if (first != null) {
+                                                val editor = prefs.edit().putString("chosen", first.id)
+                                                allPresets.forEach { editor.putInt("count_" + it.id, 0) }
+                                                editor.apply()
+                                                chosenId = first.id
+                                                count = 0
+                                            }
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -470,10 +497,12 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                         val next = customs + item
                         customs = next
                         saveCustoms(prefs, next)
-                        chosenId = id
-                        prefs.edit().putString("chosen", id).putInt("target_" + id, countTarget).putInt("count_" + id, 0).apply()
-                        target = countTarget
-                        count = 0
+                        val editor = prefs.edit().putInt("target_" + id, countTarget).putInt("count_" + id, 0)
+                        if (allPresets.isEmpty()) {
+                            chosenId = id
+                            editor.putString("chosen", id)
+                        }
+                        editor.apply()
                         adding = false
                     }
                 )

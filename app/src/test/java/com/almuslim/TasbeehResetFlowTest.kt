@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
 import android.graphics.Canvas
 import android.graphics.Bitmap
@@ -52,26 +53,39 @@ class TasbeehResetFlowTest {
         capture("tasbeeh-cleared-after-reopen")
     }
 
-    @Test fun restartKeepsTheSelectedDhikrAndZeroesOnlyIt() {
-        prefs.edit().putString("customs", """[{"id":"first","text":"سبحان الله","label":"الأول","target":100},{"id":"last","text":"الله أكبر","label":"الأخير","target":100}]""")
-            .putString("chosen", "last").putInt("count_first", 100).putInt("count_last", 17).commit()
+    @Test fun advancesInOrderAndRestartsTheWholeListWithoutClearingStats() {
+        prefs.edit().putString("customs", """[{"id":"first","text":"سبحان الله","label":"الأول","target":1},{"id":"second","text":"الحمد لله","label":"الثاني","target":2},{"id":"last","text":"الله أكبر","label":"الأخير","target":1}]""")
+            .putString("chosen", "first").putInt("day_2026-12-18", 279).putBoolean("haptic", false).putBoolean("sound", false).commit()
         val opened = mutableStateOf(true)
-        rule.setContent { AlMuslimTheme { if (opened.value) TasbeehScreen(onBack = {}, initialManage = true) } }
-        rule.onNodeWithText("سبحان الله").performClick()
+        rule.setContent { AlMuslimTheme { if (opened.value) TasbeehScreen(onBack = {}) } }
+        fun countOnce() { rule.onNodeWithTag("tasbeeh-count-area").performClick(); rule.waitForIdle() }
+        rule.onNodeWithText("سبحان الله").assertIsDisplayed()
+        countOnce()
+        rule.onNodeWithText("الحمد لله").assertIsDisplayed()
+        rule.onNodeWithText("بداية جديدة").assertDoesNotExist()
+        countOnce()
+        rule.onNodeWithText("الحمد لله").assertIsDisplayed()
+        countOnce()
+        rule.onNodeWithText("الله أكبر").assertIsDisplayed()
+        rule.onNodeWithText("بداية جديدة").assertDoesNotExist()
+        countOnce()
+        rule.onNodeWithText("اكتمل").assertIsDisplayed()
+        rule.onNodeWithText("بداية جديدة").assertIsDisplayed()
+        capture("tasbeeh-list-complete")
         rule.onNodeWithText("بداية جديدة").performTouchInput { click() }
         rule.onNodeWithText("سبحان الله").assertIsDisplayed()
-        capture("tasbeeh-restart-same-dhikr")
         rule.onNodeWithText("بداية جديدة").assertDoesNotExist()
+        capture("tasbeeh-list-restart")
         rule.runOnIdle {
             assertEquals("first", prefs.getString("chosen", ""))
-            assertEquals(0, prefs.getInt("count_first", -1))
-            assertEquals(17, prefs.getInt("count_last", -1))
+            for (id in listOf("first", "second", "last")) assertEquals(0, prefs.getInt("count_" + id, -1))
+            assertEquals(283, prefs.all.filterKeys { it.startsWith("day_") }.values.sumOf { it as Int })
             opened.value = false
         }
         rule.waitForIdle()
         rule.runOnIdle { opened.value = true }
-        rule.onNodeWithText("سبحان الله").performClick()
-        rule.onNodeWithText("بداية جديدة").assertDoesNotExist()
+        rule.onNodeWithText("سبحان الله").assertIsDisplayed()
+        rule.onNodeWithText("اكتمل").assertDoesNotExist()
     }
     private fun capture(name: String) {
         lateinit var bitmap: Bitmap
