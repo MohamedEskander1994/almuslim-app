@@ -788,6 +788,12 @@ var CFG_APP = {
   contactPhone: '01013940384',
   privacyUrl: 'https://mohamedeskander1994.github.io/almuslim-app/privacy.html'
 };
+var CFG_METHODS = [['egypt','الهيئة المصرية العامة للمساحة'],['umm_alqura','أم القرى'],['mwl','رابطة العالم الإسلامي'],['isna','أمريكا الشمالية (ISNA)'],['karachi','كراتشي'],['dubai','دبي'],['kuwait','الكويت'],['qatar','قطر'],['turkey','تركيا'],['singapore','سنغافورة'],['tehran','طهران']];
+var CFG_PRAYERS = [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
+var CFG_RECITERS = [['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبدالباسط عبدالصمد'],['Abdurrahmaan_As-Sudais_192kbps','عبدالرحمن السديس'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Nasser_Alqatami_128kbps','ناصر القطامي'],['Hudhaify_128kbps','علي الحذيفي'],['Husary_Mujawwad_64kbps','الحصري مجوّد'],['Minshawy_Teacher_128kbps','المنشاوي معلّم'],['Ghamadi_40kbps','سعد الغامدي']];
+var CFG_TAFSIR = [['ar-tafsir-muyassar','التفسير الميسر'],['ar-tafseer-al-saddi','تفسير السعدي'],['ar-tafsir-al-wasit','التفسير الوسيط'],['ar-tafsir-ibn-kathir','تفسير ابن كثير'],['ar-tafsir-al-tabari','تفسير الطبري'],['ar-tafseer-al-qurtubi','تفسير القرطبي'],['ar-tafsir-al-baghawi','تفسير البغوي']];
+var CFG_PAPERS = [['white','أبيض ناصع'],['cream','ورق كريمي'],['parchment','ورق دافئ'],['green','أخضر هادي'],['grey','رمادي فاتح']];
+var CFG_DEF = { calc_method:'egypt', asr_hanafi:false, enabled:['fajr','dhuhr','asr','maghrib','isha'], remind_minutes:10, adhan_on:true, adhan_sound:'full', adhan_voice:'qatami', quran_reciter:'Alafasy_128kbps', quran_font_size:19, mushaf_image_pages_v2:true, mushaf_paper:'white', tafsir_slug:'ar-tafsir-muyassar', library_font_size:18, hadith_font_size:17 };
 
 function cfgNormalize(doc){
   doc = doc || {};
@@ -817,8 +823,12 @@ function cfgNormalize(doc){
     },
     circles: list('circles', CFG_CIRCLES),
     tabs: list('tabs', CFG_TABS),
+    reciters: list('reciters', CFG_RECITERS),
+    tafsir: list('tafsir', CFG_TAFSIR),
+    papers: list('papers', CFG_PAPERS),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
-    announce: String(doc.announce || '')
+    announce: String(doc.announce || ''),
+    defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {}
   };
 }
 
@@ -840,9 +850,17 @@ function loadConfig(){
   });
 }
 
-function cfgRows(kind){
+function cfgListOf(kind){
   var d = S.cfg.doc;
-  var list = kind === 'circle' ? d.circles : d.tabs;
+  if (kind === 'circle') return d.circles;
+  if (kind === 'tab') return d.tabs;
+  if (kind === 'reciter') return d.reciters;
+  if (kind === 'tafsir') return d.tafsir;
+  return d.papers;
+}
+
+function cfgRows(kind){
+  var list = cfgListOf(kind);
   return list.map(function(e, i){
     return '<div class="row" data-cfg="' + kind + '" data-i="' + i + '" style="margin:5px 0">' +
       '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
@@ -872,6 +890,63 @@ function cfgStringsCard(){
   return h;
 }
 
+function cfgDef(){
+  var d = S.cfg.doc.defaults || {};
+  function pick(k, fallback){ return (d[k] === undefined || d[k] === null || d[k] === '') ? fallback : d[k]; }
+  return {
+    calc_method: pick('calc_method', CFG_DEF.calc_method),
+    asr_hanafi: d.asr_hanafi === undefined ? CFG_DEF.asr_hanafi : !!d.asr_hanafi,
+    enabled: Array.isArray(d.enabled) && d.enabled.length ? d.enabled : CFG_DEF.enabled.slice(),
+    remind_minutes: Number(pick('remind_minutes', CFG_DEF.remind_minutes)),
+    adhan_on: d.adhan_on === undefined ? CFG_DEF.adhan_on : !!d.adhan_on,
+    adhan_sound: pick('adhan_sound', CFG_DEF.adhan_sound),
+    adhan_voice: pick('adhan_voice', CFG_DEF.adhan_voice),
+    quran_reciter: pick('quran_reciter', CFG_DEF.quran_reciter),
+    quran_font_size: Number(pick('quran_font_size', CFG_DEF.quran_font_size)),
+    mushaf_image_pages_v2: d.mushaf_image_pages_v2 === undefined ? CFG_DEF.mushaf_image_pages_v2 : !!d.mushaf_image_pages_v2,
+    mushaf_paper: pick('mushaf_paper', CFG_DEF.mushaf_paper),
+    tafsir_slug: pick('tafsir_slug', CFG_DEF.tafsir_slug),
+    library_font_size: Number(pick('library_font_size', CFG_DEF.library_font_size)),
+    hadith_font_size: Number(pick('hadith_font_size', CFG_DEF.hadith_font_size))
+  };
+}
+
+function cfgOpts(pairs, value){
+  return pairs.map(function(p){
+    return '<option value="' + esc(p[0]) + '"' + (p[0] === value ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
+  }).join('');
+}
+
+function cfgDefaultsCard(){
+  var f = cfgDef();
+  var h = '<div class="card"><h3>افتراضيات الصلاة</h3>' +
+    '<p class="mut">دي الافتراضيات لأي مستخدم لسه مظبطش حاجة بنفسه. اللي المستخدم غيّره بنفسه ما بيتغيّرش عليه.</p>' +
+    '<div class="row"><div class="grow"><label for="d-method">طريقة حساب المواقيت</label><select id="d-method">' + cfgOpts(CFG_METHODS, f.calc_method) + '</select></div>' +
+    '<div class="grow"><label for="d-remind">التنبيه قبل الأذان (دقايق)</label><input id="d-remind" type="number" min="0" max="60" value="' + f.remind_minutes + '"></div></div>' +
+    '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-asr" type="checkbox"' + (f.asr_hanafi ? ' checked' : '') + '> العصر بالظل مرتين (حنفي)</label>' +
+    '<label class="row" style="font-weight:400"><input id="d-adhan" type="checkbox"' + (f.adhan_on ? ' checked' : '') + '> الأذان شغال</label>' +
+    '<div class="row"><div class="grow"><label for="d-sound">صوت الأذان</label><select id="d-sound"><option value="full"' + (f.adhan_sound === 'full' ? ' selected' : '') + '>أذان كامل</option><option value="short"' + (f.adhan_sound === 'short' ? ' selected' : '') + '>تكبير فقط</option></select></div></div>' +
+    '<p class="mut" style="margin:10px 0 2px"><b>الصلوات الظاهرة</b></p><div class="row">' +
+    CFG_PRAYERS.map(function(p){
+      return '<label class="row" style="font-weight:400;margin-left:12px"><input type="checkbox" data-prayer="' + p[0] + '"' + (f.enabled.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + '</label>';
+    }).join('') + '</div></div>';
+
+  h += '<div class="card"><h3>افتراضيات القرآن</h3>' +
+    '<div class="row"><div class="grow"><label for="d-reciter">القارئ الافتراضي</label><select id="d-reciter">' + cfgOpts(CFG_RECITERS, f.quran_reciter) + '</select></div>' +
+    '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(CFG_PAPERS, f.mushaf_paper) + '</select></div></div>' +
+    '<div class="row"><div class="grow"><label for="d-qfont">حجم خط المصحف</label><input id="d-qfont" type="number" min="15" max="40" value="' + f.quran_font_size + '"></div>' +
+    '<div class="grow"><label for="d-tafsir">التفسير الافتراضي</label><select id="d-tafsir">' + cfgOpts(CFG_TAFSIR, f.tafsir_slug) + '</select></div></div>' +
+    '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-images" type="checkbox"' + (f.mushaf_image_pages_v2 ? ' checked' : '') + '> صفحات المصحف تفتح كصور (لو مقفول: وضع النص)</label>' +
+    '<div class="row"><div class="grow"><label for="d-libfont">حجم خط المكتبة</label><input id="d-libfont" type="number" min="14" max="30" value="' + f.library_font_size + '"></div>' +
+    '<div class="grow"><label for="d-hadfont">حجم خط الحديث</label><input id="d-hadfont" type="number" min="15" max="26" value="' + f.hadith_font_size + '"></div></div></div>';
+
+  h += '<div class="card"><h3>قوايم التطبيق</h3><p class="mut">شيل العلامة عشان تخفي أي قارئ أو تفسير أو لون ورق من الشاشة. الترتيب بـ▲▼.</p>' +
+    '<p class="mut" style="margin:10px 0 2px"><b>القراء</b></p>' + cfgRows('reciter') +
+    '<p class="mut" style="margin:10px 0 2px"><b>نسخ التفسير</b></p>' + cfgRows('tafsir') +
+    '<p class="mut" style="margin:10px 0 2px"><b>خلفيات الورق</b></p>' + cfgRows('paper') + '</div>';
+  return h;
+}
+
 function renderConfig(){
   var d = S.cfg.doc;
   var h = '<div class="card"><h2>إعدادات التطبيق</h2>' +
@@ -884,6 +959,7 @@ function renderConfig(){
     '</div>';
   h += '<div class="card"><h3>دوائر الرئيسية</h3><p class="mut">شيل العلامة من أي دائرة عايز تخفيها، وحرّكها بـ▲▼. الترتيب هو ترتيب الظهور في الرئيسية.</p>' + cfgRows('circle') + '</div>';
   h += '<div class="card"><h3>الشريط السفلي</h3><p class="mut">نفس الحكاية: الظهور والترتيب.</p>' + cfgRows('tab') + '</div>';
+  h += cfgDefaultsCard();
   h += cfgStringsCard();
   h += '<div class="card"><p><button class="b" data-act="cfg-save" type="button">حفظ ونشر للتطبيق</button></p>' +
     '<p class="mut">الحفظ بيزوّد رقم نسخة الإعدادات، والتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
@@ -906,7 +982,7 @@ function renderConfig(){
 function cfgCollect(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-cfg]'), function(row){
     var kind = row.getAttribute('data-cfg'), i = Number(row.getAttribute('data-i'));
-    var list = kind === 'circle' ? S.cfg.doc.circles : S.cfg.doc.tabs;
+    var list = cfgListOf(kind);
     if (!list[i]) return;
     var lab = row.querySelector('[data-f=label]').value.trim();
     list[i].label = lab || list[i].label;
@@ -920,6 +996,35 @@ function cfgCollect(){
   if (cphone) S.cfg.doc.app.contactPhone = cphone.value.trim() || CFG_APP.contactPhone;
   var privacy = document.getElementById('cfg-privacy');
   if (privacy) S.cfg.doc.app.privacyUrl = privacy.value.trim() || CFG_APP.privacyUrl;
+  var dv = {};
+  function val(id){ var el = document.getElementById(id); return el ? el.value : ''; }
+  function num(id, fallback, min, max){
+    var n = parseInt(val(id), 10);
+    if (!(n >= min)) n = fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+  function on(id){ var el = document.getElementById(id); return el ? !!el.checked : false; }
+  if (document.getElementById('d-method')) {
+    dv.calc_method = val('d-method') || CFG_DEF.calc_method;
+    dv.asr_hanafi = on('d-asr');
+    dv.remind_minutes = num('d-remind', CFG_DEF.remind_minutes, 0, 60);
+    dv.adhan_on = on('d-adhan');
+    dv.adhan_sound = val('d-sound') === 'short' ? 'short' : 'full';
+    dv.adhan_voice = (S.cfg.doc.defaults && S.cfg.doc.defaults.adhan_voice) || CFG_DEF.adhan_voice;
+    dv.quran_reciter = val('d-reciter') || CFG_DEF.quran_reciter;
+    dv.quran_font_size = num('d-qfont', CFG_DEF.quran_font_size, 15, 40);
+    dv.mushaf_image_pages_v2 = on('d-images');
+    dv.mushaf_paper = val('d-paper') || CFG_DEF.mushaf_paper;
+    dv.tafsir_slug = val('d-tafsir') || CFG_DEF.tafsir_slug;
+    dv.library_font_size = num('d-libfont', CFG_DEF.library_font_size, 14, 30);
+    dv.hadith_font_size = num('d-hadfont', CFG_DEF.hadith_font_size, 15, 26);
+    var en = [];
+    Array.prototype.forEach.call(document.querySelectorAll('[data-prayer]'), function(el){
+      if (el.checked) en.push(el.getAttribute('data-prayer'));
+    });
+    dv.enabled = en.length ? en : CFG_DEF.enabled.slice();
+    S.cfg.doc.defaults = dv;
+  }
   var strings = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
     var key = el.getAttribute('data-str'), v = el.value.trim();
@@ -1198,7 +1303,7 @@ document.addEventListener('click', function(ev){
   if (a === 'cfg-up' || a === 'cfg-down') {
     try { cfgCollect(); } catch (e) {}
     var kind2 = t.dataset.kind, idx = Number(t.dataset.i), step = a === 'cfg-up' ? -1 : 1;
-    var arr = kind2 === 'circle' ? S.cfg.doc.circles : S.cfg.doc.tabs, j2 = idx + step;
+    var arr = cfgListOf(kind2), j2 = idx + step;
     if (j2 < 0 || j2 >= arr.length) return;
     var tmp = arr[idx]; arr[idx] = arr[j2]; arr[j2] = tmp;
     return renderConfig();
