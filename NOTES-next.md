@@ -242,3 +242,8 @@ ar-tafsir-al-tabari, ar-tafseer-al-qurtubi, ar-tafseer-al-saddi, ar-tafsir-al-ba
 - مادة زجاجية: ui/Glass.kt (glassSurface / glassCircle / GlassBackdrop). الخلفية فيها 3 هالات + blur(70dp) على Android 12+. مطبّقة على الرئيسية بس (هيدر، أذكار، قراءة، دوائر، كارت المواقيت). مستني موافقة قبل التعميم.
 - في Robolectric البلور نفسه مش بيترندر — الشفافية واللمعة بس.
 - HomePreviewTest.renderHomeDark: لازم AlColors.palette = null + dark = true بعد setup وإلا بيفضل نهاري.
+
+## قاعدة ثابتة (١٨ ديسمبر ٢٠٢٦)
+«والمصحف يبقى زى ماهو الاصلى بدون لعب» — صور صفحات المصحف (assets/mushaf) تفضل زى الأصل بالظبط.
+ممنوع أى تعديل على الصور من دلوقتى: لا علامات ربع الجزء، لا مسافات، لا هوامش، لا أرقام آيات.
+أى شغل المصحف هيبقى فى الكود/العرض بس، مش فى الصورة.
