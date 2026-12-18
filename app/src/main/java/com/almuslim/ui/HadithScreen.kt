@@ -202,90 +202,31 @@ private fun HadithBookReader(collection: HadithCollection, book: HadithBook, onB
     val items by produceState(initialValue = emptyList<HadithItem>(), collection.id, book.number) {
         value = withContext(Dispatchers.IO) { Hadith.hadithsOfBook(context, collection.id, book.number) }
     }
-    val prefs = remember { com.almuslim.app.data.Settings(context) }
-    var hadithSize by remember { mutableStateOf(prefs.hadithFontSize) }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)
-            .padding(top = 14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // سهم الرجوع على اليمين
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(book.title.ifBlank { "كتاب " + ar(book.number) }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                Text(
-                    collection.name + " · " + ar(book.count) + " حديث",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AlColors.ink3
-                )
+    // نفس قارئ المكتبة والتفسير: الحديث بيبقى صفحات، ورقم الحديث فى أول كل حديث
+    val texts = remember(items) {
+        val out = ArrayList<String>()
+        var buf = StringBuilder()
+        items.forEach { item ->
+            val piece = ar(item.number.toIntOrNull() ?: 0) + ") " + item.text.trim()
+            if (buf.isNotEmpty() && buf.length + piece.length > 900) {
+                out.add(buf.toString().trim())
+                buf = StringBuilder()
             }
+            if (buf.isNotEmpty()) buf.append("\n\n")
+            buf.append(piece)
         }
-        Spacer(Modifier.height(8.dp))
-        // حجم نص الحديث: صغير / متوسط / كبير / كبير جدا
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.card)
-                .border(1.dp, AlColors.line, RoundedCornerShape(14.dp)).padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            listOf(15 to com.almuslim.app.data.Strings.t("صغير"), 18 to com.almuslim.app.data.Strings.t("متوسط"), 21 to com.almuslim.app.data.Strings.t("كبير"), 24 to com.almuslim.app.data.Strings.t("كبير جدا")).forEach { (sz, label) ->
-                val sel = hadithSize == sz
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                        .background(if (sel) AlColors.goldWash else AlColors.card)
-                        .border(1.dp, if (sel) AlColors.line2 else AlColors.line, RoundedCornerShape(10.dp))
-                        .clickable { hadithSize = sz; prefs.hadithFontSize = sz }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        label, fontSize = 12.5.sp,
-                        fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold,
-                        color = if (sel) AlColors.gold else AlColors.ink
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        if (items.isEmpty()) {
-            Text(com.almuslim.app.data.Strings.t("بيتحمّل…"), style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
-        } else {
-            LazyColumn(Modifier.fillMaxSize().padding(bottom = 20.dp)) {
-                items(items, key = { it.number + "-" + it.text.take(12) }) { item ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (AlColors.dark) androidx.compose.ui.graphics.Color(0xFF1B1F24) else androidx.compose.ui.graphics.Color(0xFFFBF6EC))
-                            .border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 18.dp, vertical = 16.dp)
-                    ) {
-                        Box(
-                            Modifier.size(28.dp).clip(CircleShape).background(AlColors.goldWash),
-                            contentAlignment = Alignment.Center
-                        ) { Text(item.number, fontSize = 11.sp, color = AlColors.gold, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            item.text,
-                            fontSize = hadithSize.sp,
-                            lineHeight = (hadithSize * 2.05f).sp,
-                            color = if (AlColors.dark) AlColors.ink else androidx.compose.ui.graphics.Color(0xFF2A2622),
-                            style = TextStyle(
-                                textDirection = TextDirection.Rtl,
-                                fontFamily = hadithFont(context),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Justify
-                            )
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                }
-            }
-        }
+        if (buf.isNotEmpty()) out.add(buf.toString().trim())
+        if (out.isEmpty()) out.add(com.almuslim.app.data.Strings.t("بيتحمّل…"))
+        out
     }
+    com.almuslim.app.ui.BookReader(
+        book = com.almuslim.app.data.LibraryBook(
+            id = -(20000 + collection.id.hashCode() % 1000 + book.number),
+            name = book.title.ifBlank { "كتاب " + ar(book.number) },
+            author = collection.name + " · " + ar(book.count) + " حديث",
+            pages = texts.size
+        ),
+        onBack = onBack,
+        customTexts = texts
+    )
 }

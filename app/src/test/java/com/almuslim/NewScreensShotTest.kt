@@ -131,4 +131,16 @@ class NewScreensShotTest {
     @Test fun hadithBook() = shot("prev-hadith-book") {
         com.almuslim.app.ui.HadithScreen(onBack = {}, initialCollectionId = "bukhari", initialBook = 1)
     }
+
+    @Test fun tasmeeBefore() = shot("prev-tasmee-before") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 1, bottomPad = 0.dp, tasmee = com.almuslim.app.ui.TasmeeMask(0, emptySet()))
+        }
+    }
+
+    @Test fun tasmeeAfter() = shot("prev-tasmee-after") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            com.almuslim.app.ui.MushafImagePage(page = 1, bottomPad = 0.dp, tasmee = com.almuslim.app.ui.TasmeeMask(9, emptySet()))
+        }
+    }
 }

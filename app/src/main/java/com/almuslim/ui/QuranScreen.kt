@@ -1377,109 +1377,26 @@ internal fun MushafImagePage(
                 // واللى اتقال صح/غلط بياخد خط تحت الكلمة.
                 tasmee?.let { m ->
                     if (!m.reveal) {
-                        // التغطية على شبكة السطور المطبوعة نفسها (مش على قائمة الكلمات)،
-                        // فالصفحات اللى بيانات كلماتها ناقصة مابيسيبش فيها سطر مكشوف.
+                        // كل اللى لسه ماتقالش بيتغطى بلون الورق من أول سطر مخفى لآخر الصفحه —
+                        // مستطيل واحد، فمفيش سطور بتفضل مكشوفة لو بيانات الكلمات ناقصة.
                         val rows = align
                         if (rows != null) {
-                            val byLine = words.groupBy { it.line }
-                            val firstWordRow = lineRow.values.minOrNull() ?: 0
-                            val lastWordRow = lineRow.values.maxOrNull() ?: (rows.size - 1)
-                            // آخر سطر فيه كلام مخفى
-                            var lastHiddenRow = -1
-                            for ((ln, ws) in byLine) {
-                                val startIdx = words.indexOf(ws.first())
-                                if (startIdx >= 0 && startIdx >= m.pos) {
-                                    val r = lineRow[ln] ?: continue
-                                    if (r > lastHiddenRow) lastHiddenRow = r
+                            val firstHiddenRow = words.withIndex()
+                                .mapNotNull { (i, w) -> if (i >= m.pos) lineRow[w.line] else null }
+                                .minOrNull()
+                            if (firstHiddenRow != null) {
+                                var topImg = rows.getOrNull(firstHiddenRow)?.get(2)
+                                var r = firstHiddenRow
+                                while (topImg == null && r < rows.size) { r++; topImg = rows.getOrNull(r)?.get(2) }
+                                if (topImg != null) {
+                                    val top = oy + shift + topImg * ky - 6f
+                                    drawRect(
+                                        color = paper,
+                                        topLeft = Offset(ox - 4f, top),
+                                        size = androidx.compose.ui.geometry.Size(dw + 8f, (oy + shift + dh) - top + 6f)
+                                    )
                                 }
                             }
-                            // سطور من أول سطر مخفى لآخر سطر فى الصفحة (عشان الذيل الناقص كمان)
-                            val from = (lineRow.filter { (ln, _) ->
-                                val idx = words.indexOfFirst { it.line == ln }
-                                idx >= 0 && idx >= m.pos
-                            }.values.minOrNull()) ?: return@let
-                            for (i in from..rows.lastIndex) {
-                                val row = rows[i] ?: continue
-                                // بنسيب سطر اسم السورة والبسملة باينين
-                                if (i < firstWordRow) continue
-                                // سطر فيه اسم سورة أو بسملة مابنغطيهوش
-                                val rowTopImg = row[2]
-                                val rowBotImg = row[3]
-                                val overlapsBand = heads.any { hd -> rowBotImg > hd.y0 - 6 && rowTopImg < hd.y1 + 6 }
-                                if (overlapsBand) continue
-                                if (i > lastWordRow && i > lastHiddenRow && lastHiddenRow >= 0 && i > lastHiddenRow) { /* الذيل بيتغطى */ }
-                                val top = oy + shift + row[2] * ky
-                                val hgt = (row[3] - row[2]) * ky
-                                val left = ox + row[6] * kx
-                                val right = ox + row[7] * kx
-                                drawRect(
-                                    color = paper,
-                                    topLeft = Offset(minOf(left, right) - 2f, top - hgt * 0.04f),
-                                    size = androidx.compose.ui.geometry.Size(
-                                        kotlin.math.abs(right - left) + 4f,
-                                        hgt * 1.08f
-                                    )
-                                )
-                            }
-                            // شرطات رمادية مكان كل كلمة مخفية (شكل المرجع)
-                            val dashCol = androidx.compose.ui.graphics.Color(0xFFB9B4A6)
-                            words.forEachIndexed { wi, wb ->
-                                if (wi < m.pos) return@forEachIndexed
-                                val r = wordRect(wb)
-                                if (heads.any { hd -> r[1] + r[3] > hd.y0 - 6 && r[1] < hd.y1 + 6 }) return@forEachIndexed
-                                val l = ox + r[0] * kx
-                                val t = oy + shift + r[1] * ky
-                                val ww = r[2] * kx
-                                val hh = r[3] * ky
-                                val dh = (hh * 0.13f).coerceAtLeast(2.5f)
-                                drawRoundRect(
-                                    color = dashCol,
-                                    topLeft = Offset(l + ww * 0.08f, t + hh * 0.52f - dh / 2f),
-                                    size = androidx.compose.ui.geometry.Size(ww * 0.84f, dh),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(dh / 2f)
-                                )
-                            }
-                            // أرقام الآيات فوق الغطا: دايرة ورقية صغيرة ورقمها جواها
-                            val byAyah = words.groupBy { it.surah to it.ayah }
-                            byAyah.forEach { (sa, ws) ->
-                                val idxFirst = words.indexOf(ws.first())
-                                if (idxFirst < 0 || idxFirst < m.pos) return@forEach
-                                val boxes = ws.map { wordRect(it) }
-                                if (boxes.isEmpty()) return@forEach
-                                val leftMost = boxes.minByOrNull { it[0] }!!
-                                val lineH = leftMost[3] * ky
-                                val rr = (lineH * 0.30f).coerceIn(4f, 14f)
-                                val cx = (ox + leftMost[0] * kx - rr - 2f).coerceIn(ox + rr + 1f, ox + dw - rr - 1f)
-                                val cy = oy + shift + (leftMost[1] + leftMost[3] / 2f) * ky
-                                if (rr > 2f) {
-                                    drawCircle(paper, rr, Offset(cx, cy))
-                                    drawCircle(inkGreen.copy(alpha = 0.85f), rr, Offset(cx, cy), style = Stroke(1.6f))
-                                    val txt = ar(sa.second)
-                                    val lay = measurer.measure(
-                                        androidx.compose.ui.text.AnnotatedString(txt),
-                                        style = androidx.compose.ui.text.TextStyle(
-                                            color = inkGreen,
-                                            fontSize = with(density) { (rr * 1.25f).toSp() }
-                                        )
-                                    )
-                                    drawText(lay, topLeft = Offset(cx - lay.size.width / 2f, cy - lay.size.height / 2f))
-                                }
-                            }
-                        }
-                    } else {
-                        words.forEachIndexed { i, wb ->
-                            val col = when {
-                                i in m.wrong -> androidx.compose.ui.graphics.Color(0xFFD64545)
-                                i in m.correct -> androidx.compose.ui.graphics.Color(0xFF2E9E6B)
-                                else -> return@forEachIndexed
-                            }
-                            val r = wordRect(wb)
-                            drawRoundRect(
-                                color = col,
-                                topLeft = Offset(ox + r[0] * kx, oy + shift + r[1] * ky + r[3] * ky - 3f),
-                                size = androidx.compose.ui.geometry.Size(r[2] * kx, 3f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f)
-                            )
                         }
                     }
                 }
