@@ -70,4 +70,63 @@ object Khatma {
         settings.khatmaStartDay = 0L
         settings.khatmaStartPage = 1
     }
+
+    // ===== حدود الأجزاء الحقيقية فى المصحف (مش ٢٠ صفحة ثابتة) =====
+
+    /** جزء -> أول صفحة فيه، من بيانات المصحف نفسه. */
+    fun juzStartPages(context: android.content.Context): Map<Int, Int> {
+        val meta = com.almuslim.app.data.Quran.pageMeta(context)
+        val out = LinkedHashMap<Int, Int>()
+        meta.toSortedMap().forEach { (page, m) -> if (!out.containsKey(m.juz)) out[m.juz] = page }
+        return out
+    }
+
+    /** الجزء اللى الصفحة دى واقعة فيه. */
+    fun juzOfPage(starts: Map<Int, Int>, page: Int): Int =
+        starts.entries.lastOrNull { it.value <= page }?.key ?: 1
+
+    /** عدد صفحات الجزء ده بالظبط. */
+    fun pagesInJuz(starts: Map<Int, Int>, juz: Int): Int {
+        val start = starts[juz] ?: return 0
+        val next = starts[juz + 1] ?: (TOTAL + 1)
+        return next - start
+    }
+
+    /** صفحات أول [count] جزء بداية من الجزء [firstJuz]. */
+    fun pagesForJuzs(starts: Map<Int, Int>, firstJuz: Int, count: Int): Int {
+        if (count <= 0) return 0
+        var sum = 0
+        for (i in 0 until count) sum += pagesInJuz(starts, firstJuz + i)
+        return sum
+    }
+
+    /** كام جزء كامل داخل [pages] بداية من [firstJuz]. */
+    fun fullJuzs(starts: Map<Int, Int>, firstJuz: Int, pages: Int): Int {
+        if (pages <= 0) return 0
+        var acc = 0
+        var n = 0
+        while (true) {
+            val len = pagesInJuz(starts, firstJuz + n)
+            if (len <= 0 || acc + len > pages) return n
+            acc += len
+            n++
+        }
+    }
+
+    /** قيمة الأجزاء اللى بتغطيها [pages] (مثلاً ١٫٥ جزء) — بالحدود الحقيقية. */
+    fun juzValue(starts: Map<Int, Int>, firstJuz: Int, pages: Int): Double {
+        if (pages <= 0) return 0.0
+        var acc = 0
+        var n = 0
+        while (true) {
+            val len = pagesInJuz(starts, firstJuz + n)
+            if (len <= 0) return n.toDouble()
+            if (acc + len >= pages) {
+                val rest = pages - acc
+                return n + rest.toDouble() / len
+            }
+            acc += len
+            n++
+        }
+    }
 }

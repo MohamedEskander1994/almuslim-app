@@ -256,6 +256,20 @@ internal fun KhatmaBody(
     var revision by remember { mutableStateOf(0) }
     val daily = remember(revision) { settings.khatmaDaily }
     val running = remember(revision) { Khatma.started(settings) }
+    val khatmaCtx = androidx.compose.ui.platform.LocalContext.current
+    val juzStarts = remember(khatmaCtx) { Khatma.juzStartPages(khatmaCtx) }
+    val firstJuz = Khatma.juzOfPage(juzStarts, currentPage)
+    fun juzText(pages: Int): String {
+        if (pages <= 0) return "٠"
+        val jv = Khatma.juzValue(juzStarts, firstJuz, pages)
+        val whole = jv.toInt()
+        val tenths = ((jv - whole) * 10.0 + 0.5).toInt()
+        return when {
+            tenths == 0 -> ar2(whole)
+            tenths >= 10 -> ar2(whole + 1)
+            else -> ar2(whole) + "٫" + ar2(tenths)
+        }
+    }
     val percent = Khatma.percent(currentPage)
     val left = Khatma.remaining(currentPage)
     val daysLeft = Khatma.daysLeft(daily, currentPage)
@@ -317,8 +331,8 @@ internal fun KhatmaBody(
                 Spacer(Modifier.height(6.dp))
                 val prayerSum = settings.khatmaDailyTotal
                 Text(
-                    "إجمالى الصلوات " + ar2(prayerSum) + " صفحة",
-                    fontSize = 11.5.sp, color = AlColors.ink3
+                    "إجمالى الصلوات " + ar2(prayerSum) + " صفحة = " + juzText(prayerSum) + " جزء",
+                    fontSize = 12.sp, color = AlColors.ink2
                 )
                 Spacer(Modifier.height(16.dp))
                 Spacer(Modifier.height(4.dp))
@@ -358,11 +372,8 @@ internal fun KhatmaBody(
             }
                 // الورد اليومى بالأجزاء + خطة الأيام
                 val dailyPages = settings.khatmaDaily
-                val dailyJuzLabel = when {
-                    dailyPages <= 0 -> "٠"
-                    dailyPages % 20 == 0 -> ar2(dailyPages / 20)
-                    else -> ar2(dailyPages / 20) + "٫" + ar2(((dailyPages % 20) * 10 + 10) / 20)
-                }
+                val fullJuzs = Khatma.fullJuzs(juzStarts, firstJuz, dailyPages)
+                val dailyJuzLabel = juzText(dailyPages)
                 val setDaily: (Int) -> Unit = { pages ->
                     val n = pages.coerceIn(0, Khatma.TOTAL)
                     settings.khatmaDaily = n
@@ -390,20 +401,18 @@ internal fun KhatmaBody(
                             Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.raised)
                                 .border(1.dp, AlColors.line2, RoundedCornerShape(9.dp))
                                 .clickable {
-                                    val juz = if (dailyPages % 20 == 0) dailyPages / 20 else (dailyPages / 20) + 1
-                                    setDaily(((juz - 1).coerceAtLeast(0)) * 20)
+                                    setDaily(Khatma.pagesForJuzs(juzStarts, firstJuz, (fullJuzs - 1).coerceAtLeast(0)))
                                 },
                             contentAlignment = Alignment.Center
                         ) { Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink) }
                         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(dailyJuzLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                            Text("جزء", fontSize = 10.5.sp, color = AlColors.ink2)
+                            Text("جزء · " + ar2(Khatma.pagesInJuz(juzStarts, firstJuz + fullJuzs)) + " ص", fontSize = 9.5.sp, color = AlColors.ink2)
                         }
                         Box(
                             Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.gold)
                                 .clickable {
-                                    val juz = if (dailyPages % 20 == 0) dailyPages / 20 else (dailyPages / 20) + 1
-                                    setDaily((juz + 1) * 20)
+                                    setDaily(Khatma.pagesForJuzs(juzStarts, firstJuz, fullJuzs + 1))
                                 },
                             contentAlignment = Alignment.Center
                         ) { Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
