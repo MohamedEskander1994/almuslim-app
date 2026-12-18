@@ -111,7 +111,8 @@ internal fun MushafMoreSheet(
                     Text(com.almuslim.app.data.Strings.t("خلفية الصفحة"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        com.almuslim.app.data.MushafPaper.options.forEach { opt ->
+                        val paperIds = com.almuslim.app.data.AppConfig.papers(context).map { it.key }
+                        com.almuslim.app.data.MushafPaper.options.filter { it.id in paperIds }.forEach { opt ->
                             val on = com.almuslim.app.data.MushafPaper.selected == opt.id
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(

@@ -21,6 +21,7 @@ object AppConfig {
     private const val PREFS = "almuslim"
     private const val CACHE = "app_config_json"
     private const val VERSION = "app_config_version"
+    private const val APPLIED = "app_config_applied"
 
     const val DEFAULT_NAME = "المُسْلِم"
     const val DEFAULT_CONTACT_NAME = "محمد السيد إسكندر"
@@ -38,7 +39,11 @@ object AppConfig {
         val circles: List<Entry>,
         val tabs: List<Entry>,
         val strings: Map<String, String>,
-        val announce: String
+        val announce: String,
+        val defaults: JSONObject?,
+        val reciters: List<Entry>,
+        val tafsir: List<Entry>,
+        val papers: List<Entry>
     )
 
     val DEFAULT_CIRCLES = listOf(
@@ -60,6 +65,15 @@ object AppConfig {
         Entry("radio", "الإذاعة", true)
     )
 
+    /** القراء الافتراضيون — نفس القائمة الحالية بالحرف. */
+    val DEFAULT_RECITERS: List<Entry> = com.almuslim.app.quran.quranReciters.map { Entry(it.id, it.name, true) }
+
+    /** نسخ التفسير الافتراضية. */
+    val DEFAULT_TAFSIR: List<Entry> = Tafsir.editions.map { Entry(it.slug, it.name, true) }
+
+    /** خلفيات صفحة المصحف. */
+    val DEFAULT_PAPERS: List<Entry> = MushafPaper.options.map { Entry(it.id, it.label, true) }
+
     val DEFAULTS = Snapshot(
         version = 0,
         appName = DEFAULT_NAME,
@@ -69,7 +83,11 @@ object AppConfig {
         circles = DEFAULT_CIRCLES,
         tabs = DEFAULT_TABS,
         strings = emptyMap(),
-        announce = ""
+        announce = "",
+        defaults = null,
+        reciters = DEFAULT_RECITERS,
+        tafsir = DEFAULT_TAFSIR,
+        papers = DEFAULT_PAPERS
     )
 
     @Volatile
@@ -84,6 +102,7 @@ object AppConfig {
         val parsed = runCatching { parse(raw) }.getOrNull() ?: return
         memo = parsed
         overrides = parsed.strings
+        runCatching { applyDefaults(context) }
     }
 
     fun snapshot(context: Context?): Snapshot {
@@ -108,6 +127,15 @@ object AppConfig {
     fun tabs(context: Context?): List<Entry> =
         snapshot(context).tabs.filter { it.on }.ifEmpty { DEFAULT_TABS }
 
+    fun reciters(context: Context?): List<Entry> =
+        snapshot(context).reciters.filter { it.on }.ifEmpty { DEFAULT_RECITERS }
+
+    fun tafsirEditions(context: Context?): List<Entry> =
+        snapshot(context).tafsir.filter { it.on }.ifEmpty { DEFAULT_TAFSIR }
+
+    fun papers(context: Context?): List<Entry> =
+        snapshot(context).papers.filter { it.on }.ifEmpty { DEFAULT_PAPERS }
+
     fun announce(context: Context?): String = snapshot(context).announce
 
     /** نص الواجهة المعدّل من اللوحة، أو null لو مفيش تعديل. */
@@ -124,6 +152,7 @@ object AppConfig {
             prefs.edit().putString(CACHE, raw).putInt(VERSION, fresh.version).apply()
             memo = fresh
             overrides = fresh.strings
+            runCatching { applyDefaults(app) }
         }.apply { isDaemon = true }.start()
     }
 
@@ -177,8 +206,48 @@ object AppConfig {
             circles = entries(root, "circles", DEFAULT_CIRCLES),
             tabs = entries(root, "tabs", DEFAULT_TABS),
             strings = strings,
-            announce = root.optString("announce").trim()
+            announce = root.optString("announce").trim(),
+            defaults = root.optJSONObject("defaults"),
+            reciters = entries(root, "reciters", DEFAULT_RECITERS),
+            tafsir = entries(root, "tafsir", DEFAULT_TAFSIR),
+            papers = entries(root, "papers", DEFAULT_PAPERS)
         )
+    }
+
+    /**
+     * بيطبّق الافتراضيات الجديدة من اللوحة على الإعدادات المحلية، وبيسيب أي قيمة
+     * المستخدم غيّرها بنفسه زي ما هي. الطريقة: بنسجّل آخر قيمة افتراضية طبّقناها
+     * لكل مفتاح في cfgdef_<key>؛ لو القيمة الحالية مختلفة عنها يبقى المستخدم عدّلها.
+     */
+    fun applyDefaults(context: Context) {
+        val snap = snapshot(context)
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        if (prefs.getInt(APPLIED, -1) == snap.version) return
+        val doc = snap.defaults
+        if (doc == null) {
+            prefs.edit().putInt(APPLIED, snap.version).apply()
+            return
+        }
+        val ed = prefs.edit()
+        for (key in doc.keys()) {
+            val marker = "cfgdef_$key"
+            val current = prefs.all[key]
+            val last = prefs.all[marker]
+            val untouched = current == null || (last != null && current == last)
+            if (!untouched) continue
+            when (val v = doc.get(key)) {
+                is Boolean -> { ed.putBoolean(key, v); ed.putBoolean(marker, v) }
+                is Int -> { ed.putInt(key, v); ed.putInt(marker, v) }
+                is Double -> { ed.putInt(key, v.toInt()); ed.putInt(marker, v.toInt()) }
+                is org.json.JSONArray -> {
+                    val set = (0 until v.length()).mapNotNull { v.optString(it, null) }.toSet()
+                    ed.putStringSet(key, set)
+                    ed.putStringSet(marker, set)
+                }
+                is String -> { ed.putString(key, v); ed.putString(marker, v) }
+            }
+        }
+        ed.putInt(APPLIED, snap.version).apply()
     }
 
     /** للاختبارات والرسم: تطبيق مستند مباشرة من غير نت. */

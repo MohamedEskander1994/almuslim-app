@@ -53,7 +53,8 @@ internal fun TafsirPickerDialog(settings: Settings, onClose: () -> Unit) {
         title = { Text(Strings.t("التفسير"), color = AlColors.ink, fontSize = 17.sp) },
         text = {
             Column(Modifier.height(420.dp).verticalScroll(rememberScrollState())) {
-                Tafsir.editions.forEach { ed ->
+                val allowed = remember { com.almuslim.app.data.AppConfig.tafsirEditions(context).map { it.key }.toSet() }
+                Tafsir.editions.filter { it.slug in allowed }.forEach { ed ->
                     val on = selected == ed.slug
                     val state = Tafsir.states[ed.slug]
                     val done = remember(revision, state) { Tafsir.downloaded(context, ed.slug) }

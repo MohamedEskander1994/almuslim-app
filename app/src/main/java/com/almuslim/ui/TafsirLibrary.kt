@@ -60,7 +60,8 @@ fun TafsirLibraryScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
                 )
                 Spacer(Modifier.height(14.dp))
-                Tafsir.editions.forEach { ed ->
+                val allowedEd = remember { com.almuslim.app.data.AppConfig.tafsirEditions(ctx).map { it.key }.toSet() }
+                Tafsir.editions.filter { it.slug in allowedEd }.forEach { ed ->
                     val done = Tafsir.downloaded(ctx, ed.slug)
                     val running = Tafsir.states[ed.slug]?.second == true
                     Row(

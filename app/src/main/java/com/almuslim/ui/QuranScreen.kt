@@ -393,7 +393,8 @@ internal fun MushafPage(
                 title = { Text(com.almuslim.app.data.Strings.t("القارئ"), color = AlColors.ink, fontSize = 17.sp) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        com.almuslim.app.quran.quranReciters.forEach { r ->
+                        com.almuslim.app.data.AppConfig.reciters(context).forEach rec@{ entry ->
+                            val r = com.almuslim.app.quran.quranReciters.firstOrNull { it.id == entry.key } ?: return@rec
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                                     .clickable { QuranAudio.selectReciter(context, r.id); reciterPick = false }

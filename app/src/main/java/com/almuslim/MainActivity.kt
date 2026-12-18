@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
                             governorate = settings.place,
                             enabled = settings.enabled,
                             remindBefore = settings.remindBefore,
+                            remindMinutes = settings.remindBeforeMinutes,
                             adhanOn = settings.adhanOn,
                             calcMethodId = settings.calcMethodId,
                             asrHanafi = settings.asrHanafi

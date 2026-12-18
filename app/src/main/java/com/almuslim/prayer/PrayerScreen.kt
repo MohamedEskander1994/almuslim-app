@@ -65,6 +65,7 @@ data class PrayerUiState(
     val governorate: Governorate = Governorates.default,
     val enabled: Set<String> = setOf("fajr", "dhuhr", "asr", "maghrib", "isha"),
     val remindBefore: Boolean = true,
+    val remindMinutes: Int = 10,
     val adhanOn: Boolean = true,
     val calcMethodId: String = "egypt",
     val asrHanafi: Boolean = false,
@@ -94,7 +95,7 @@ fun nextAlarmOf(state: PrayerUiState, now: ZonedDateTime): Triple<String, Long, 
     }
     entries.forEach { entry ->
         if (state.adhanOn) consider(entry.label, entry.at, false)
-        if (state.remindBefore) consider(entry.label, entry.at.minusMinutes(10), true)
+        if (state.remindBefore) consider(entry.label, entry.at.minusMinutes(state.remindMinutes.toLong()), true)
     }
     return best
 }
@@ -267,7 +268,7 @@ fun PrayerScreen(
                         .border(1.dp, AlColors.line, RoundedCornerShape(20.dp))
                 ) {
                     // «اسمع الأذان» اتشال بطلب المستخدم؛ المعاينة موجودة جوه «أصوات الأذان».
-                    RemindRow(state.remindBefore, onToggleRemindBefore)
+                    RemindRow(state.remindBefore, state.remindMinutes, onToggleRemindBefore)
                 }
                 Spacer(Modifier.height(22.dp))
                 AdhanTestBlock(adhanContext, now)
@@ -818,8 +819,13 @@ private fun AdhanRow(playing: Boolean, onClick: () -> Unit) {
     }
 }
 
+private fun arNum(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")
+
 @Composable
-private fun RemindRow(checked: Boolean, onCheckedChange: () -> Unit) {
+private fun RemindRow(checked: Boolean, minutes: Int, onCheckedChange: () -> Unit) {
+    val mins = arNum(minutes)
+    val title = if (minutes == 10) "تنبيه قبل الأذان بعشر دقايق" else "تنبيه قبل الأذان بـ $mins دقيقة"
+    val sub = if (minutes == 10) "يقولك اقتربت صلاة … قبل الأذان بعشر دقايق" else "يقولك اقتربت صلاة … قبل الأذان بـ $mins دقيقة"
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -829,8 +835,8 @@ private fun RemindRow(checked: Boolean, onCheckedChange: () -> Unit) {
         GlossySwitch(checked = checked, onCheckedChange = { onCheckedChange() })
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
-            Text(com.almuslim.app.data.Strings.t("تنبيه قبل الأذان بعشر دقايق"), fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-            Text(com.almuslim.app.data.Strings.t("يقولك اقتربت صلاة … قبل الأذان بعشر دقايق"), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = AlColors.ink2)
+            Text(com.almuslim.app.data.Strings.t(title), fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+            Text(com.almuslim.app.data.Strings.t(sub), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = AlColors.ink2)
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val blocked = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
             if (blocked) {

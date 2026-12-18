@@ -84,6 +84,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("remind_before", true)
         set(value) = prefs.edit { putBoolean("remind_before", value) }
 
+    /** دقايق التنبيه قبل الأذان (افتراضي ١٠، وبتتظبط من لوحة التحكم). */
+    var remindBeforeMinutes: Int
+        get() = prefs.getInt("remind_minutes", 10)
+        set(value) = prefs.edit { putInt("remind_minutes", value.coerceIn(0, 60)) }
+
     var adhanOn: Boolean
         get() = prefs.getBoolean("adhan_on", true)
         set(value) = prefs.edit { putBoolean("adhan_on", value) }
