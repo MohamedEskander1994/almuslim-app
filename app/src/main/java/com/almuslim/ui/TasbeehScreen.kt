@@ -1,7 +1,17 @@
 package com.almuslim.app.ui
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +52,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -54,12 +66,9 @@ import androidx.compose.ui.unit.sp
 
 data class TasbeehPreset(val id: String, val text: String, val label: String, val target: Int)
 
-val TASBEEH_PRESETS = listOf(
-    TasbeehPreset("subhanallah", "سُبْحَانَ الله", "سبحان الله", 33),
-    TasbeehPreset("alhamdulillah", "الْحَمْدُ لِلَّه", "الحمد لله", 33),
-    TasbeehPreset("allahuakbar", "اللهُ أَكْبَر", "الله أكبر", 34),
-    TasbeehPreset("free", com.almuslim.app.data.Strings.t("ذِكر حر"), com.almuslim.app.data.Strings.t("عداد حر"), 100)
-)
+/** المسبحة بتبدأ فاضية: مفيش أذكار جاهزة، المستخدم هو اللى بيضيفها. */
+val TASBEEH_PRESETS: List<TasbeehPreset> = emptyList()
+private val NO_PRESET = TasbeehPreset("", "", "", 0)
 
 /** ذكر مخصص: النص والعنوان والعدد بيحفظهم المستخدم. */
 private fun loadCustoms(prefs: android.content.SharedPreferences): List<TasbeehPreset> {
@@ -85,231 +94,307 @@ private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TasbeehScreen(onBack: () -> Unit) {
+fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManage: Boolean = false) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tasbeeh", Context.MODE_PRIVATE) }
     var customs by remember { mutableStateOf(loadCustoms(prefs)) }
     val allPresets = remember(customs) { TASBEEH_PRESETS + customs }
-    var chosenId by remember { mutableStateOf(prefs.getString("chosen", TASBEEH_PRESETS[0].id) ?: TASBEEH_PRESETS[0].id) }
-    val chosen = allPresets.firstOrNull { it.id == chosenId } ?: TASBEEH_PRESETS[0]
+    var chosenId by remember { mutableStateOf(prefs.getString("chosen", "") ?: "") }
+    val chosen = allPresets.firstOrNull { it.id == chosenId } ?: allPresets.firstOrNull() ?: NO_PRESET
     var adding by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<TasbeehPreset?>(null) }
+    var editing by remember { mutableStateOf<TasbeehPreset?>(null) }
     var target by remember(chosen.id) { mutableStateOf(prefs.getInt("target_" + chosen.id, chosen.target)) }
     var count by remember(chosen.id) { mutableStateOf(prefs.getInt("count_" + chosen.id, 0)) }
     val complete = count >= target
-    var showMine by remember { mutableStateOf(false) }
+    // تابات المسبحة: التسبيح / المزيد
+    // 0 = التسبيح، 1 = إضافة، 2 = المزيد
+    var tab by remember { mutableStateOf(if (initialManage) 1 else if (initialMore) 2 else 0) }
+    // زرارين منفصلين: الهزاز والتكة، كل واحد بيتفتح ويتقفل لوحده والاختيار محفوظ
+    var haptic by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
+    var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
+    val vibrator = remember(context) {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 31)
+                (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+            else @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)
+        }.getOrNull()
+    }
+    val tick = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 40) }.getOrNull() }
+    DisposableEffect(Unit) { onDispose { runCatching { tick?.release() } } }
+    // خلاص العدد: هزة واحدة بس وقت الوصول للعدد، ومفيش انتقال تلقائى لذكر تانى
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
-        if (showMine) {
-            MyAdhkarScreen(onClose = { showMine = false })
-            return@CompositionLocalProvider
-        }
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 14.dp, bottom = 32.dp),
+                    .padding(top = 14.dp, bottom = 92.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ScreenHead(title = com.almuslim.app.data.Strings.t("المسبحة"), iconRes = com.almuslim.app.R.drawable.ic_obj_tasbeeh, onBack = onBack)
-                Spacer(Modifier.height(10.dp))
-                Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
-                        .clickable { showMine = true }.padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(com.almuslim.app.data.Strings.t("أذكاري"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                        Text("‹", fontSize = 18.sp, color = AlColors.ink3)
-                    }
-                }
+                ScreenHead(title = com.almuslim.app.data.Strings.t("المسبحة"), iconRes = com.almuslim.app.R.drawable.ic_obj_tasbeeh, onBack = null)
 
 
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    chosen.text,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AlColors.ink,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(18.dp))
-
-                Box(
-                    Modifier
-                        .size(260.dp)
-                        .drawBehind {
-                            val r = size.minDimension / 2
-                            // هالة ذهبية خارجية
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        AlColors.gold.copy(alpha = 0.20f),
-                                        AlColors.gold.copy(alpha = 0.04f),
-                                        androidx.compose.ui.graphics.Color.Transparent
-                                    ),
-                                    center = center,
-                                    radius = r
-                                ),
-                                radius = r
-                            )
-                        }
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(AlColors.card2, AlColors.card),
-                                center = androidx.compose.ui.geometry.Offset.Unspecified,
-                                radius = 600f
-                            )
-                        )
-                        .border(
-                            2.dp,
-                            Brush.sweepGradient(
-                                listOf(
-                                    AlColors.gold2, AlColors.gold, AlColors.gold2,
-                                    AlColors.gold.copy(alpha = 0.65f), AlColors.gold2
-                                )
-                            ),
-                            CircleShape
-                        )
-                        .clickable {
-                            if (!complete) {
+                if (tab == 0) {
+                    Box(
+                        Modifier.fillMaxWidth().weight(1f).clickable {
+                            if (!complete && allPresets.isNotEmpty()) {
                                 count += 1
                                 prefs.edit().putInt("count_" + chosen.id, count).apply()
+                                if (sound) runCatching { com.almuslim.app.data.ClickSound.play(context) }
+                                // اهتزاز بس فى نهاية الذكر: هزتين عند اكتمال العدد، ومفيش هزة مع كل ضغطة
+                                if (haptic && com.almuslim.app.data.Settings(context).adhkarVibrate &&
+                                    target > 0 && count == target
+                                ) runCatching { com.almuslim.app.data.Haptics.strong(context) }
+                                val dayKey = "day_" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                                prefs.edit().putInt(dayKey, prefs.getInt(dayKey, 0) + 1).apply()
                             }
                         },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (count == 0) {
-                            // الصفر العربى (٠) نقطة صغيرة بطبيعته، فنرسمه بيضاوى واضح بدل ما يختفى
-                            Box(
-                                Modifier.padding(vertical = 8.dp).size(width = 40.dp, height = 58.dp)
-                                    .border(7.dp, AlColors.gold, RoundedCornerShape(50))
-                            )
-                        } else {
-                            Text(
-                                count.toString(),
-                                fontSize = 64.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (complete) AlColors.gold2 else AlColors.gold
-                            )
-                        }
-                        Text("من " + target, fontSize = 12.5.sp, color = AlColors.ink2)
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            if (complete) com.almuslim.app.data.Strings.t("اكتمل الورد") else com.almuslim.app.data.Strings.t("اضغط للعدّ"),
-                            fontSize = 11.5.sp,
-                            color = AlColors.ink3
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(18.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)).background(AlColors.raised)
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(if (target <= 0) 0f else (count.toFloat() / target).coerceIn(0f, 1f))
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(AlColors.gold2, AlColors.gold, AlColors.gold2)
-                                )
-                            )
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (complete) com.almuslim.app.data.Strings.t("وصلت للعدد المحدد: ") + target + "، تقبّل الله." else "التقدم: " + count + " من " + target,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (complete) AlColors.gold2 else AlColors.ink2
-                )
-
-                Spacer(Modifier.height(18.dp))
-                allPresets.chunked(2).forEach { pair ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        contentAlignment = Alignment.Center
                     ) {
-                        pair.forEach { preset ->
-                            val selected = preset.id == chosen.id
-                            val isCustom = customs.any { it.id == preset.id }
-                            Row(
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                if (allPresets.isEmpty()) com.almuslim.app.data.Strings.t("لسه مضفتش أذكار — دوس «إضافة»") else chosen.text,
+                                fontSize = if (allPresets.isEmpty()) 18.sp else 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (allPresets.isEmpty()) AlColors.ink2 else AlColors.ink,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(22.dp))
+                            Box(
                                 Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .size(260.dp)
+                                    .clip(CircleShape)
                                     .background(
-                                        if (selected) Brush.verticalGradient(listOf(AlColors.gold2, AlColors.gold))
-                                        else Brush.verticalGradient(listOf(AlColors.card, AlColors.card))
+                                        Brush.radialGradient(
+                                            colors = listOf(AlColors.card2, AlColors.card),
+                                            center = androidx.compose.ui.geometry.Offset.Unspecified,
+                                            radius = 600f
+                                        )
                                     )
-                                    .border(1.dp, if (selected) AlColors.gold2 else AlColors.line, RoundedCornerShape(999.dp))
-                                    .combinedClickable(
-                                        onClick = {
-                                            chosenId = preset.id
-                                            prefs.edit().putString("chosen", preset.id).apply()
-                                            target = prefs.getInt("target_" + preset.id, preset.target)
-                                            count = prefs.getInt("count_" + preset.id, 0)
-                                        },
-                                        onLongClick = { if (isCustom) pendingDelete = preset }
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                    .border(
+                                        2.dp,
+                                        Brush.sweepGradient(
+                                            listOf(
+                                                AlColors.gold2, AlColors.gold, AlColors.gold2,
+                                                AlColors.gold.copy(alpha = 0.65f), AlColors.gold2
+                                            )
+                                        ),
+                                        CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    preset.label,
-                                    fontSize = 13.5.sp,
-                                    color = if (selected) androidx.compose.ui.graphics.Color(0xFF241A06) else AlColors.ink,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    prefs.getInt("target_" + preset.id, preset.target).toString(),
-                                    fontSize = 11.sp,
-                                    color = if (selected) androidx.compose.ui.graphics.Color(0xFF241A06) else AlColors.ink3
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (count == 0) {
+                                        Box(
+                                            Modifier.padding(vertical = 8.dp).size(width = 40.dp, height = 58.dp)
+                                                .border(7.dp, AlColors.gold, RoundedCornerShape(50))
+                                        )
+                                    } else {
+                                        Text(
+                                            count.toString(), fontSize = 64.sp, fontWeight = FontWeight.Bold,
+                                            color = if (complete) AlColors.gold2 else AlColors.gold
+                                        )
+                                    }
+                                    Text("من " + target, fontSize = 12.5.sp, color = AlColors.ink2)
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        if (complete) com.almuslim.app.data.Strings.t("أكتمل الوِرد") else com.almuslim.app.data.Strings.t("اضغط للعدّ"),
+                                        fontSize = 11.5.sp, color = AlColors.ink3
+                                    )
+                                }
                             }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        Column(
+                            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)).background(AlColors.raised)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(if (target <= 0) 0f else (count.toFloat() / target).coerceIn(0f, 1f))
+                                        .height(6.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(AlColors.gold2, AlColors.gold, AlColors.gold2)
+                                            )
+                                        )
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                if (complete) com.almuslim.app.data.Strings.t("أكتمل الوِرد") else "التقدم: " + count + " من " + target,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (complete) AlColors.gold2 else AlColors.ink2
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(8.dp))
-                }
+                } else if (tab == 1) {
+                    // إضافة: صفحة كاملة تبدأ من فوق
+                    Column(
+                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            com.almuslim.app.data.Strings.t("أذكاري"),
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        )
+                        AdhkarManageContent(
+                            customs = customs,
+                            onEdit = { editing = it },
+                            onDelete = { pendingDelete = it },
+                            onAdd = { adding = true }
+                        )
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+                    Spacer(Modifier.height(6.dp))
+                    listOf(
+                        Triple(com.almuslim.app.data.Strings.t("الاهتزاز"), haptic, { v: Boolean -> haptic = v; prefs.edit().putBoolean("haptic", v).apply() }),
+                        Triple(com.almuslim.app.data.Strings.t("الصوت"), sound, { v: Boolean -> sound = v; prefs.edit().putBoolean("sound", v).apply() })
+                    ).forEach { (label, on, set) ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
+                            GlossySwitch(checked = on, onCheckedChange = { set(it) })
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    // إشعار التسبيح: مفتاح تشغيل + ضبط الوقت
+                    val appSettings = remember { com.almuslim.app.data.Settings(context) }
+                    val tasbeehKind = remember { com.almuslim.app.notify.AdhkarReminder.kinds.first { it.key == "tasbeeh" } }
+                    var notifOn by remember { mutableStateOf(appSettings.adhkarOn("tasbeeh")) }
+                    var notifTime by remember { mutableStateOf(appSettings.adhkarTime("tasbeeh", 20, 0)) }
+                    var timeDialog by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            com.almuslim.app.data.Strings.t("إشعار التسبيح"),
+                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            arDigits(String.format(java.util.Locale.US, "%02d:%02d", notifTime.first, notifTime.second)),
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = if (AlColors.dark) AlColors.gold2 else AlColors.gold,
+                            modifier = Modifier.clip(RoundedCornerShape(999.dp))
+                                .clickable { timeDialog = true }.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        GlossySwitch(checked = notifOn, onCheckedChange = { v ->
+                            notifOn = v
+                            appSettings.setAdhkarOn("tasbeeh", v)
+                            com.almuslim.app.notify.AdhkarReminder.schedule(context, appSettings, tasbeehKind)
+                        })
+                    }
+                    if (timeDialog) {
+                        TasbeehTimeDialog(
+                            hour = notifTime.first, minute = notifTime.second,
+                            onClose = { timeDialog = false },
+                            onSave = { h, m ->
+                                notifTime = h to m
+                                appSettings.setAdhkarTime("tasbeeh", h, m)
+                                com.almuslim.app.notify.AdhkarReminder.schedule(context, appSettings, tasbeehKind)
+                                timeDialog = false
+                            }
+                        )
+                    }
 
-                Spacer(Modifier.height(2.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        com.almuslim.app.data.Strings.t("إحصائيات الأذكار"),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val days = remember(tab, count) {
+                        prefs.all.filterKeys { it.startsWith("day_") }
+                            .map { (k, v) -> k.removePrefix("day_") to ((v as? Int) ?: 0) }
+                            .sortedByDescending { it.first }.take(14)
+                    }
+                    if (days.isEmpty()) {
+                        Text(com.almuslim.app.data.Strings.t("لسه مفيش أذكار مسجلة"), fontSize = 13.sp, color = AlColors.ink3)
+                    } else {
+                        days.forEach { (d, n) ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(AlColors.card2).border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(d, fontSize = 13.5.sp, color = AlColors.ink2, modifier = Modifier.weight(1f))
+                                Text(
+                                    com.almuslim.app.data.Strings.t("عدد الأذكار: ") + n,
+                                    fontSize = 13.5.sp, fontWeight = FontWeight.Bold,
+                                    color = if (AlColors.dark) AlColors.gold2 else AlColors.gold
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
+                    }
+                    }
+                }
+            }
+
+            // شريط تحت بنفس شكل شريط الرئيسية: أيقونة + اسم
+            androidx.compose.material3.Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                color = AlColors.card, shadowElevation = 12.dp
+            ) {
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(AlColors.card2)
-                        .border(1.dp, AlColors.gold.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                        .clickable { adding = true }
-                        .padding(vertical = 11.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    Modifier.fillMaxWidth().background(AlColors.card).padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(com.almuslim.app.data.Strings.t("+ أضف ذكر"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold)
-                }
-
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
-                        .clickable {
-                            count = 0
-                            prefs.edit().putInt("count_" + chosen.id, 0).apply()
+                    listOf(
+                        Triple(com.almuslim.app.R.drawable.ic_bar_home, com.almuslim.app.data.Strings.t("الرئيسية"), false),
+                        Triple(com.almuslim.app.R.drawable.ic_obj_tasbeeh, com.almuslim.app.data.Strings.t("التسبيح"), tab == 0),
+                        Triple(0, com.almuslim.app.data.Strings.t("إضافة"), tab == 1),
+                        Triple(0, com.almuslim.app.data.Strings.t("المزيد"), tab == 2)
+                    ).forEachIndexed { i, item ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                when (i) {
+                                    0 -> onBack()
+                                    1 -> tab = 0
+                                    2 -> tab = 1
+                                    else -> tab = 2
+                                }
+                            }
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            if (item.first != 0) {
+                                androidx.compose.foundation.Image(
+                                    painter = painterResource(item.first),
+                                    contentDescription = item.second,
+                                    modifier = Modifier.size(28.dp).alpha(if (item.third) 1f else 0.5f)
+                                )
+                            } else {
+                                Text(
+                                    if (i == 2) "+" else "⋯", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                    color = if (item.third) AlColors.gold else AlColors.ink3
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                item.second, style = MaterialTheme.typography.labelMedium, fontSize = 12.sp,
+                                color = if (item.third) AlColors.gold else AlColors.ink3
+                            )
                         }
-                        .padding(vertical = 13.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(com.almuslim.app.data.Strings.t("إعادة من الأول"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                    }
                 }
             }
 
@@ -330,6 +415,22 @@ fun TasbeehScreen(onBack: () -> Unit) {
                     }
                 )
             }
+            editing?.let { item ->
+                AddDhikrDialog(
+                    onClose = { editing = null },
+                    initialText = item.text,
+                    initialCount = item.target,
+                    onAdd = { text, label, countTarget ->
+                        val next = customs.map { if (it.id == item.id) it.copy(text = text, label = label, target = countTarget) else it }
+                        customs = next
+                        saveCustoms(prefs, next)
+                        prefs.edit().putInt("target_" + item.id, countTarget).apply()
+                        if (chosenId == item.id) target = countTarget
+                        editing = null
+                    }
+                )
+            }
+
             pendingDelete?.let { victim ->
                 AlertDialog(
                     onDismissRequest = { pendingDelete = null },
@@ -341,10 +442,11 @@ fun TasbeehScreen(onBack: () -> Unit) {
                             saveCustoms(prefs, next)
                             prefs.edit().remove("target_" + victim.id).remove("count_" + victim.id).apply()
                             if (chosenId == victim.id) {
-                                chosenId = TASBEEH_PRESETS[0].id
+                                val nextFirst = next.firstOrNull()
+                                chosenId = nextFirst?.id ?: ""
                                 prefs.edit().putString("chosen", chosenId).apply()
-                                target = prefs.getInt("target_" + chosenId, TASBEEH_PRESETS[0].target)
-                                count = prefs.getInt("count_" + chosenId, 0)
+                                target = nextFirst?.target ?: 0
+                                count = if (nextFirst == null) 0 else prefs.getInt("count_" + nextFirst.id, 0)
                             }
                             pendingDelete = null
                         }) { Text(com.almuslim.app.data.Strings.t("حذف"), color = AlColors.red) }
@@ -359,9 +461,9 @@ fun TasbeehScreen(onBack: () -> Unit) {
 
 /** نافذة إضافة ذكر مخصص: النص والعدد. */
 @Composable
-internal fun AddDhikrDialog(onClose: () -> Unit, onAdd: (String, String, Int) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    var countText by remember { mutableStateOf("33") }
+internal fun AddDhikrDialog(onClose: () -> Unit, onAdd: (String, String, Int) -> Unit, initialText: String = "", initialCount: Int = 33) {
+    var text by remember { mutableStateOf(initialText) }
+    var countText by remember { mutableStateOf(initialCount.toString()) }
     val ok = text.isNotBlank() && (countText.toIntOrNull() ?: 0) > 0
     AlertDialog(
         onDismissRequest = onClose,
@@ -412,4 +514,129 @@ internal fun AddDhikrDialog(onClose: () -> Unit, onAdd: (String, String, Int) ->
             }
         }
     )
+}
+
+
+/** أرقام عربية-هندية */
+private fun arDigits(x: String): String =
+    x.map { if (it in '0'..'9') ('\u0660' + (it - '0')) else it }.joinToString("")
+
+@Composable
+internal fun TasbeehTimeDialog(hour: Int, minute: Int, onClose: () -> Unit, onSave: (Int, Int) -> Unit) {
+    fun two(v: Int) = String.format(java.util.Locale.US, "%02d", v)
+    var hv by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(two(hour), androidx.compose.ui.text.TextRange(0, 2))) }
+    var mv by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(two(minute), androidx.compose.ui.text.TextRange(0, 2))) }
+    val hNum = hv.text.toIntOrNull()
+    val mNum = mv.text.toIntOrNull()
+    val ok = hNum != null && hNum in 0..23 && mNum != null && mNum in 0..59
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = AlColors.card,
+        title = { Text(com.almuslim.app.data.Strings.t("وقت إشعار التسبيح"), color = AlColors.ink, fontSize = 16.sp) },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // الساعة
+                    BasicTextField(
+                        value = hv,
+                        onValueChange = { v ->
+                            val d = v.text.filter { it in '0'..'9' }
+                            val t = if (d.length > 2) d.takeLast(2) else d
+                            hv = v.copy(text = t, selection = androidx.compose.ui.text.TextRange(t.length))
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 22.sp, color = AlColors.ink, textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.width(64.dp).clip(RoundedCornerShape(12.dp))
+                            .background(AlColors.card2).border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
+                            .padding(vertical = 8.dp)
+                    )
+                    Text(" : ", fontSize = 22.sp, color = AlColors.ink2)
+                    // الدقايق
+                    BasicTextField(
+                        value = mv,
+                        onValueChange = { v ->
+                            val d = v.text.filter { it in '0'..'9' }
+                            val t = if (d.length > 2) d.takeLast(2) else d
+                            mv = v.copy(text = t, selection = androidx.compose.ui.text.TextRange(t.length))
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 22.sp, color = AlColors.ink, textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.width(64.dp).clip(RoundedCornerShape(12.dp))
+                            .background(AlColors.card2).border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
+                            .padding(vertical = 8.dp)
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                // بديل مضمون: ساعة النظام
+                TextButton(onClick = {
+                    runCatching {
+                        android.app.TimePickerDialog(
+                            ctx,
+                            { _, hSel, mSel ->
+                                hv = androidx.compose.ui.text.input.TextFieldValue(two(hSel), androidx.compose.ui.text.TextRange(0, 2))
+                                mv = androidx.compose.ui.text.input.TextFieldValue(two(mSel), androidx.compose.ui.text.TextRange(0, 2))
+                            },
+                            hNum ?: hour, mNum ?: minute, true
+                        ).show()
+                    }
+                }) { Text(com.almuslim.app.data.Strings.t("اختيار من الساعة"), color = AlColors.gold, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val hh = (hNum ?: hour).coerceIn(0, 23)
+                    val mm = (mNum ?: minute).coerceIn(0, 59)
+                    onSave(hh, mm)
+                },
+                enabled = ok
+            ) {
+                Text(com.almuslim.app.data.Strings.t("حفظ"), color = if (ok) AlColors.gold else AlColors.ink3)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إلغاء"), color = AlColors.ink3) } }
+    )
+}
+
+
+@Composable
+private fun AdhkarManageContent(
+    customs: List<TasbeehPreset>,
+    onEdit: (TasbeehPreset) -> Unit,
+    onDelete: (TasbeehPreset) -> Unit,
+    onAdd: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (customs.isEmpty()) {
+            Text(com.almuslim.app.data.Strings.t("لسه مضفتش أذكار"), fontSize = 13.sp, color = AlColors.ink3)
+        } else {
+            customs.forEach { item ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.text, fontSize = 14.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
+                    Text(item.target.toString(), fontSize = 12.sp, color = AlColors.ink3)
+                    Spacer(Modifier.width(10.dp))
+                    Text("✎", fontSize = 15.sp, color = AlColors.gold,
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onEdit(item) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp))
+                    Text("✕", fontSize = 15.sp, color = AlColors.red,
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onDelete(item) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+                .background(AlColors.card2)
+                .border(1.dp, AlColors.gold.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                .clickable { onAdd() }
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(com.almuslim.app.data.Strings.t("+ ذكر جديد"), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold)
+        }
+    }
 }

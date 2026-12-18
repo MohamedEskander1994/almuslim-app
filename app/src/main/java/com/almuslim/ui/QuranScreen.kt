@@ -96,6 +96,8 @@ fun QuranScreen(
     val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
     androidx.compose.runtime.LaunchedEffect(Unit) { com.almuslim.app.data.MushafPaper.load(context) }
     var page by remember { mutableStateOf(if (initialPage > 1) initialPage else prefs.lastPage) }
+    // اختيار شكل المصحف: نص مرسوم (زي الويب) أو صفحات مصورة — محفوظ في الإعدادات
+    var imagePages by remember { mutableStateOf(prefs.mushafImagePages) }
     val playingAyah = com.almuslim.app.quran.QuranAudio.playingAyah
     androidx.compose.runtime.LaunchedEffect(playingAyah) {
         val cur = playingAyah ?: return@LaunchedEffect
@@ -127,7 +129,7 @@ fun QuranScreen(
                     }
                 )
             } else {
-                if (remember { com.almuslim.app.data.Settings(context).mushafImagePages }) {
+                if (true) {
                     MushafImagePage(
                         page = page,
                         bottomPad = 78.dp,
@@ -168,7 +170,8 @@ fun QuranScreen(
                     onClose = { sheet = null }
                 )
                 "marks" -> MushafBookmarksDialog(prefs, page, onGo = { page = it }, onClose = { sheet = null })
-                "more" -> MushafMoreSheet(prefs, onClose = { sheet = null }, onOpenReciters = { sheet = "reciters" }, onOpenDownloads = { sheet = "downloads" })
+                "more" -> MushafMoreSheet(prefs, onClose = { sheet = null }, onOpenReciters = { sheet = "reciters" }, onOpenDownloads = { sheet = "downloads" }, onOpenTafsir = { sheet = "tafsir" })
+                "tafsir" -> TafsirPickerDialog(prefs, onClose = { sheet = null })
                 "downloads" -> QuranDownloadsDialog(onClose = { sheet = null })
                 "reciters" -> ReciterDialog(onClose = { sheet = null })
             }
@@ -340,7 +343,7 @@ private fun SurahReader(surah: Surah, onBack: () -> Unit) {
 }
 
 /** الحجم الثابت الوحيد لنص المصحف (sp) — مقاس لقراءة مريحة على طول الذراع. */
-const val MUSHAF_TEXT_SP = 23
+const val MUSHAF_TEXT_SP = 32
 // مقياس واحد ثابت لكل صفحات المصحف (مضبوط على مقاس 2.4.21)
 const val MUSHAF_SCALE = 0.93f
 // سمك تسميك الحروف (0 = بدون تسميك)
@@ -361,13 +364,13 @@ var MUSHAF_TANWEEN_LIFT: Map<Int, Float> = emptyMap()
 fun tanweenKey(letter: Char, mark: Char): Int = letter.code * 1000 + mark.code
 fun isAboveTanween(c: Char): Boolean = c == '\u0657' || c == '\u065E' || c == '\u0658' || c == '\u064B' || c == '\u064C'
 
-data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet())
+data class TasmeeMask(val pos: Int, val wrong: Set<Int>, val correct: Set<Int> = emptySet(), val reveal: Boolean = false)
 
 @Composable
 internal fun MushafPage(
     page: Int, previewSelect: Pair<Int, Int>?, onPrev: () -> Unit, onNext: () -> Unit,
     tasmee: TasmeeMask? = null, bottomPad: androidx.compose.ui.unit.Dp = 66.dp, onHome: (() -> Unit)? = null,
-    demoWord: Triple<Int, Int, Int>? = null
+    demoWord: Triple<Int, Int, Int>? = null, onToggleMode: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val pages by produceState(initialValue = emptyList<List<String>>(), Unit) {
@@ -431,17 +434,24 @@ internal fun MushafPage(
             )
         }
         tafsirFor?.let { t ->
-            val body = remember(t) { Quran.tafsir(context, page, t.first, t.second) }
+            val slug = remember(t) { prefs.tafsirSlug }
+            val body = remember(t, slug) { com.almuslim.app.data.Tafsir.text(context, page, t.first, t.second) }
             val sName = SURAHS.firstOrNull { it.n == t.first }?.name.orEmpty()
             AlertDialog(
                 onDismissRequest = { tafsirFor = null },
                 confirmButton = { TextButton(onClick = { tafsirFor = null }) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
                 title = { Text("سورة $sName · آية ${t.second}", color = AlColors.ink, fontSize = 16.sp) },
                 text = {
-                    Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
-                        Text(com.almuslim.app.data.Strings.t("التفسير الميسر"), fontSize = 12.sp, color = AlColors.gold2)
-                        Spacer(Modifier.height(8.dp))
-                        Text(body ?: com.almuslim.app.data.Strings.t("مفيش تفسير متاح لهذه الآية."), color = AlColors.ink, fontSize = 16.sp, lineHeight = 28.sp)
+                    Column(Modifier.height(440.dp).verticalScroll(rememberScrollState())) {
+                        Text(
+                            com.almuslim.app.data.Tafsir.bySlug(slug).name,
+                            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            body ?: com.almuslim.app.data.Strings.t("التفسير ده لسه مش منزّل — نزّله من «المزيد» ← «التفسير»."),
+                            color = AlColors.ink, fontSize = 19.sp, lineHeight = 36.sp
+                        )
                     }
                 }
             )
@@ -478,6 +488,21 @@ internal fun MushafPage(
                     color = AlColors.marker,
                     maxLines = 1
                 )
+                if (onToggleMode != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier.clip(RoundedCornerShape(999.dp))
+                            .background(AlColors.goldWash)
+                            .border(1.dp, AlColors.gold.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                            .clickable { onToggleMode() }
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            com.almuslim.app.data.Strings.t("صفحات"),
+                            fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = AlColors.gold
+                        )
+                    }
+                }
                 if (onHome != null) {
                     Spacer(Modifier.width(8.dp))
                     Box(
@@ -564,10 +589,7 @@ internal fun MushafPage(
                 // الصفحات اللي المصدر بيقطعها قبل ١٥ سطر (زي صفحتي ١ و٢) بنوزّع أسطرها على ارتفاع الصفحة
                 val srcRows = lines.size
                 val usedRows = if (srcRows < 12) srcRows.coerceIn(1, 15) else 15
-                if (usedRows < 15) {
-                    rowHeight = with(density) { (blockHPx / usedRows).toDp() }
-                    hPx = blockHPx / usedRows.toFloat()
-                }
+                // الصفحات القصيرة (زي صفحة ٢) بتسيب فراغ تحت زي المطبوع — مش بنمدد السطور على الصفحة
                 // هل الصفحة بتبدأ سورة ومفيهاش سطر بسملة؟ (غير الفاتحة والتوبة)
                 val firstRaw = lines.firstOrNull { it.isNotBlank() }.orEmpty()
                 val firstSurahN = if (firstRaw.startsWith("@surah:")) firstRaw.substringAfter(':').toIntOrNull() else null
@@ -628,9 +650,11 @@ internal fun MushafPage(
                                 }
                                 val g = if (r.word > 0) order[index to r.start] else null
                                 if (g != null) last = g
-                                val hidden = tasmee != null && (if (g != null) g >= tasmee.pos else last >= tasmee.pos)
-                                if (hidden) addStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent), r.start, r.end)
-                                else if (tasmee != null && g != null && g in tasmee.wrong) addStyle(androidx.compose.ui.text.SpanStyle(color = AlColors.red), r.start, r.end)
+                                val hidden = tasmee != null && !tasmee.reveal && (if (g != null) g >= tasmee.pos else last >= tasmee.pos)
+                                if (hidden) {
+                                    // مش بنشيل الكلمة من النص (ده كان بيكسر تشكيل السطر) — بنرسمها عادى
+                                    // وبعدين نغطيها بلون الورق، فالسطر بيفضل زى المطبوع
+                                } else if (tasmee != null && g != null && g in tasmee.wrong) addStyle(androidx.compose.ui.text.SpanStyle(color = AlColors.red), r.start, r.end)
                                 else if (tasmee != null && g != null && g in tasmee.correct) addStyle(androidx.compose.ui.text.SpanStyle(color = AlColors.ok), r.start, r.end)
                                 else if (r.word == 0) addStyle(androidx.compose.ui.text.SpanStyle(color = AlColors.marker), r.start, r.end)
                             }
@@ -880,7 +904,7 @@ internal fun MushafPage(
                                             selected = hit.surah to hit.ayah
                                             if (hit.word > 0) {
                                                 tappedWord = Triple(hit.surah, hit.ayah, hit.word)
-                                                QuranAudio.playWord(hit.surah, hit.ayah, hit.word)
+                                                QuranAudio.playWord(context, hit.surah, hit.ayah, hit.word)
                                             } else {
                                                 tappedWord = null
                                             }
@@ -966,6 +990,33 @@ internal fun MushafPage(
                                             drawText(baseDraw, color = ink, drawStyle = Stroke(width = with(density) { MUSHAF_THICKEN_DP.dp.toPx() }))
                                             drawText(baseDraw, color = ink, drawStyle = Fill)
                                         }
+                                        // تغطية الكلمات اللى لسه ماتقالتش بلون الورق، بعد رسم النص
+                                        val tm = tasmee
+                                        if (tm != null && !tm.reveal) {
+                                            val paperC = com.almuslim.app.data.MushafPaper.color()
+                                            // نغطى من أول كلمة مخفية لآخر كلمة مخفية فى السطر، بارتفاع السطر كله،
+                                            // عشان التشكيل والعلامات الصغيرة ماتفضلش باينة
+                                            var minL = Float.MAX_VALUE
+                                            var maxR = -Float.MAX_VALUE
+                                            refs.forEach { r ->
+                                                val g = if (r.word > 0) order[index to r.start] else null
+                                                if (g != null && g >= tm.pos) {
+                                                    val b = layout.getPathForRange(r.start, r.end).getBounds()
+                                                    if (b.left < minL) minL = b.left
+                                                    if (b.right > maxR) maxR = b.right
+                                                }
+                                            }
+                                            if (maxR > minL) {
+                                                drawRect(
+                                                    paperC,
+                                                    Offset(minL - 4f, -layout.size.height * 0.35f),
+                                                    androidx.compose.ui.geometry.Size(
+                                                        (maxR - minL) + 8f,
+                                                        layout.size.height * 1.75f
+                                                    )
+                                                )
+                                            }
+                                        }
                                         if (titleShift != 0f) preBasmala?.let { bl ->
                                             drawText(
                                                 bl,
@@ -1026,7 +1077,7 @@ internal fun MushafPage(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val busy = QuranAudio.playingAyah == sel || QuranAudio.loading
                             GlossyButton(
-                                text = if (QuranAudio.playingAyah == sel) "إيقاف الآية" else if (busy) "بيحمّل…" else "تشغيل الآية",
+                                text = if (QuranAudio.playingAyah == sel) "إيقاف" else if (busy) "بيحمّل…" else "قراءة",
                                 onClick = { if (QuranAudio.playingAyah == sel) QuranAudio.stop() else QuranAudio.playAyah(sel.first, sel.second) },
                                 modifier = Modifier.weight(1f),
                                 radius = 12,
@@ -1069,10 +1120,17 @@ internal fun MushafImagePage(
     bottomPad: androidx.compose.ui.unit.Dp = 58.dp,
     showBand: Boolean = false,
     demo: String? = null,
+    tasmee: TasmeeMask? = null,
     onPrev: () -> Unit = {},
-    onNext: () -> Unit = {}
+    onNext: () -> Unit = {},
+    onToggleMode: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { QuranAudio.loadReciter(context) }
+    val prefs = remember(context) { com.almuslim.app.data.Settings(context) }
+    var tafsirFor by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var sheetAyah by remember(page) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var reciterPick by remember { mutableStateOf(false) }
     // نقص الهوامش البيضا من الصفحة نفسها، وبعدها نكبّرها على أعرض ما يمكن من غير ما نقص أي حرف
     val crop = remember(page) {
         runCatching {
@@ -1118,6 +1176,16 @@ internal fun MushafImagePage(
     val meta = remember(page) { Quran.pageMeta(context)[page] }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
     val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
+    // تشغيل السورة كاملة: لو الآية اللي بتتقرا مش على الصفحة دي، ننقل للصفحة اللي بعدها
+    androidx.compose.runtime.LaunchedEffect(
+        com.almuslim.app.quran.QuranAudio.playingAyah,
+        com.almuslim.app.quran.QuranAudio.continuous
+    ) {
+        val pl = com.almuslim.app.quran.QuranAudio.playingAyah
+        if (com.almuslim.app.quran.QuranAudio.continuous && pl != null) {
+            if (words.none { it.surah == pl.first && it.ayah == pl.second }) onNext()
+        }
+    }
     var selWord by remember(page, demo) {
         val parts = demo?.split(":") ?: emptyList()
         mutableStateOf(if (parts.size >= 4 && parts[0] == "word") words.firstOrNull {
@@ -1136,8 +1204,14 @@ internal fun MushafImagePage(
     val measurer = rememberTextMeasurer()
     val mushafFont = remember { quranFont(context) }
     val inkGreen = Color(0xFF45715B)
+    // فى الوضع الليلى الكلام على الصفحة بيبان أبيض، فالسطور المكتوبة فوق الصفحة تبقى فاتحة
+    val headInk = if (com.almuslim.app.data.MushafPaper.color() == androidx.compose.ui.graphics.Color.Black)
+        androidx.compose.ui.graphics.Color(0xFFE9E9E9) else inkGreen
     val goldDeep = Color(0xFF9C7B22)
-    Column(modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 2.dp).padding(bottom = bottomPad)) {
+    val paper = com.almuslim.app.data.MushafPaper.color()
+    val paperDark = (paper.red + paper.green + paper.blue) / 3f < 0.45f
+    // خلفية الصفحة كلها بلون الورق المختار (مش حوالين النص بس)
+    Column(modifier.fillMaxSize().background(paper).padding(horizontal = 2.dp).padding(bottom = bottomPad)) {
         // الترويسة: يمين اسم السورة وعدد آياتها، وسط رقم الصفحة، شمال الجزء
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -1146,13 +1220,13 @@ internal fun MushafImagePage(
         ) {
             Text(
                 (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(com.almuslim.app.data.MushafHeads.ayahCount(context, surahNum)) + ")" else ""),
-                color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
+                color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
             )
-            Text("صفحة " + ar(page), color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text("صفحة " + ar(page), color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
-                    color = inkGreen, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
+                    color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
                 )
             }
         }
@@ -1167,15 +1241,79 @@ internal fun MushafImagePage(
             if (boxAspect > imgAspect) { dh = boxH; dw = dh * imgAspect } else { dw = boxW; dh = dw / imgAspect }
             val ox = (boxW - dw) / 2f; val oy = 0f
             val sy = dh / bh
+            val align = remember(page) { com.almuslim.app.data.MushafWords.align(context, page) }
+            val kx = if (bw > 0f) dw / bw else 1f
+            val ky = if (bh > 0f) dh / bh else 1f
+            // رقم سطر الكلمة مش دايمًا نفس رقم صف المحاذاة: صفحة فيها اسم سورة أو بسملة
+            // بيكون فيها صفوف زيادة فوق النص، فبنربط كل سطر كلمات بأقرب صف محاذاة بالهندسة.
+            val lineRow = remember(page, align, words) {
+                val rows = align ?: return@remember emptyMap<Int, Int>()
+                val out = HashMap<Int, Int>()
+                for ((ln, ws) in words.groupBy { it.line }) {
+                    val y = ws.minOf { it.y }
+                    var best = -1
+                    var bd = Float.MAX_VALUE
+                    rows.forEachIndexed { i, r ->
+                        if (r != null) {
+                            val d = when {
+                                y < r[0] -> r[0] - y
+                                y > r[1] -> y - r[1]
+                                else -> 0f
+                            }
+                            if (d < bd) { bd = d; best = i }
+                        }
+                    }
+                    if (best >= 0) out[ln] = best
+                }
+                out
+            }
+            fun wordRect(bx: com.almuslim.app.data.WordBox): FloatArray {
+                val row = lineRow[bx.line]?.let { align?.getOrNull(it) } ?: return floatArrayOf(bx.x, bx.y, bx.w, bx.h)
+                val sx0 = row[4]; val sx1 = row[5]; val sy0 = row[0]; val sy1 = row[1]
+                val dx0 = row[6]; val dy0 = row[2]; val dy1 = row[3]
+                val xs = if (sx1 - sx0 > 1f) (row[7] - dx0) / (sx1 - sx0) else 1f
+                val ys = if (sy1 - sy0 > 1f) (dy1 - dy0) / (sy1 - sy0) else 1f
+                return floatArrayOf(dx0 + (bx.x - sx0) * xs, dy0 + (bx.y - sy0) * ys, bx.w * xs, bx.h * ys)
+            }
             val inset = dw * 0.030f
             val bw2 = dw - inset * 2f
             val h = if (frame != null) bw2 * (frame.height.toFloat() / frame.width.toFloat()) else 0f
             val headTop = heads.firstOrNull()?.takeIf { it.y0 < 140 }
             // ننزّل الصفحة لتحت قد ما نحتاج عشان البرواز ياخد مكانه فوق أول سطر من غير ما يلمسه
             val shift = if (headTop != null && h > 0f) maxOf(0f, h - (headTop.y1 - cropY0 + 6) * sy) else 0f
+            val pageBmp = remember(page, paperDark) {
+                if (!paperDark) bmp else runCatching {
+                    val src = bmp
+                    val w = src.width; val h = src.height
+                    val px = IntArray(w * h)
+                    src.getPixels(px, 0, w, 0, 0, w, h)
+                    for (i in px.indices) {
+                        val c = px[i]
+                        val r = 255 - (c shr 16 and 0xFF)
+                        val g = 255 - (c shr 8 and 0xFF)
+                        val b = 255 - (c and 0xFF)
+                        px[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                    }
+                    android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                }.getOrNull() ?: bmp
+            }
             androidx.compose.foundation.Image(
-                bitmap = bmp.asImageBitmap(),
+                bitmap = pageBmp.asImageBitmap(),
                 contentDescription = null,
+                // الخلفية المختارة بتتطبق على الصفحة المصورة: ضرب لون الورق مع الصورة
+                // الورق المختار بيصبغ الصفحة نفسها كمان، مش بس اللي حواليها:
+                // ورق فاتح: «Multiply» بيحوّل الورق الأبيض للون المختار ويسيب الحبر غامق.
+                // ورق غامق (ليل): الصورة بتتقلب فيبقى الحبر أبيض، و«Screen» بيحوّل الخلفية للون الغامق.
+                // الأبيض الناصع: مفيش صبغ خالص، الصفحة تفضل زي الطبعة.
+                colorFilter = when {
+                    paperDark -> androidx.compose.ui.graphics.ColorFilter.tint(
+                        paper, androidx.compose.ui.graphics.BlendMode.Screen
+                    )
+                    paper == androidx.compose.ui.graphics.Color.White -> null
+                    else -> androidx.compose.ui.graphics.ColorFilter.tint(
+                        paper, androidx.compose.ui.graphics.BlendMode.Multiply
+                    )
+                },
                 modifier = Modifier.fillMaxSize().offset(y = with(density) { shift.toDp() }),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 alignment = Alignment.TopCenter
@@ -1233,27 +1371,193 @@ internal fun MushafImagePage(
                         style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f)
                     )
                 }
-                selWord?.let { paint(it, true) }
-                selAyah?.let { a -> words.filter { it.surah == a.first && it.ayah == a.second }.forEach { paint(it, false) } }
+                // الآية المختارة: خط ذهب رفيع تحت كلماتها عشان تبان متحددة
+                selAyah?.let { sa ->
+                    val goldSel = androidx.compose.ui.graphics.Color(0xFFC48B2B)
+                    words.forEach { wb ->
+                        if (wb.surah == sa.first && wb.ayah == sa.second) {
+                            val l = ox + wb.x * sxx
+                            val t = oy + shift + wb.y * syy
+                            val ww = wb.w * sxx
+                            val hh = wb.h * syy
+                            drawRoundRect(
+                                color = goldSel,
+                                topLeft = Offset(l, t + hh - 4f),
+                                size = androidx.compose.ui.geometry.Size(ww, 4f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f)
+                            )
+                        }
+                    }
+                }
+                // التسميع على الصفحة المصورة: اللى لسه ماتقالش بيتغطى بلون الورق،
+                // واللى اتقال صح/غلط بياخد خط تحت الكلمة.
+                tasmee?.let { m ->
+                    if (!m.reveal) {
+                        // التغطية على شبكة السطور المطبوعة نفسها (مش على قائمة الكلمات)،
+                        // فالصفحات اللى بيانات كلماتها ناقصة مابيسيبش فيها سطر مكشوف.
+                        val rows = align
+                        if (rows != null) {
+                            val byLine = words.groupBy { it.line }
+                            val firstWordRow = lineRow.values.minOrNull() ?: 0
+                            val lastWordRow = lineRow.values.maxOrNull() ?: (rows.size - 1)
+                            // آخر سطر فيه كلام مخفى
+                            var lastHiddenRow = -1
+                            for ((ln, ws) in byLine) {
+                                val startIdx = words.indexOf(ws.first())
+                                if (startIdx >= 0 && startIdx >= m.pos) {
+                                    val r = lineRow[ln] ?: continue
+                                    if (r > lastHiddenRow) lastHiddenRow = r
+                                }
+                            }
+                            // سطور من أول سطر مخفى لآخر سطر فى الصفحة (عشان الذيل الناقص كمان)
+                            val from = (lineRow.filter { (ln, _) ->
+                                val idx = words.indexOfFirst { it.line == ln }
+                                idx >= 0 && idx >= m.pos
+                            }.values.minOrNull()) ?: return@let
+                            for (i in from..rows.lastIndex) {
+                                val row = rows[i] ?: continue
+                                // بنسيب سطر اسم السورة والبسملة باينين
+                                if (i < firstWordRow) continue
+                                // سطر فيه اسم سورة أو بسملة مابنغطيهوش
+                                val rowTopImg = row[2]
+                                val rowBotImg = row[3]
+                                val overlapsBand = heads.any { hd -> rowBotImg > hd.y0 - 6 && rowTopImg < hd.y1 + 6 }
+                                if (overlapsBand) continue
+                                if (i > lastWordRow && i > lastHiddenRow && lastHiddenRow >= 0 && i > lastHiddenRow) { /* الذيل بيتغطى */ }
+                                val top = oy + shift + row[2] * ky
+                                val hgt = (row[3] - row[2]) * ky
+                                val left = ox + row[6] * kx
+                                val right = ox + row[7] * kx
+                                drawRect(
+                                    color = paper,
+                                    topLeft = Offset(minOf(left, right) - 2f, top - hgt * 0.04f),
+                                    size = androidx.compose.ui.geometry.Size(
+                                        kotlin.math.abs(right - left) + 4f,
+                                        hgt * 1.08f
+                                    )
+                                )
+                            }
+                            // شرطات رمادية مكان كل كلمة مخفية (شكل المرجع)
+                            val dashCol = androidx.compose.ui.graphics.Color(0xFFB9B4A6)
+                            words.forEachIndexed { wi, wb ->
+                                if (wi < m.pos) return@forEachIndexed
+                                val r = wordRect(wb)
+                                if (heads.any { hd -> r[1] + r[3] > hd.y0 - 6 && r[1] < hd.y1 + 6 }) return@forEachIndexed
+                                val l = ox + r[0] * kx
+                                val t = oy + shift + r[1] * ky
+                                val ww = r[2] * kx
+                                val hh = r[3] * ky
+                                val dh = (hh * 0.13f).coerceAtLeast(2.5f)
+                                drawRoundRect(
+                                    color = dashCol,
+                                    topLeft = Offset(l + ww * 0.08f, t + hh * 0.52f - dh / 2f),
+                                    size = androidx.compose.ui.geometry.Size(ww * 0.84f, dh),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(dh / 2f)
+                                )
+                            }
+                            // أرقام الآيات فوق الغطا: دايرة ورقية صغيرة ورقمها جواها
+                            val byAyah = words.groupBy { it.surah to it.ayah }
+                            byAyah.forEach { (sa, ws) ->
+                                val idxFirst = words.indexOf(ws.first())
+                                if (idxFirst < 0 || idxFirst < m.pos) return@forEach
+                                val boxes = ws.map { wordRect(it) }
+                                if (boxes.isEmpty()) return@forEach
+                                val leftMost = boxes.minByOrNull { it[0] }!!
+                                val lineH = leftMost[3] * ky
+                                val rr = (lineH * 0.30f).coerceIn(4f, 14f)
+                                val cx = (ox + leftMost[0] * kx - rr - 2f).coerceIn(ox + rr + 1f, ox + dw - rr - 1f)
+                                val cy = oy + shift + (leftMost[1] + leftMost[3] / 2f) * ky
+                                if (rr > 2f) {
+                                    drawCircle(paper, rr, Offset(cx, cy))
+                                    drawCircle(inkGreen.copy(alpha = 0.85f), rr, Offset(cx, cy), style = Stroke(1.6f))
+                                    val txt = ar(sa.second)
+                                    val lay = measurer.measure(
+                                        androidx.compose.ui.text.AnnotatedString(txt),
+                                        style = androidx.compose.ui.text.TextStyle(
+                                            color = inkGreen,
+                                            fontSize = with(density) { (rr * 1.25f).toSp() }
+                                        )
+                                    )
+                                    drawText(lay, topLeft = Offset(cx - lay.size.width / 2f, cy - lay.size.height / 2f))
+                                }
+                            }
+                        }
+                    } else {
+                        words.forEachIndexed { i, wb ->
+                            val col = when {
+                                i in m.wrong -> androidx.compose.ui.graphics.Color(0xFFD64545)
+                                i in m.correct -> androidx.compose.ui.graphics.Color(0xFF2E9E6B)
+                                else -> return@forEachIndexed
+                            }
+                            val r = wordRect(wb)
+                            drawRoundRect(
+                                color = col,
+                                topLeft = Offset(ox + r[0] * kx, oy + shift + r[1] * ky + r[3] * ky - 3f),
+                                size = androidx.compose.ui.geometry.Size(r[2] * kx, 3f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f)
+                            )
+                        }
+                    }
+                }
+                // المستخدم طلب ما يظهرش أى مربع تظليل على الصفحة
             }
             // الضغط على كلمة أو آية في الصورة
             var drag by remember(page) { mutableStateOf(0f) }
             Box(
                 Modifier.fillMaxSize()
                     .pointerInput(page, words, dw, dh, ox, oy, shift) {
-                        detectTapGestures { off ->
-                            val px = (off.x - ox) / (dw / com.almuslim.app.data.MushafWords.SRC_W)
-                            val py = (off.y - oy - shift) / (dh / com.almuslim.app.data.MushafWords.SRC_H)
-                            val hit = words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
-                            if (hit != null) {
-                                selWord = hit; selAyah = null
-                                // سماع الكلمة نفسها عند الضغط عليها
-                                // صوت الكلمة موقوف لحد ما تتظبط مطابقة المربعات على الصور
-                                // if (hit.wordIndex > 0) com.almuslim.app.quran.QuranAudio.playWord(hit.surah, hit.ayah, hit.wordIndex)
+                        fun hitAt(off: androidx.compose.ui.geometry.Offset): com.almuslim.app.data.WordBox? {
+                            val ix = (off.x - ox) / kx
+                            val iy = (off.y - oy - shift) / ky
+                            return if (align == null) {
+                                val px = (off.x - ox) / (dw / com.almuslim.app.data.MushafWords.SRC_W)
+                                val py = (off.y - oy - shift) / (dh / com.almuslim.app.data.MushafWords.SRC_H)
+                                words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
                             } else {
-                                selWord = null; selAyah = null
+                                // الأول: السطر من الـy (أقرب شريط)، وبعدين الكلمة من الـx جوه السطر.
+                                // كده مايحصلش إزاحة سطر كامل، ومفيش ضغطة بترجع فاضي.
+                                val rows = align ?: return null
+                                var bestRow = -1
+                                var bestDy = Float.MAX_VALUE
+                                for (i in rows.indices) {
+                                    val r = rows[i] ?: continue
+                                    val d = when {
+                                        iy < r[0] -> r[0] - iy
+                                        iy > r[1] -> iy - r[1]
+                                        else -> 0f
+                                    }
+                                    if (d < bestDy) { bestDy = d; bestRow = i }
+                                }
+                                // كلمات الصف ده (بالمحاذاة الهندسية)، ولو مفيش نرجع لكل كلمات الصفحة
+                                val rowWords = words.filter { lineRow[it.line] == bestRow }
+                                val pool = if (rowWords.isNotEmpty()) rowWords else words
+                                pool.minByOrNull { wb ->
+                                    val r = wordRect(wb)
+                                    kotlin.math.abs(ix - (r[0] + r[2] / 2f))
+                                }
                             }
                         }
+                        detectTapGestures(
+                            onLongPress = { off ->
+                                val hit = hitAt(off)
+                                if (hit != null) {
+                                    selWord = hit; selAyah = hit.surah to hit.ayah
+                                    sheetAyah = hit.surah to hit.ayah
+                                }
+                            },
+                            onTap = { off ->
+                            val hit = hitAt(off)
+                            if (hit != null) {
+                                // الضغط بيحدّد الآية بس، وبعدها المستخدم يختار: قراءة أو تفسير
+                                selWord = null
+                                selAyah = hit.surah to hit.ayah
+                                sheetAyah = hit.surah to hit.ayah
+                            } else {
+                                // ضغطة بره أى آية = إلغاء التحديد وغلق القائمة
+                                selWord = null; selAyah = null; sheetAyah = null
+                            }
+                        }
+                        )
                     }
                     .pointerInput(page) {
                         detectHorizontalDragGestures(
@@ -1279,6 +1583,186 @@ internal fun MushafImagePage(
             modifier = Modifier.fillMaxSize().padding(4.dp)
                 .semantics { contentDescription = com.almuslim.app.data.Strings.t("نص صفحة المصحف") }
         )
+        // لوحة الآية: الضغط المطوّل على أى كلمة يفتحها (تشغيل الآية / التفسير / القارئ)
+        sheetAyah?.let { ay ->
+            val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == ay.first }?.name.orEmpty()
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "سورة " + sName + " · آية " + ar(ay.second),
+                        fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.ink3, fontSize = 13.sp,
+                        modifier = Modifier.clickable { sheetAyah = null; QuranAudio.stop() }.padding(6.dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val playing = QuranAudio.playingAyah == ay
+                    val busy = playing || QuranAudio.loading
+                    Box(
+                        Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
+                            .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                            .clickable {
+                                if (playing) QuranAudio.stop() else QuranAudio.playAyah(ay.first, ay.second)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (playing) AlIcons.pause else AlIcons.play,
+                                contentDescription = null, tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (playing) com.almuslim.app.data.Strings.t("إيقاف الآية")
+                                else if (busy) com.almuslim.app.data.Strings.t("بيحمّل…")
+                                else com.almuslim.app.data.Strings.t("تشغيل الآية"),
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                            )
+                        }
+                    }
+                    Box(
+                        Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
+                            .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                            .clickable { tafsirFor = ay; sheetAyah = null },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                AlIcons.bookopen, contentDescription = null,
+                                tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                com.almuslim.app.data.Strings.t("التفسير"),
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                // إضافة علامة على الآية المختارة
+                val ctxMark = androidx.compose.ui.platform.LocalContext.current
+                Box(
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+                        .background(AlColors.goldWash).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                        .clickable {
+                            com.almuslim.app.data.Settings(ctxMark).toggleAyahMark(ay.first, ay.second, page)
+                            sheetAyah = null
+                        },
+                    contentAlignment = Alignment.Center
+                ) { Text(com.almuslim.app.data.Strings.t("إضافة علامة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2) }
+                Spacer(Modifier.height(8.dp))
+                // تشغيل السورة كاملة من الآية دي لحد آخر السورة، وبينقل الصفحات لوحده
+                val surahPlaying = com.almuslim.app.quran.QuranAudio.continuous &&
+                    com.almuslim.app.quran.QuranAudio.queueSurah == ay.first
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
+                        .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
+                        .clickable {
+                            if (surahPlaying) com.almuslim.app.quran.QuranAudio.stopSurah()
+                            else {
+                                sheetAyah = null
+                                com.almuslim.app.quran.QuranAudio.startSurah(
+                                    context, ay.first, ay.second,
+                                    com.almuslim.app.data.MushafHeads.ayahCount(context, ay.first)
+                                )
+                            }
+                        },
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (surahPlaying) AlIcons.pause else AlIcons.play,
+                        contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (surahPlaying) com.almuslim.app.data.Strings.t("إيقاف السورة")
+                        else com.almuslim.app.data.Strings.t("تشغيل السورة كاملة من هنا"),
+                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+                        .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                        .clickable { reciterPick = true }.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("القارئ"), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                        color = AlColors.ink2
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        QuranAudio.reciterName() + "  ▾", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        color = AlColors.ink
+                    )
+                }
+                QuranAudio.error?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(message, fontSize = 11.sp, color = AlColors.red)
+                }
+            }
+        }
+        tafsirFor?.let { tf ->
+            val slug = prefs.tafsirSlug
+            val body = remember(tf, slug) { com.almuslim.app.data.Tafsir.text(context, page, tf.first, tf.second) }
+            val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == tf.first }?.name.orEmpty()
+            AlertDialog(
+                onDismissRequest = { tafsirFor = null },
+                confirmButton = {
+                    TextButton(onClick = { tafsirFor = null }) {
+                        Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
+                    }
+                },
+                title = { Text("سورة " + sName + " · آية " + ar(tf.second), color = AlColors.ink, fontSize = 16.sp) },
+                text = {
+                    Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
+                        Text(com.almuslim.app.data.Tafsir.bySlug(slug).name, fontSize = 12.sp, color = AlColors.gold2)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            body ?: com.almuslim.app.data.Strings.t("التفسير ده لسه مش منزّل — نزّله من «المزيد» ← «التفسير»."),
+                            color = AlColors.ink, fontSize = 16.sp, lineHeight = 28.sp
+                        )
+                    }
+                }
+            )
+        }
+        if (reciterPick) {
+            AlertDialog(
+                onDismissRequest = { reciterPick = false },
+                confirmButton = {
+                    TextButton(onClick = { reciterPick = false }) {
+                        Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
+                    }
+                },
+                title = { Text(com.almuslim.app.data.Strings.t("القارئ"), color = AlColors.ink, fontSize = 16.sp) },
+                text = {
+                    Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
+                        com.almuslim.app.quran.quranReciters.forEach { r ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    QuranAudio.selectReciter(context, r.id); reciterPick = false
+                                }.padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(r.name, fontSize = 15.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
+                                if (r.id == QuranAudio.reciterId) Text("✓", color = AlColors.gold, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                }
+            )
+        }
     }
     }
 

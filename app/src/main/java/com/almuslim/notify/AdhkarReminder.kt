@@ -23,7 +23,8 @@ object AdhkarReminder {
     val kinds = listOf(
         Kind("morning", "morning", com.almuslim.app.data.Strings.t("أذكار الصباح"), com.almuslim.app.data.Strings.t("حان وقت أذكار الصباح"), 2001, 6, 0),
         Kind("evening", "evening", com.almuslim.app.data.Strings.t("أذكار المساء"), com.almuslim.app.data.Strings.t("حان وقت أذكار المساء"), 2002, 17, 30),
-        Kind("sleep", "sleep", com.almuslim.app.data.Strings.t("أذكار النوم"), com.almuslim.app.data.Strings.t("حان وقت أذكار النوم"), 2003, 22, 30)
+        Kind("sleep", "sleep", com.almuslim.app.data.Strings.t("أذكار النوم"), com.almuslim.app.data.Strings.t("حان وقت أذكار النوم"), 2003, 22, 30),
+        Kind("tasbeeh", "tasbeeh", com.almuslim.app.data.Strings.t("إشعار التسبيح"), com.almuslim.app.data.Strings.t("حان وقت التسبيح"), 2004, 20, 0)
     )
     const val CHANNEL = "adhkar_reminder_v1"
     const val EXTRA_KIND = "adhkar_kind"
@@ -70,7 +71,10 @@ class AdhkarReminderReceiver : BroadcastReceiver() {
             AdhkarReminder.ensureChannel(context)
             val open = PendingIntent.getActivity(
                 context, kind.code,
-                Intent(context, MainActivity::class.java).putExtra("openAdhkar", kind.categoryId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                Intent(context, MainActivity::class.java).apply {
+                    if (kind.key != "tasbeeh") putExtra("openAdhkar", kind.categoryId)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val n = NotificationCompat.Builder(context, AdhkarReminder.CHANNEL)

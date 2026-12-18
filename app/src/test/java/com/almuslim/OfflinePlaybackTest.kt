@@ -41,7 +41,10 @@ class OfflinePlaybackTest {
     fun playsWordFromLocalFile() {
         val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
         QuranAudio.loadReciter(ctx)
-        val f = QuranDownloads.wordFile(ctx, 2, 5, 3)
+        // الملف بيتخزن برقم مقطع الصوت (مش ترتيب الكلمة)، فبنجيبه من نفس الجدول
+        val idx = com.almuslim.app.data.WordAudio.index(ctx, 2, 5, 3)
+        check(idx > 0) { "no audio index for 2:5:3" }
+        val f = QuranDownloads.wordFile(ctx, 2, 5, idx)
         f.parentFile?.mkdirs()
         f.writeBytes(ByteArray(2048))
         var captured: DataSource? = null
@@ -49,7 +52,7 @@ class OfflinePlaybackTest {
             captured = ds
             ShadowMediaPlayer.MediaInfo(1000, 0)
         }
-        QuranAudio.playWord(2, 5, 3)
+        QuranAudio.playWord(ctx, 2, 5, 3)
         println("OFFLINE_WORD_SRC=" + captured)
         assertNotNull("no data source was set", captured)
         assertEquals(DataSource.toDataSource(f.absolutePath), captured)

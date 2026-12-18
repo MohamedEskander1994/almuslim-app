@@ -25,6 +25,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** زر الرجوع الموحّد في التطبيق كله: مربع 36dp بسهم مرسوم في نصه بالظبط. */
+@Composable
+fun BackArrowButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(if (AlColors.dark) AlColors.raised else AlColors.card2)
+            .border(
+                1.2.dp,
+                AlColors.gold.copy(alpha = if (AlColors.dark) 0.75f else 0.45f),
+                RoundedCornerShape(11.dp)
+            )
+            .clickable(onClick = onBack),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+            val w = size.width
+            val h = size.height
+            val cy = h / 2f
+            val stroke = 2.1.dp.toPx()
+            val gold = AlColors.gold2
+            drawLine(gold, androidx.compose.ui.geometry.Offset(0.06f * w, cy), androidx.compose.ui.geometry.Offset(0.92f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(gold, androidx.compose.ui.geometry.Offset(0.52f * w, cy - 0.30f * h), androidx.compose.ui.geometry.Offset(0.94f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(gold, androidx.compose.ui.geometry.Offset(0.52f * w, cy + 0.30f * h), androidx.compose.ui.geometry.Offset(0.94f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
+}
+
 /**
  * شريط عنوان موحّد لكل الشاشات: أيقونة 3D + العنوان + زر رجوع بإطار ذهبي.
  * [iconRes] = 0 يعنى من غير أيقونة.
@@ -40,40 +69,38 @@ fun ScreenHead(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth()
     ) {
+        // زر الرجوع في أول الهيدر (يمين الشاشة في العربي) زي باقي التطبيق
+        if (onBack != null) {
+            BackArrowButton(onBack)
+            Spacer(Modifier.width(9.dp))
+        }
         if (iconRes != 0) {
             Box(
                 Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(13.dp))
                     .background(
                         Brush.verticalGradient(listOf(AlColors.card2, AlColors.raised))
                     )
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp)),
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(30.dp)
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(9.dp))
         }
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-        Spacer(Modifier.weight(1f))
-        if (onBack != null) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(AlIcons.home, contentDescription = com.almuslim.app.data.Strings.t("رجوع"), tint = AlColors.ink, modifier = Modifier.size(19.dp))
-            }
-        }
+        Text(
+            title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = AlColors.ink,
+            maxLines = 1,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

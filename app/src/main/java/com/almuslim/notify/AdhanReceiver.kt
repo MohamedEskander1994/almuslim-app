@@ -48,7 +48,8 @@ class AdhanReceiver : BroadcastReceiver() {
 
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val ringer = audio?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-        val quiet = ringer != AudioManager.RINGER_MODE_NORMAL
+        // الأذان بيحترم الوضع الصامت، لكن تنبيه «اقتربت صلاة» لازم يتسمع حتى لو الموبايل على اهتزاز
+        val quiet = ringer != AudioManager.RINGER_MODE_NORMAL && !isReminder
         val soundOff = !isReminder && settings.adhanSound == "silent"
         val playSound = !quiet && !soundOff
 

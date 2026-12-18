@@ -118,6 +118,8 @@ fun TasmeeScreen(
         voiceError = null
     }
 
+    var reveal by remember { mutableStateOf(false) }
+
     fun beginVoice() {
         voiceError = null
         said = ""
@@ -131,8 +133,13 @@ fun TasmeeScreen(
 
             override fun onError(message: String) {
                 voiceError = message
-                listening = false
-                controller.stop()
+                // الميك مش بيقفل لوحده: طالما المستخدم لسه بيسجّل، بنعيد التشغيل
+                if (listening) {
+                    controller.stop()
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        if (listening) controller.start(this)
+                    }, 500)
+                }
             }
         })
     }
@@ -283,6 +290,17 @@ fun TasmeeScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    // زرار العين: يظهر الآيات طالما ضاغط عليه
+                    Box(
+                        Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (reveal) AlColors.goldWash else AlColors.card)
+                            .border(1.dp, if (reveal) AlColors.gold else AlColors.line, RoundedCornerShape(14.dp))
+                            .clickable { reveal = !reveal },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\uD83D\uDC41", fontSize = 18.sp)
+                    }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -301,10 +319,12 @@ fun TasmeeScreen(
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    MushafPage(
-                        page = page, previewSelect = null,
+                    // التسميع بقى على صفحة الصور نفسها (نفس ترتيب الكلمات المطبوع)
+                    MushafImagePage(
+                        page = page,
                         onPrev = { goTo(page - 1) }, onNext = { goTo(page + 1) },
-                        tasmee = TasmeeMask(if (done) Int.MAX_VALUE else effPos, effWrong, effCorrect), bottomPad = 2.dp
+                        tasmee = TasmeeMask(if (done) Int.MAX_VALUE else effPos, effWrong, effCorrect, reveal),
+                        bottomPad = 2.dp
                     )
                 }
                 if (done) {

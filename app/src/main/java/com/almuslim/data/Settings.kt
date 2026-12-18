@@ -92,6 +92,11 @@ class Settings(context: Context) {
         get() = prefs.getString("adhan_sound", "full") ?: "full"
         set(value) = prefs.edit { putString("adhan_sound", value) }
 
+    /** التفسير المختار (slug من Tafsir.editions). */
+    var tafsirSlug: String
+        get() = prefs.getString("tafsir_slug", "ar-tafsir-muyassar") ?: "ar-tafsir-muyassar"
+        set(value) = prefs.edit { putString("tafsir_slug", value) }
+
     /** طريقة حساب المواقيت (الهيئة المصرية افتراضيًا). */
     var calcMethodId: String
         get() = prefs.getString("calc_method", "egypt") ?: "egypt"
@@ -132,9 +137,10 @@ class Settings(context: Context) {
     }
 
     /** عرض صفحات المصحف كصور من المطبوع بدل رسم الخطوط. */
+    // الافتراضي بقى وضع النص (زي الويب). المفتاح الجديد عشان الأجهزة القديمة تبدأ بالوضع ده كمان.
     var mushafImagePages: Boolean
-        get() = prefs.getBoolean("mushaf_image_pages", true)
-        set(value) = prefs.edit { putBoolean("mushaf_image_pages", value) }
+        get() = prefs.getBoolean("mushaf_image_pages_v2", true)
+        set(value) = prefs.edit { putBoolean("mushaf_image_pages_v2", value) }
 
     /** تلوين أحكام التجويد في نص المصحف. */
     var tajweed: Boolean
@@ -202,6 +208,31 @@ class Settings(context: Context) {
     var bookmarks: Set<Int>
         get() = prefs.getStringSet("bookmarks", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()
         set(value) = prefs.edit { putStringSet("bookmarks", value.map { it.toString() }.toSet()) }
+
+    /** عدد صفحات ورد كل صلاة من الخمس. */
+    fun khatmaWird(key: String): Int = prefs.getInt("khatma_wird_" + key, 0)
+    fun setKhatmaWird(key: String, pages: Int) = prefs.edit { putInt("khatma_wird_" + key, pages.coerceIn(0, 100)) }
+    /** إجمالى ورد اليوم من الخمس صلوات. */
+    val khatmaDailyTotal: Int
+        get() = listOf("fajr", "dhuhr", "asr", "maghrib", "isha").sumOf { khatmaWird(it) }
+
+    /** تاريخ ختم القرآن (ملى ثانية) — صفر لو لسه ماختمش. */
+    var khatmaDoneAt: Long
+        get() = prefs.getLong("khatma_done_at", 0L)
+        set(value) = prefs.edit { putLong("khatma_done_at", value) }
+
+    /** علامات على مستوى الآية: "سورة:آية:صفحة". منفصلة عن علامات الصفحات القديمة. */
+    var ayahMarks: Set<String>
+        get() = prefs.getStringSet("ayah_marks", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit { putStringSet("ayah_marks", value.toSet()) }
+
+    fun toggleAyahMark(surah: Int, ayah: Int, page: Int): Boolean {
+        val key = "$surah:$ayah:$page"
+        val cur = ayahMarks
+        val added = key !in cur
+        ayahMarks = if (added) cur + key else cur - key
+        return added
+    }
 
     fun toggleBookmark(page: Int): Boolean {
         val current = bookmarks

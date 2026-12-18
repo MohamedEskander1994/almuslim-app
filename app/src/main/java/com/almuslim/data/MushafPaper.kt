@@ -15,11 +15,11 @@ object MushafPaper {
     data class Option(val id: String, val label: String, val light: Long, val dark: Long)
 
     val options = listOf(
-        Option("white", "أبيض ناصع", 0xFFFFFFFF, 0xFF151B28),
-        Option("cream", "ورق كريمي", 0xFFF4EDDD, 0xFF0E1626),
-        Option("parchment", "ورق دافئ", 0xFFF7E9CD, 0xFF1D1710),
-        Option("green", "أخضر هادي", 0xFFE8F0E7, 0xFF0F201A),
-        Option("grey", "رمادي فاتح", 0xFFF0F1F3, 0xFF181C22)
+        Option("white", "أبيض ناصع", 0xFFFFFFFF, 0xFF000000),
+        Option("cream", "ورق كريمي", 0xFFF4EDDD, 0xFF000000),
+        Option("parchment", "ورق دافئ", 0xFFF7E9CD, 0xFF000000),
+        Option("green", "أخضر هادي", 0xFFE8F0E7, 0xFF000000),
+        Option("grey", "رمادي فاتح", 0xFFF0F1F3, 0xFF000000)
     )
 
     var selected by mutableStateOf("white")
@@ -34,6 +34,7 @@ object MushafPaper {
         Settings(context).mushafPaper = selected
     }
 
+    /** فى الوضع الليلى: خلفية سوداء وكتابة بيضا (بطلب المستخدم) مهما كان اللون المختار. */
     fun color(dark: Boolean = com.almuslim.app.ui.AlColors.dark): Color {
         val o = options.firstOrNull { it.id == selected } ?: options.first()
         return Color(if (dark) o.dark else o.light)

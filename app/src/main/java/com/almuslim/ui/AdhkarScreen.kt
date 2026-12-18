@@ -172,11 +172,7 @@ private fun MineManager(
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 96.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            BackArrowButton(onBack)
             Spacer(Modifier.width(10.dp))
             Text(com.almuslim.app.data.Strings.t("أذكاري"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
         }
@@ -219,27 +215,20 @@ private fun AdhkarIndex(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 18.dp, bottom = 96.dp)
+            .padding(top = 8.dp, bottom = 96.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
-            Spacer(Modifier.width(10.dp))
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar),
-                contentDescription = null,
-                modifier = Modifier.size(40.dp)
-            )
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(com.almuslim.app.data.Strings.t("الأذكار والأدعية"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-                Spacer(Modifier.height(2.dp))
-                Text(com.almuslim.app.data.Strings.t("اغتنم أوقاتك بالأذكار والأدعية المأثورة"), style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
-            }
-        }
+        // نفس هيدر باقي التطبيق بالظبط (زر الرجوع في نفس المكان والمقاس)
+        ScreenHead(
+            title = com.almuslim.app.data.Strings.t("الأذكار والأدعية"),
+            iconRes = com.almuslim.app.R.drawable.ic_obj_adhkar,
+            onBack = onBack
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            com.almuslim.app.data.Strings.t("اغتنم أوقاتك بالأذكار والأدعية المأثورة"),
+            style = MaterialTheme.typography.labelMedium, color = AlColors.ink2,
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(Modifier.height(16.dp))
         Adhkar.categories.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -287,11 +276,11 @@ private fun CategoryCard(category: Adhkar.Category, modifier: Modifier = Modifie
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(category.title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink, textAlign = TextAlign.Center)
+        Text(category.title, fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = AlColors.ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(3.dp))
-        Text(ar(category.items.size) + " ذكر", style = MaterialTheme.typography.labelMedium, color = AlColors.ink2)
+        Text(ar(category.items.size) + " ذكر", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold)
         Spacer(Modifier.height(2.dp))
-        Text(category.hint, fontSize = 11.sp, color = AlColors.ink3, textAlign = TextAlign.Center)
+        Text(category.hint, fontSize = 11.5.sp, color = AlColors.ink2, textAlign = TextAlign.Center)
     }
 }
 
@@ -315,7 +304,10 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
     val rootView = androidx.compose.ui.platform.LocalView.current
     val audio = appContext.getSystemService(android.media.AudioManager::class.java)
     val clickOn = com.almuslim.app.data.Settings(appContext).adhkarClickOn(appContext)
-    fun tick() { if (clickOn) com.almuslim.app.data.ClickSound.play(appContext) }
+    fun tick() {
+        if (clickOn) com.almuslim.app.data.ClickSound.play(appContext)
+        // مفيش اهتزاز مع الضغطات — الاهتزاز بس فى نهاية كل ذكر (هزتين)
+    }
     fun goTo(i: Int) {
         index = i
         remaining = category.items.getOrNull(i)?.count ?: 0
@@ -379,7 +371,7 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
                         } else {
                             // اهتزاز خفيف مرة واحدة عند الانتقال للذكر اللي بعده — بيتقفل من إعدادات الأذكار
                             if (com.almuslim.app.data.Settings(appContext).adhkarVibrate) {
-                                rootView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                                com.almuslim.app.data.Haptics.strong(appContext)
                             }
                             goTo(index + 1)
                         }
@@ -387,8 +379,9 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
+                    Column(Modifier.padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             item.text,
                             fontSize = if (item.text.length > 260) 22.sp else if (item.text.length > 120) 25.sp else 28.sp,
@@ -403,6 +396,12 @@ private fun AdhkarReader(category: Adhkar.Category, onBack: () -> Unit) {
                             Text(item.ref, fontSize = 11.sp, lineHeight = 18.sp, color = AlColors.ink3.copy(alpha = 0.85f), fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, textAlign = TextAlign.Center)
                         }
                     }
+                    }
+                    // تلاشي سفلي بسيط يدل إن فيه باقي كلام وتحت، عشان ما يبانش سطر مقطوع
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(16.dp)
+                            .background(Brush.verticalGradient(listOf(AlColors.card.copy(alpha = 0f), AlColors.card)))
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
@@ -490,11 +489,7 @@ private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () 
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            BackArrowButton(onBack)
             Spacer(Modifier.width(10.dp))
             Text(com.almuslim.app.data.Strings.t("المزيد"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
         }
@@ -537,11 +532,7 @@ private fun GroupChapters(
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            BackArrowButton(onBack)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(group.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
@@ -622,11 +613,7 @@ private fun GroupsScreen(onBack: () -> Unit, onOpenGroup: (com.almuslim.app.data
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            BackArrowButton(onBack)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(com.almuslim.app.data.Strings.t("المزيد من الأذكار"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
@@ -674,11 +661,7 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("→", fontSize = 18.sp, color = AlColors.ink) }
+            BackArrowButton(onBack)
             Spacer(Modifier.width(10.dp))
             Text(
                 com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
@@ -690,7 +673,8 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
                 .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
         ) {
-            com.almuslim.app.notify.AdhkarReminder.kinds.forEachIndexed { i, kind ->
+            // إشعار التسبيح مكانه «المزيد» — مش بيتكرر هنا
+            com.almuslim.app.notify.AdhkarReminder.kinds.filter { it.key != "tasbeeh" }.forEachIndexed { i, kind ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(AlColors.line2))
                 var on by remember { mutableStateOf(settings.adhkarOn(kind.key)) }
                 var time by remember { mutableStateOf(settings.adhkarTime(kind.key, kind.defHour, kind.defMin)) }
@@ -737,7 +721,7 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
         ) {
             var clickOn by remember { mutableStateOf(settings.adhkarClickOn(context)) }
             Column(Modifier.weight(1f)) {
-                Text(com.almuslim.app.data.Strings.t("صوت الضغط عند العدّ"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                Text(com.almuslim.app.data.Strings.t("الصوت"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
                 Text(
                     if (clickOn) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
                     style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
@@ -761,7 +745,7 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
         ) {
             var vib by remember { mutableStateOf(settings.adhkarVibrate) }
             Column(Modifier.weight(1f)) {
-                Text(com.almuslim.app.data.Strings.t("اهتزاز عند الانتقال للذكر اللى بعده"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                Text(com.almuslim.app.data.Strings.t("الاهتزاز"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
                 Text(
                     if (vib) com.almuslim.app.data.Strings.t("مفعّل") else com.almuslim.app.data.Strings.t("متوقف"),
                     style = MaterialTheme.typography.labelMedium, color = AlColors.ink3

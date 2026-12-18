@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
 import com.almuslim.app.data.ArCollation
 import com.almuslim.app.data.Governorate
@@ -172,10 +173,14 @@ fun PrayerScreen(
     onDetectLocation: () -> Unit = {},
     onSelectPlace: ((String, String) -> Unit)? = null,
     currentIso: String = "EG",
-    placeLabel: String = ""
+    placeLabel: String = "",
+    openGovernorates: Int = 0
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         val showGovernorates = remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(openGovernorates) {
+            if (openGovernorates > 0) showGovernorates.value = true
+        }
         val showMethods = remember { mutableStateOf(false) }
         val adhanContext = androidx.compose.ui.platform.LocalContext.current
         val method = remember(state.calcMethodId) { CalcMethods.byId(state.calcMethodId) }
@@ -201,10 +206,9 @@ fun PrayerScreen(
             ) {
                 HeaderBar()
                 Spacer(Modifier.height(14.dp))
+                // زرار واحد بس لاختيار المكان: بيفتح القايمة، وجواها خيار «حدد من موقعي»
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GovernorateChip(placeLabel.ifBlank { state.governorate.name }) { showGovernorates.value = true }
-                    Spacer(Modifier.width(8.dp))
-                    LocateChip(onDetectLocation)
                 }
                 Spacer(Modifier.height(8.dp))
                 NextAlarmLine(state)
@@ -262,16 +266,13 @@ fun PrayerScreen(
                         .background(AlColors.card)
                         .border(1.dp, AlColors.line, RoundedCornerShape(20.dp))
                 ) {
-                    AdhanRow(
-                        playing = com.almuslim.app.notify.AdhanPlayer.playing,
-                        onClick = {
-                            if (com.almuslim.app.notify.AdhanPlayer.playing) com.almuslim.app.notify.AdhanPlayer.stop(adhanContext)
-                            else com.almuslim.app.notify.AdhanPlayer.start(adhanContext, com.almuslim.app.data.Strings.t("معاينة"), true, preview = true)
-                        }
-                    )
-                    HorizontalDivider(color = AlColors.line, thickness = 1.dp)
+                    // «اسمع الأذان» اتشال بطلب المستخدم؛ المعاينة موجودة جوه «أصوات الأذان».
                     RemindRow(state.remindBefore, onToggleRemindBefore)
                 }
+                Spacer(Modifier.height(22.dp))
+                AdhanTestBlock(adhanContext, now)
+                Spacer(Modifier.height(22.dp))
+                AdhanSoundBlock(adhanContext)
                 Spacer(Modifier.height(22.dp))
                 SectionLabel(com.almuslim.app.data.Strings.t("طريقة الحساب"))
                 Spacer(Modifier.height(8.dp))
@@ -464,6 +465,15 @@ internal fun GovernorateDialogHost(
     var iso by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initialIso) }
     var query by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     val country = countries.firstOrNull { it.iso2 == iso }
+    // مفاتيح الترتيب العربى بتتحسب مرة واحدة لكل دولة، والفلترة بس مع كل حرف
+    val collated = androidx.compose.runtime.remember(country) {
+        country?.cities?.map { ArCollation.key(it.display) to it } ?: emptyList()
+    }
+    val sortedCities = androidx.compose.runtime.remember(query, collated) {
+        val base = if (query.isBlank()) collated
+        else collated.filter { it.second.display.contains(query, true) || it.second.nameEn.contains(query, true) }
+        base.sortedBy { it.first }.map { it.second }
+    }
     AlertDialog(
         onDismissRequest = { show.value = false },
         title = {
@@ -574,9 +584,7 @@ internal fun GovernorateDialogHost(
                     // توقيت الدولة الأساسى: لو كل المدن على نفس التوقيت منعرضش اللافتة خالص
                     val countryTz = country.cities.groupingBy { it.tz }.eachCount().maxByOrNull { it.value }?.key ?: ""
                     val deviceTz = java.time.ZoneId.systemDefault().id
-                    val sorted = (if (query.isBlank()) country.cities
-                    else country.cities.filter { it.display.contains(query, true) || it.nameEn.contains(query, true) })
-                        .sortedWith(compareBy { ArCollation.key(it.display) })
+                    val sorted = sortedCities
                     // المدينة الحالية بتظهر الأول عشان الشاشة تفتح عليها
                     val currentCity = sorted.firstOrNull { it.display == current }
                     val list = if (currentCity == null) sorted else listOf(currentCity) + sorted.filter { it.display != current }
@@ -823,6 +831,24 @@ private fun RemindRow(checked: Boolean, onCheckedChange: () -> Unit) {
         Column(horizontalAlignment = Alignment.End) {
             Text(com.almuslim.app.data.Strings.t("تنبيه قبل الأذان بعشر دقايق"), fontWeight = FontWeight.SemiBold, color = AlColors.ink)
             Text(com.almuslim.app.data.Strings.t("يقولك اقتربت صلاة … قبل الأذان بعشر دقايق"), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = AlColors.ink2)
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val blocked = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+            if (blocked) {
+                Text(
+                    com.almuslim.app.data.Strings.t("الإشعارات مقفولة للتطبيق — افتح الإعدادات وفعّلها"),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    color = AlColors.red,
+                    modifier = Modifier.clickable {
+                        runCatching {
+                            ctx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Box(
@@ -833,6 +859,179 @@ private fun RemindRow(checked: Boolean, onCheckedChange: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Icon(AlIcons.clock, contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/**
+ * اختيار صوت الأذان: أذان كامل / تكبير فقط / صامت، واختيار الصوت نفسه مع معاينة.
+ * اتنقل هنا من الإعدادات بطلب المستخدم إنه يبقى جوه صفحة الصلاة.
+ */
+@Composable
+private fun AdhanSoundBlock(adhanContext: android.content.Context) {
+    val settings = remember(adhanContext) { com.almuslim.app.data.Settings(adhanContext) }
+    var adhanSound by remember { mutableStateOf(settings.adhanSound) }
+    var adhanVoice by remember { mutableStateOf(settings.adhanVoice) }
+    var customName by remember { mutableStateOf(settings.adhanCustomUri.substringAfterLast('/')) }
+
+    val audioPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                adhanContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            settings.adhanCustomUri = uri.toString()
+            settings.adhanVoice = "custom"
+            adhanVoice = "custom"
+            customName = runCatching {
+                adhanContext.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (i >= 0 && c.moveToFirst()) c.getString(i) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        }
+    }
+    SectionLabel(com.almuslim.app.data.Strings.t("نوع الأذان"))
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        listOf(
+            "full" to com.almuslim.app.data.Strings.t("أذان كامل"),
+            "short" to com.almuslim.app.data.Strings.t("تكبير فقط"),
+            "silent" to com.almuslim.app.data.Strings.t("صامت")
+        ).forEach { (key, label) ->
+            val on = adhanSound == key
+            Box(
+                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (on) AlColors.gold else AlColors.card)
+                    .border(if (on) 2.dp else 1.dp, if (on) AlColors.gold2 else AlColors.line, RoundedCornerShape(14.dp))
+                    .clickable {
+                        adhanSound = key
+                        settings.adhanSound = key
+                        com.almuslim.app.notify.AdhanScheduler.rescheduleAsync(adhanContext, settings)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (on) AlColors.goldInk else AlColors.ink2)
+            }
+        }
+    }
+    Spacer(Modifier.height(22.dp))
+    SectionLabel(com.almuslim.app.data.Strings.t("أصوات الأذان"))
+    Spacer(Modifier.height(8.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(20.dp)).padding(8.dp)
+    ) {
+        com.almuslim.app.notify.adhanVoices.forEach { voice ->
+            val on = adhanVoice == voice.id
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(if (on) AlColors.goldWash else AlColors.card)
+                    .border(1.dp, if (on) AlColors.line2 else AlColors.line, RoundedCornerShape(14.dp))
+                    .clickable { adhanVoice = voice.id; settings.adhanVoice = voice.id }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(voice.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                    Text(
+                        if (voice.id == "custom" && settings.adhanCustomUri.isNotBlank()) customName else voice.credit,
+                        fontSize = 11.sp, color = AlColors.ink3, maxLines = 1
+                    )
+                }
+                if (on) Text("✓", fontSize = 14.sp, color = AlColors.gold)
+                Spacer(Modifier.width(10.dp))
+                // بنقرا الحالة من المشغّل نفسه (Compose state) عشان الأيقونة تتغيّر فورًا
+                val thisPlaying = com.almuslim.app.notify.AdhanPlayer.playing &&
+                    com.almuslim.app.notify.AdhanPlayer.playingVoice == voice.id
+                Box(
+                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.goldWash)
+                        .clickable {
+                            if (voice.id == "custom") {
+                                audioPicker.launch(arrayOf("audio/*"))
+                            } else if (thisPlaying) {
+                                com.almuslim.app.notify.AdhanPlayer.stop(adhanContext)
+                            } else {
+                                com.almuslim.app.notify.AdhanPlayer.start(
+                                    adhanContext, com.almuslim.app.data.Strings.t("معاينة"), true,
+                                    preview = true, voice = voice.id
+                                )
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        if (thisPlaying) AlIcons.pause else AlIcons.play,
+                        contentDescription = "معاينة " + voice.name,
+                        tint = AlColors.gold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
+/**
+ * سطر تشخيصى + زرار تجربة. بيعرض أقرب منبّه مسجّل فعليًا فى نظام أندرويد
+ * (مش المحسوب على الشاشة)، والزرار بيطلق نفس مسار التنبيه الحقيقى بعد ٥ ثوانى
+ * عشان لو فيه حاجة مكسورة تبان فورًا.
+ */
+@Composable
+private fun AdhanTestBlock(adhanContext: android.content.Context, now: ZonedDateTime) {
+    val registered = remember(now) { com.almuslim.app.notify.AdhanScheduler.nextAlarm(adhanContext) }
+    val fmt = remember { java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("ar")) }
+    val line = if (registered == null) {
+        com.almuslim.app.data.Strings.t("مفيش منبّه مسجّل فى النظام — افتح التطبيق تانى أو دوس تجربة.")
+    } else {
+        val at = java.time.Instant.ofEpochMilli(registered.second).atZone(com.almuslim.app.prayer.PrayerCalc.ZONE)
+        val kind = if (registered.third) com.almuslim.app.data.Strings.t("تنبيه قبل الأذان") else com.almuslim.app.data.Strings.t("أذان")
+        com.almuslim.app.data.Strings.t("المنبّه المسجّل: ") + registered.first + " · " + fmt.format(at) + " · " + kind
+    }
+    SectionLabel(com.almuslim.app.data.Strings.t("حالة التنبيه"))
+    Spacer(Modifier.height(8.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(20.dp)).padding(12.dp)
+    ) {
+        Text(line, fontSize = 12.sp, color = AlColors.ink2)
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
+                .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                .clickable {
+                    runCatching {
+                        val am = adhanContext.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
+                        val i = android.content.Intent(adhanContext, com.almuslim.app.notify.AdhanReceiver::class.java).apply {
+                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_KEY, "test")
+                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_LABEL, com.almuslim.app.data.Strings.t("تجربة"))
+                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_REMINDER, true)
+                        }
+                        val pi = android.app.PendingIntent.getBroadcast(
+                            adhanContext, 9090, i,
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                        )
+                        val at = System.currentTimeMillis() + 5000
+                        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                            am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+                        } else {
+                            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+                        }
+                        android.widget.Toast.makeText(
+                            adhanContext,
+                            com.almuslim.app.data.Strings.t("التنبيه هيوصل بعد ٥ ثوانى"),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                com.almuslim.app.data.Strings.t("جرّب التنبيه دلوقتي"),
+                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+            )
         }
     }
 }

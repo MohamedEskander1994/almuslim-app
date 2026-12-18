@@ -50,12 +50,27 @@ import java.time.ZonedDateTime
 
 class MainActivity : ComponentActivity() {
 
+    /**
+     * التطبيق عربى بالكامل، فبنثبّت اتجاه الواجهة يمين-لشمال على مستوى الـActivity
+     * من أول فريم. من غير كده نوافذ الحوارات (الفهرس وغيره) بتترسم أول لحظة
+     * من الشمال وبعدين تتقلب يمين، فاللى بيشوفه المستخدم إن السور "بتقفز".
+     */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val conf = android.content.res.Configuration(newBase.resources.configuration)
+        conf.setLayoutDirection(java.util.Locale("ar"))
+        super.attachBaseContext(newBase.createConfigurationContext(conf))
+    }
+
     private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
     private lateinit var settings: Settings
     private var notificationOpen by mutableStateOf(0)
     private var pendingAdhkar by mutableStateOf<String?>(null)
     private var detectReq by mutableStateOf(0)
     private var detectDenied by mutableStateOf(0)
+    private var openGovReq by mutableStateOf(0)
+    private var showLocSettings by mutableStateOf(false)
+    private var showLocAsk by mutableStateOf(false)
+    private var locAsked by mutableStateOf(false)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -68,9 +83,31 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val locationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) detectReq++ else detectDenied++
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+            val ok = res[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                res[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+            if (ok) {
+                detectReq++
+            } else {
+                detectDenied++
+                // لو رفض: نوريه الشرح وزرار الإعدادات، من غير ما نفتح قايمة المحافظات فى وشه
+                showLocAsk = true
+                // لو أندرويد مش هيوريه تانى، نعرضله زرار يفتح إعدادات التطبيق
+                if (!shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                    !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
+                ) showLocSettings = true
+            }
         }
+
+    private fun askLocation() {
+        locationPermission.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        )
+    }
+
+    private fun hasLocation(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,13 +194,18 @@ class MainActivity : ComponentActivity() {
                 }
                 androidx.compose.runtime.LaunchedEffect(tab) { if (tab != AlTab.Adhkar) adhkarRequest = null }
 
+                // أول ما تفتح صفحة الصلاة: نطلب صلاحية الموقع مرة واحدة لو مش ممنوحة
+                androidx.compose.runtime.LaunchedEffect(tab) {
+                    if (tab == AlTab.Prayer && !hasLocation() && !locAsked) {
+                        locAsked = true
+                        askLocation()
+                    }
+                }
                 // تحديد المحافظة من الموقع — بس لما المستخدم يدوس «حدد مدينتي من الموقع»، مش تلقائيًا
                 androidx.compose.runtime.LaunchedEffect(detectReq) {
                     if (detectReq == 0) return@LaunchedEffect
-                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) !=
-                        PackageManager.PERMISSION_GRANTED
-                    ) {
-                        locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    if (!hasLocation()) {
+                        askLocation()
                         return@LaunchedEffect
                     }
                     when (val res = com.almuslim.app.data.LocationDetector.detect(this@MainActivity)) {
@@ -186,9 +228,10 @@ class MainActivity : ComponentActivity() {
                             state = state.copy(locating = false)
                             android.widget.Toast.makeText(
                                 this@MainActivity,
-                                com.almuslim.app.data.Strings.t("مفيش إذن موقع أو مفيش إشارة — اختار محافظتك من القائمة."),
+                                com.almuslim.app.data.Strings.t("مفيش إشارة موقع — اختار محافظتك من القائمة."),
                                 android.widget.Toast.LENGTH_LONG
                             ).show()
+                            openGovReq++
                         }
                     }
                 }
@@ -279,16 +322,11 @@ class MainActivity : ComponentActivity() {
                             AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
                         },
                         onDetectLocation = {
-                            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                                PackageManager.PERMISSION_GRANTED
-                            ) {
-                                state = state.copy(locating = true)
-                                detectReq++
-                            } else {
-                                state = state.copy(locating = true)
-                                locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                            }
+                            // أول ما يدوس: نطلب الصلاحية من النظام على طول (مش حوار شرح الأول)
+                            if (hasLocation()) { state = state.copy(locating = true); detectReq++ }
+                            else askLocation()
                         },
+                        openGovernorates = openGovReq,
                         onSelectTab = { tab = it },
                         onOpenSettings = { section = "settings" }
                     )
@@ -323,6 +361,46 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+                    if (showLocAsk) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { showLocAsk = false },
+                            containerColor = com.almuslim.app.ui.AlColors.card,
+                            title = { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("تحديد الموقع"), color = com.almuslim.app.ui.AlColors.ink) },
+                            text = { androidx.compose.material3.Text(
+                                com.almuslim.app.data.Strings.t("عشان نحدد محافظتك من موقعك، لازم تسمح للتطبيق بالوصول للموقع. تقدر كمان تختار المحافظة بنفسك من القائمة."),
+                                color = com.almuslim.app.ui.AlColors.ink2
+                            ) },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                                showLocAsk = false; state = state.copy(locating = true); askLocation()
+                            }) { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("اسمح بالموقع"), color = com.almuslim.app.ui.AlColors.gold) } },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = {
+                                showLocAsk = false; openGovReq++
+                            }) { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("اختار المحافظة"), color = com.almuslim.app.ui.AlColors.gold) } }
+                        )
+                    }
+
+                    if (showLocSettings) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { showLocSettings = false },
+                            containerColor = com.almuslim.app.ui.AlColors.card,
+                            title = { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("إذن الموقع"), color = com.almuslim.app.ui.AlColors.ink) },
+                            text = { androidx.compose.material3.Text(
+                                com.almuslim.app.data.Strings.t("إذن الموقع مقفول من إعدادات التطبيق. افتح الإعدادات واسمح بالموقع، أو اختار محافظتك من القائمة."),
+                                color = com.almuslim.app.ui.AlColors.ink2
+                            ) },
+                            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                                showLocSettings = false
+                                runCatching {
+                                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + packageName)))
+                                }
+                            }) { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("افتح الإعدادات"), color = com.almuslim.app.ui.AlColors.gold) } },
+                            dismissButton = { androidx.compose.material3.TextButton(onClick = {
+                                showLocSettings = false; openGovReq++
+                            }) { androidx.compose.material3.Text(com.almuslim.app.data.Strings.t("اختار المحافظة"), color = com.almuslim.app.ui.AlColors.gold) } }
+                        )
+                    }
+
                 if (AdhanPlayer.playing) {
                     AdhanStopBar(
                         onStop = { AdhanPlayer.stop(this@MainActivity) },
@@ -370,6 +448,8 @@ class MainActivity : ComponentActivity() {
         if (::settings.isInitialized) {
             AdhanScheduler.reschedule(this@MainActivity, settings)
         }
+        // لو إذن الإشعارات مرفوض أو اتقفل من إعدادات النظام، بنطلبه تانى كل مرة يفتح التطبيق
+        askForNotifications()
     }
 
     private fun askForNotifications() {

@@ -208,9 +208,13 @@ object QuranDownloads {
         val ayahs = com.almuslim.app.data.Quran.surahAyahs(context, surah)
         if (kind == Kind.AYAH) return ayahs.map { it.first to 0 }
         val out = ArrayList<Pair<Int, Int>>()
-        ayahs.forEach { (n, text) ->
-            val words = text.split(' ').count { it.isNotBlank() }
-            for (w in 1..words) out.add(n to w)
+        ayahs.forEach { (n, _) ->
+            // الرقم هنا هو رقم ملف الصوت (مش ترتيب الكلمة) عشان التنزيل والمقارنة يتطابقوا
+            val count = com.almuslim.app.data.WordAudio.count(context, surah, n)
+            for (w in 1..count) {
+                val idx = com.almuslim.app.data.WordAudio.index(context, surah, n, w)
+                if (idx > 0) out.add(n to idx)
+            }
         }
         return out
     }

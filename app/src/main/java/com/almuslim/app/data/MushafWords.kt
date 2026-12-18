@@ -21,6 +21,22 @@ data class WordBox(
 )
 
 object MushafWords {
+    /** حدود كل سطر: [sy0,sy1, dy0,dy1, sx0,sx1, dx0,dx1] — src فى مساحة المربعات، dst فى بكسل الصورة. */
+    fun align(context: android.content.Context, page: Int): List<FloatArray?>? = runCatching {
+        val text = context.assets.open("mushaf/align/" + page.toString().padStart(3, '0') + ".json")
+            .bufferedReader().use { it.readText() }
+        val arr = org.json.JSONObject(text).optJSONArray("lines") ?: return null
+        val out = ArrayList<FloatArray?>(arr.length())
+        for (i in 0 until arr.length()) {
+            val r = arr.optJSONArray(i)
+            if (r == null) out.add(null) else {
+                val f = FloatArray(8) { k -> r.optDouble(k, 0.0).toFloat() }
+                out.add(f)
+            }
+        }
+        out
+    }.getOrNull()
+
     const val SRC_W = 1380f
     const val SRC_H = 2200f
 

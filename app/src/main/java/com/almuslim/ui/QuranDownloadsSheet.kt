@@ -113,13 +113,11 @@ internal fun QuranDownloadsDialog(onClose: () -> Unit) {
     LaunchedEffect(reciter) {
         for (s in 1..114) {
             QuranDownloads.refresh(context, reciter, s, QuranDownloads.Kind.AYAH)
-            QuranDownloads.refresh(context, reciter, s, QuranDownloads.Kind.WORD)
         }
         tick++
     }
 
     val ayahOnDisk = remember(reciter, tick) { QuranDownloads.bytesOnDisk(context, reciter, QuranDownloads.Kind.AYAH) }
-    val wordOnDisk = remember(reciter, tick) { QuranDownloads.bytesOnDisk(context, reciter, QuranDownloads.Kind.WORD) }
     val fullMb = reciterFullMb[reciter] ?: 1600
 
     AlertDialog(
@@ -172,48 +170,7 @@ internal fun QuranDownloadsDialog(onClose: () -> Unit) {
                     Text("$done / $total", fontSize = 11.sp, color = AlColors.ink3)
                 }
                 Spacer(Modifier.height(10.dp))
-                if (wordOnDisk > 0) Text("كلمة كلمة · المنزّل " + sizeLabel(wordOnDisk), fontSize = 12.sp, color = AlColors.ink2)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AlChipButton(
-                        label = if (QuranDownloads.allRunning && QuranDownloads.allKind == QuranDownloads.Kind.WORD) "بيتنزّل…" else "نزّل قراءة الكلمة",
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        QuranDownloads.downloadAll(context, reciter, QuranDownloads.Kind.WORD) { tick++ }
-                    }
-                    AlChipButton(label = com.almuslim.app.data.Strings.t("امسح"), modifier = Modifier.weight(0.45f)) {
-                        QuranDownloads.cancel()
-                        QuranDownloads.deleteAll(context, reciter, QuranDownloads.Kind.WORD)
-                        tick++
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
                 Text("المتاح على الجهاز " + mb(QuranDownloads.freeSpace(context)), fontSize = 11.sp, color = AlColors.ink2)
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.heightIn(max = 240.dp)) {
-                    items((1..114).toList()) { s ->
-                        SurahDownloadRow(
-                            index = s,
-                            reciter = reciter,
-                            ayahState = QuranDownloads.state(reciter, s, QuranDownloads.Kind.AYAH),
-                            wordState = QuranDownloads.state(reciter, s, QuranDownloads.Kind.WORD),
-                            onAyah = {
-                                QuranDownloads.downloadSurah(context, reciter, s, QuranDownloads.Kind.AYAH) { tick++ }
-                            },
-                            onWord = {
-                                QuranDownloads.downloadSurah(context, reciter, s, QuranDownloads.Kind.WORD) { tick++ }
-                            },
-                            onClearAyah = {
-                                QuranDownloads.deleteSurah(context, reciter, s, QuranDownloads.Kind.AYAH)
-                                tick++
-                            },
-                            onClearWord = {
-                                QuranDownloads.deleteSurah(context, reciter, s, QuranDownloads.Kind.WORD)
-                                tick++
-                            }
-                        )
-                    }
-                }
             }
         }
     )

@@ -85,11 +85,14 @@ fun LibraryScreen(onBack: () -> Unit, initialBookId: Int? = null) {
     var open by remember { mutableStateOf(initialBookId?.let { id -> Library.book(context, id) }) }
     var query by remember { mutableStateOf("") }
     var refresh by remember { mutableStateOf(0) }
+    var tafsirOpen by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             val book = open
-            if (book == null) {
+            if (tafsirOpen) {
+                TafsirLibraryScreen(onBack = { tafsirOpen = false })
+            } else if (book == null) {
                 LibraryList(
                     sections = sections,
                     query = query,
@@ -98,6 +101,7 @@ fun LibraryScreen(onBack: () -> Unit, initialBookId: Int? = null) {
                     position = { id -> settings.libraryPosition(id) },
                     marks = { id -> settings.libraryBookmarks(id).size },
                     onOpen = { open = it },
+                    onTafsir = { tafsirOpen = true },
                     onBack = onBack
                 )
             } else {
@@ -119,6 +123,7 @@ private fun LibraryList(
     position: (Int) -> Int,
     marks: (Int) -> Int,
     onOpen: (LibraryBook) -> Unit,
+    onTafsir: () -> Unit,
     onBack: () -> Unit
 ) {
     val filtered = remember(query, refresh, sections) {
@@ -174,6 +179,30 @@ private fun LibraryList(
             }
         }
         Spacer(Modifier.height(14.dp))
+        // قسم التفسير
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(AlColors.card)
+                .border(1.dp, AlColors.gold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                .clickable { onTafsir() }
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(AlColors.goldWash),
+                contentAlignment = Alignment.Center
+            ) { Text("ت", color = AlColors.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(com.almuslim.app.data.Strings.t("التفسير"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                Text(
+                    com.almuslim.app.data.Strings.t("سبعة تفاسير — نزّل واقرأ بلا إنترنت"),
+                    fontSize = 11.5.sp, color = AlColors.ink3
+                )
+            }
+            Text("‹", fontSize = 20.sp, color = AlColors.gold)
+        }
         filtered.forEach { section ->
             Text(
                 section.name,
@@ -236,7 +265,12 @@ private fun LibraryList(
 }
 
 @Composable
-private fun BookReader(book: LibraryBook, onBack: () -> Unit) {
+internal fun BookReader(
+    book: LibraryBook,
+    onBack: () -> Unit,
+    /** لما تكون موجودة، بنقسّم النصوص دى لصفحات بدل ما نقرا ملفات المكتبة (التفسير مثلًا). */
+    customTexts: List<String>? = null
+) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     var fontSize by remember { mutableStateOf(settings.libraryFontSize) }
@@ -266,8 +300,18 @@ private fun BookReader(book: LibraryBook, onBack: () -> Unit) {
         val textHeight = with(dens) { (maxHeight - 280.dp).toPx() }.toInt().coerceAtLeast(200)
 
         // تحميل ملف الصفحات اللى فيها الموضع، وتقسيمه لصفحات شاشة
-        LaunchedEffect(startPage, fontSize, textWidth, textHeight) {
+        LaunchedEffect(startPage, fontSize, textWidth, textHeight, customTexts) {
             ready = false
+            if (customTexts != null) {
+                // نصوص جاهزة (زى التفسير): كل عنصر = صفحة منطقية، وبنقسّمها لصفحات شاشة
+                bookPages = customTexts.mapIndexed { i, t -> LibraryPage(i + 1, t) }
+                val pages = customTexts.flatMapIndexed { i, t ->
+                    paginate(t, measurer, style, textWidth, textHeight).map { ScreenPage(i + 1, it) }
+                }
+                screenPages = pages
+                ready = true
+                return@LaunchedEffect
+            }
             val loaded = withContext(Dispatchers.IO) { Library.pagesFrom(context, book, startPage) }
             bookPages = loaded
             val pages = withContext(Dispatchers.Default) {
@@ -293,7 +337,7 @@ private fun BookReader(book: LibraryBook, onBack: () -> Unit) {
             LaunchedEffect(pager.currentPage, screenPages) {
                 current?.let { settings.setLibraryPosition(book.id, it.bookPage) }
                 // تحميل الملف اللى بعده قبل ما نوصله
-                if (pager.currentPage >= screenPages.size - 4) {
+                if (customTexts == null && pager.currentPage >= screenPages.size - 4) {
                     val lastBookPage = bookPages.lastOrNull()?.page ?: return@LaunchedEffect
                     val next = book.files.firstOrNull { it.from > lastBookPage }
                     if (next != null) {
@@ -324,11 +368,7 @@ private fun BookReader(book: LibraryBook, onBack: () -> Unit) {
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                            .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                        contentAlignment = Alignment.Center
-                    ) { Text("→", fontSize = 17.sp, color = AlColors.ink) }
+                    BackArrowButton(onBack)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(book.name, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)

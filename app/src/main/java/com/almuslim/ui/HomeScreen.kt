@@ -1,7 +1,6 @@
 package com.almuslim.app.ui
 
 import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.asImageBitmap
 import com.almuslim.app.data.DailyContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.almuslim.app.data.AdhkarState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
@@ -43,6 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -130,31 +133,19 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                HeroCard(hijri.third, hijri.second, hijri.first, placeLabel.ifBlank { governorate.name }, depth)
+                SimpleHero(hijri.third, hijri.second, hijri.first, Modifier.fullBleed(16.dp))
 
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SmallPrayerCard(
-                        label = com.almuslim.app.data.Strings.t("الصلاة الآن"),
-                        name = current.label,
-                        time = formatTime(current.at),
-                        note = com.almuslim.app.data.Strings.since(durationText(ChronoUnit.MINUTES.between(current.at, now))),
-                        highlighted = false,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenPrayer,
-                        depth = depth
-                    )
-                    SmallPrayerCard(
-                        label = com.almuslim.app.data.Strings.t("الصلاة القادمة"),
-                        name = next.label,
-                        time = formatTime(next.at),
-                        note = com.almuslim.app.data.Strings.remaining(durationText(ChronoUnit.MINUTES.between(now, next.at))),
-                        highlighted = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = onOpenPrayer,
-                        depth = depth
-                    )
-                }
+                PrayerTimesCard(
+                    entries = entries,
+                    nextKey = next.key,
+                    nextLabel = next.label,
+                    nextTime = formatTime(entries.firstOrNull { it.key == next.key }?.at ?: next.at),
+                    nextIn = com.almuslim.app.data.Strings.remaining(durationText(ChronoUnit.MINUTES.between(now, next.at))),
+                    place = placeLabel.ifBlank { governorate.name },
+                    backdrop = backdropKeyFor(now, entries),
+                    onClick = onOpenPrayer
+                )
 
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -279,147 +270,70 @@ private fun RoundIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
+/** يخرّج العنصر بره الـpadding الأفقي بتاع العمود عشان ياخد عرض الشاشة بالكامل. */
+private fun Modifier.fullBleed(inset: androidx.compose.ui.unit.Dp) = this.layout { measurable, constraints ->
+    val extra = (inset * 2).roundToPx()
+    val w = constraints.maxWidth + extra
+    val placeable = measurable.measure(
+        androidx.compose.ui.unit.Constraints(
+            minWidth = w, maxWidth = w,
+            minHeight = constraints.minHeight, maxHeight = constraints.maxHeight
+        )
+    )
+    layout(placeable.width, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
+/** هيدر بسيط بلغة التطبيق: آية بارزة، وتحتـها سطر هادى بالتاريخ والمكان. */
 @Composable
-private fun HeroCard(day: Int, month: String, year: Int, city: String, depth: DepthStyle = DepthStyle.Flat) {
-    val shape = RoundedCornerShape(24.dp)
-    val heroCtx = androidx.compose.ui.platform.LocalContext.current
-    val texTile = androidx.compose.runtime.remember(heroCtx) {
-        BitmapFactory.decodeStream(heroCtx.assets.open("hero-texture-faint.png")).asImageBitmap()
+private fun SimpleHero(day: Int, month: String, year: Int, modifier: Modifier = Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val naskh = remember(ctx) {
+        androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font("fonts/amiri-regular.ttf", assetManager = ctx.assets)
+        )
     }
-    val goldTile = androidx.compose.runtime.remember(heroCtx) {
-        BitmapFactory.decodeStream(heroCtx.assets.open("hero-gold-accent.png")).asImageBitmap()
-    }
-    Box(
-        Modifier
+    // ذهبي غامق على الكريم للتباين، وذهبي فاتح في الليلي
+    val ayahInk = if (AlColors.dark) androidx.compose.ui.graphics.Color(0xFFF7DFA6) else androidx.compose.ui.graphics.Color(0xFF94631A)
+    Column(
+        modifier
             .fillMaxWidth()
-            .shadow(11.dp, shape, clip = false, ambientColor = androidx.compose.ui.graphics.Color(0x554A3A22), spotColor = androidx.compose.ui.graphics.Color(0x6B4A3A22))
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    0f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFF1C625C else 0xFF2A8076),
-                    0.45f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFF134C48 else 0xFF1B6259),
-                    1f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFF082E33 else 0xFF0F464C)
-                )
-            )
+            .padding(horizontal = 18.dp)
+            .padding(top = 18.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // نقش هندسي إسلامي خفيف + أقواس ذهبية في الأركان
-        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-            // إطار معدني: لمعة فوق شمال وغامق تحت يمين
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    0f to androidx.compose.ui.graphics.Color(0xFFFFF3CF),
-                    0.3f to androidx.compose.ui.graphics.Color(0xFFEBC97E),
-                    0.65f to androidx.compose.ui.graphics.Color(0xFFC08E33),
-                    1f to androidx.compose.ui.graphics.Color(0xFF855A14),
-                    start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                    end = androidx.compose.ui.geometry.Offset(size.width, size.height)
-                ),
-                topLeft = androidx.compose.ui.geometry.Offset(1.7f, 1.7f),
-                size = androidx.compose.ui.geometry.Size(size.width - 3.4f, size.height - 3.4f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(24.dp.toPx() - 1.7f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.4f)
-            )
-            // نسيج الزخرفة (بلاط 1080×540) + شبكة ذهبية رفيعة فوقه
-            var yy = 0f
-            while (yy < size.height) {
-                var xx = 0f
-                while (xx < size.width) {
-                    drawImage(texTile, topLeft = androidx.compose.ui.geometry.Offset(xx, yy), alpha = 0.9f)
-                    drawImage(goldTile, topLeft = androidx.compose.ui.geometry.Offset(xx, yy), alpha = 0.22f)
-                    xx += texTile.width
-                }
-                yy += texTile.height
-            }
-            // ضوء ناعم من أعلى الشمال + ظل داخلى عند الحافة العلوية (عمق حقيقي)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(androidx.compose.ui.graphics.Color(0x33FFFFFF), androidx.compose.ui.graphics.Color(0x00000000)),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 0.18f, size.height * 0.10f),
-                    radius = size.width * 0.85f
+        Text(
+            "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+            fontFamily = naskh,
+            fontSize = 22.sp,
+            lineHeight = 33.sp,
+            fontWeight = FontWeight.Bold,
+            color = ayahInk,
+            textAlign = TextAlign.Center,
+            style = TextStyle(textDirection = TextDirection.Rtl),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            arabicDigits("$day") + " " + month + " " + arabicDigits("$year") + " هـ",
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AlColors.ink2,
+            textAlign = TextAlign.Center,
+            style = TextStyle(textDirection = TextDirection.Rtl),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier.fillMaxWidth().height(1.dp).background(
+                Brush.horizontalGradient(
+                    listOf(
+                        AlColors.gold.copy(alpha = 0f),
+                        AlColors.gold.copy(alpha = 0.55f),
+                        AlColors.gold.copy(alpha = 0f)
+                    )
                 )
             )
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(androidx.compose.ui.graphics.Color(0x66101818), androidx.compose.ui.graphics.Color(0x00000000)),
-                    startY = 0f,
-                    endY = size.height * 0.42f
-                )
-            )
-            // خط ذهبى رفيع جوّه السطح
-            drawRoundRect(
-                color = AlColors.gold2.copy(alpha = 0.55f),
-                topLeft = androidx.compose.ui.geometry.Offset(10f, 10f),
-                size = androidx.compose.ui.geometry.Size(size.width - 20f, size.height - 20f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f)
-            )
-            val gold = AlColors.gold2.copy(alpha = 0.11f)
-            val step = 28f
-            var x = -size.height
-            while (x < size.width + size.height) {
-                drawLine(gold, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x + size.height, size.height), strokeWidth = 1.2f)
-                drawLine(gold, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x - size.height, size.height), strokeWidth = 1.2f)
-                x += step
-            }
-            // أركان ذهبية
-            val c = AlColors.gold2.copy(alpha = 0.9f)
-            val len = 46f
-            val t = 3.4f
-            val inset = 26f
-            val w = size.width - inset
-            val h = size.height - inset
-            val x0 = inset
-            val y0 = inset
-            drawLine(c, androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Offset(x0 + len, y0), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Offset(x0, y0 + len), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(w, y0), androidx.compose.ui.geometry.Offset(w - len, y0), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(w, y0), androidx.compose.ui.geometry.Offset(w, y0 + len), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(x0, h), androidx.compose.ui.geometry.Offset(x0 + len, h), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(x0, h), androidx.compose.ui.geometry.Offset(x0, h - len), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(w, h), androidx.compose.ui.geometry.Offset(w - len, h), t)
-            drawLine(c, androidx.compose.ui.geometry.Offset(w, h), androidx.compose.ui.geometry.Offset(w, h - len), t)
-        }
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                // الآية نص حقيقى (مش صورة) بذهب بارز: ظل غامق تحت + لمعة فوق + حبر ذهبى
-                val ayah = "﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾"
-                // آية ذهبية صلبة، بولد، من غير أي ظل أو بروز
-                Text(
-                    ayah,
-                    fontSize = 15.5.sp,
-                    lineHeight = 31.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = androidx.compose.ui.graphics.Color(0xFFFFD98A)
-                )
-            }
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(AlColors.card)
-                    .border(1.dp, AlColors.gold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    if (com.almuslim.app.data.Strings.rtl) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("هـ", fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp)
-                            Text(arabicDigits("$year"), fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp)
-                            Text(month, fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp)
-                            Text(arabicDigits("$day"), fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp)
-                        }
-                    } else {
-                        // بره العربي: 6 Rajab 1448 AH — أرقام لاتينية والشهر بلغة الواجهة
-                        Text(
-                            "$day " + com.almuslim.app.data.Strings.t(month) + " $year AH",
-                            fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp
-                        )
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                Text(city, style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
-            }
-        }
+        )
     }
 }
 
@@ -470,9 +384,6 @@ private fun CircleItem(item: Circle, onOpenSection: (String) -> Unit) {
     val rimBottom = if (dark) androidx.compose.ui.graphics.Color(0xFF0B1220) else androidx.compose.ui.graphics.Color(0xFFC9B183)
     val faceTop = if (dark) androidx.compose.ui.graphics.Color(0xFF2E3A56) else androidx.compose.ui.graphics.Color(0xFFFFFDF4)
     val faceBottom = if (dark) androidx.compose.ui.graphics.Color(0xFF141D30) else androidx.compose.ui.graphics.Color(0xFFEDDCB6)
-    val glyphGold = if (dark) androidx.compose.ui.graphics.Color(0xFFF0D08C) else androidx.compose.ui.graphics.Color(0xFFC48B2B)
-    val glyphShadow = if (dark) androidx.compose.ui.graphics.Color(0xB3000000) else androidx.compose.ui.graphics.Color(0x80855010)
-    val glyphLight = if (dark) androidx.compose.ui.graphics.Color(0xE6FFF7DE) else androidx.compose.ui.graphics.Color(0xE6FFF9E6)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
         Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
             Box(
@@ -645,6 +556,155 @@ private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit
             contentAlignment = Alignment.Center
         ) {
             Text(com.almuslim.app.data.Strings.t("متابعة القراءة"), color = AlColors.goldInk, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** خلفية الكارت حسب الصلاة الجاية: صورة تعكس تعاقب الليل والنهار. */
+private val BACKDROP_KEYS = setOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+
+/** مفتاح الخلفية: أقرب وقت جاي من الستة (فجر، شروق، ظهر، عصر، مغرب، عشاء). */
+private fun backdropKeyFor(now: ZonedDateTime, entries: List<com.almuslim.app.prayer.PrayerEntry>): String {
+    val upcoming = entries.filter { it.key in BACKDROP_KEYS && it.at.isAfter(now) }.minByOrNull { it.at }
+    return upcoming?.key ?: entries.lastOrNull { it.key in BACKDROP_KEYS }?.key ?: "dhuhr"
+}
+
+
+/** كارت مواقيت الصلاة: خلفية صورة حسب الصلاة الجاية، والصلوات الخمس جوه أزرار 3D. */
+@Composable
+private fun PrayerTimesCard(
+    entries: List<com.almuslim.app.prayer.PrayerEntry>,
+    nextKey: String,
+    nextLabel: String,
+    nextTime: String,
+    nextIn: String,
+    place: String,
+    backdrop: String,
+    onClick: () -> Unit
+) {
+    val five = remember(entries) {
+        entries.filter { it.key in setOf("fajr", "dhuhr", "asr", "maghrib", "isha") }
+    }
+    val ctx = LocalContext.current
+    val bgKey = backdrop
+    val backdrop = remember(bgKey) {
+        runCatching {
+            ctx.assets.open("prayer-bg/$bgKey.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+    val onImage = Color(0xFFFFF7E6)
+    val onImageSoft = Color(0xFFE6DAC2)
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x1FFFFFFF))),
+                RoundedCornerShape(22.dp)
+            )
+            .clickable { onClick() }
+    ) {
+        if (backdrop != null) {
+            Image(
+                backdrop.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.BottomCenter
+            )
+        } else {
+            Box(Modifier.matchParentSize().background(AlColors.bg))
+        }
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(listOf(Color(0x12000000), Color(0x47000000)))
+            )
+        )
+        // لمعة زجاج أعلى الكارت
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0x33FFFFFF), Color(0x00FFFFFF)),
+                    startY = 0f, endY = 260f
+                )
+            )
+        )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    com.almuslim.app.data.Strings.t("مواقيت الصلاة"),
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = onImage,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.almuslim.app.R.drawable.ic_pin),
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(place, fontSize = 11.5.sp, color = onImageSoft, maxLines = 1)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("الصلاة القادمة"),
+                        fontSize = 10.5.sp, lineHeight = 14.sp, color = onImageSoft
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            nextLabel, fontSize = 19.sp, lineHeight = 24.sp,
+                            fontWeight = FontWeight.Bold, color = Color(0xFFFFD98A)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(nextIn, fontSize = 10.5.sp, lineHeight = 14.sp, color = onImageSoft)
+                    }
+                }
+                Text(
+                    nextTime, fontSize = 26.sp, lineHeight = 32.sp,
+                    fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                five.forEach { e ->
+                    val on = e.key == nextKey
+                    Column(
+                        Modifier.weight(1f)
+                            .shadow(if (on) 7.dp else 4.dp, RoundedCornerShape(15.dp), clip = false,
+                                ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(
+                                if (on) Brush.verticalGradient(listOf(Color(0xFFEFCB7C), Color(0xFFC0882A)))
+                                else Brush.verticalGradient(listOf(Color(0x8F14120E), Color(0x6B14120E)))
+                            )
+                            .border(
+                                1.dp,
+                                if (on) Color(0x80FFF0C8) else Color(0x38FFFFFF),
+                                RoundedCornerShape(15.dp)
+                            )
+                            .clickable { onClick() }
+                            .padding(vertical = 6.dp, horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            e.label, fontSize = 11.sp, lineHeight = 14.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            color = if (on) Color(0xFF2A1E08) else onImageSoft,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(1.dp))
+                        Text(
+                            formatTime(e.at), fontSize = 12.5.sp, lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (on) Color(0xFF2A1E08) else onImage,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }
