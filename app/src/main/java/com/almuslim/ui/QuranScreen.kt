@@ -1585,133 +1585,14 @@ internal fun MushafImagePage(
         )
         // لوحة الآية: الضغط المطوّل على أى كلمة يفتحها (تشغيل الآية / التفسير / القارئ)
         sheetAyah?.let { ay ->
-            val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == ay.first }?.name.orEmpty()
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "سورة " + sName + " · آية " + ar(ay.second),
-                        fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.ink3, fontSize = 13.sp,
-                        modifier = Modifier.clickable { sheetAyah = null; QuranAudio.stop() }.padding(6.dp)
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val playing = QuranAudio.playingAyah == ay
-                    val busy = playing || QuranAudio.loading
-                    Box(
-                        Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
-                            .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                            .clickable {
-                                if (playing) QuranAudio.stop() else QuranAudio.playAyah(ay.first, ay.second)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (playing) AlIcons.pause else AlIcons.play,
-                                contentDescription = null, tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (playing) com.almuslim.app.data.Strings.t("إيقاف الآية")
-                                else if (busy) com.almuslim.app.data.Strings.t("بيحمّل…")
-                                else com.almuslim.app.data.Strings.t("تشغيل الآية"),
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
-                            )
-                        }
-                    }
-                    Box(
-                        Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
-                            .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                            .clickable { tafsirFor = ay; sheetAyah = null },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                AlIcons.bookopen, contentDescription = null,
-                                tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                com.almuslim.app.data.Strings.t("التفسير"),
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                // إضافة علامة على الآية المختارة
-                val ctxMark = androidx.compose.ui.platform.LocalContext.current
-                Box(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
-                        .background(AlColors.goldWash).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
-                        .clickable {
-                            com.almuslim.app.data.Settings(ctxMark).toggleAyahMark(ay.first, ay.second, page)
-                            sheetAyah = null
-                        },
-                    contentAlignment = Alignment.Center
-                ) { Text(com.almuslim.app.data.Strings.t("إضافة علامة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2) }
-                Spacer(Modifier.height(8.dp))
-                // تشغيل السورة كاملة من الآية دي لحد آخر السورة، وبينقل الصفحات لوحده
-                val surahPlaying = com.almuslim.app.quran.QuranAudio.continuous &&
-                    com.almuslim.app.quran.QuranAudio.queueSurah == ay.first
-                Row(
-                    Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
-                        .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
-                        .clickable {
-                            if (surahPlaying) com.almuslim.app.quran.QuranAudio.stopSurah()
-                            else {
-                                sheetAyah = null
-                                com.almuslim.app.quran.QuranAudio.startSurah(
-                                    context, ay.first, ay.second,
-                                    com.almuslim.app.data.MushafHeads.ayahCount(context, ay.first)
-                                )
-                            }
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        if (surahPlaying) AlIcons.pause else AlIcons.play,
-                        contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (surahPlaying) com.almuslim.app.data.Strings.t("إيقاف السورة")
-                        else com.almuslim.app.data.Strings.t("تشغيل السورة كاملة من هنا"),
-                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
-                        .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
-                        .clickable { reciterPick = true }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        com.almuslim.app.data.Strings.t("القارئ"), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        color = AlColors.ink2
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        QuranAudio.reciterName() + "  ▾", fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        color = AlColors.ink
-                    )
-                }
-                QuranAudio.error?.let { message ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(message, fontSize = 11.sp, color = AlColors.red)
-                }
-            }
+            AyahSheetContent(
+                surah = ay.first,
+                ayah = ay.second,
+                page = page,
+                onClose = { sheetAyah = null; QuranAudio.stop() },
+                onTafsir = { tafsirFor = ay; sheetAyah = null },
+                onReciter = { reciterPick = true }
+            )
         }
         tafsirFor?.let { tf ->
             val slug = prefs.tafsirSlug
@@ -1766,4 +1647,155 @@ internal fun MushafImagePage(
     }
     }
 
+}
+
+@Composable
+internal fun AyahSheetContent(
+    surah: Int,
+    ayah: Int,
+    page: Int,
+    onClose: () -> Unit,
+    onTafsir: () -> Unit,
+    onReciter: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val naskh = remember(context) {
+        androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font("fonts/amiri-regular.ttf", assetManager = context.assets)
+        )
+    }
+    val ay = surah to ayah
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = naskh)
+    ) {
+    Box(Modifier.fillMaxWidth()) {
+    val sName = com.almuslim.app.data.SURAHS.firstOrNull { it.n == ay.first }?.name.orEmpty()
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp)).background(AlColors.card)
+            .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "سورة " + sName + " · آية " + ar(ay.second),
+                fontWeight = FontWeight.Bold, color = AlColors.ink, fontSize = 13.sp,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.ink3, fontSize = 13.sp,
+                modifier = Modifier.clickable { onClose() }.padding(6.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val playing = QuranAudio.playingAyah == ay
+            val busy = playing || QuranAudio.loading
+            Box(
+                Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
+                    .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                    .clickable {
+                        if (playing) QuranAudio.stop() else QuranAudio.playAyah(ay.first, ay.second)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (playing) AlIcons.pause else AlIcons.play,
+                        contentDescription = null, tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (playing) com.almuslim.app.data.Strings.t("إيقاف الآية")
+                        else if (busy) com.almuslim.app.data.Strings.t("بيحمّل…")
+                        else com.almuslim.app.data.Strings.t("تشغيل الآية"),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                    )
+                }
+            }
+            Box(
+                Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp))
+                    .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                    .clickable { onTafsir() },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        AlIcons.bookopen, contentDescription = null,
+                        tint = AlColors.goldInk, modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        com.almuslim.app.data.Strings.t("التفسير"),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        // إضافة علامة على الآية المختارة
+        val ctxMark = androidx.compose.ui.platform.LocalContext.current
+        Box(
+            Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+                .background(AlColors.goldWash).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                .clickable {
+                    com.almuslim.app.data.Settings(ctxMark).toggleAyahMark(ay.first, ay.second, page)
+                    onClose()
+                },
+            contentAlignment = Alignment.Center
+        ) { Text(com.almuslim.app.data.Strings.t("إضافة علامة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2) }
+        Spacer(Modifier.height(8.dp))
+        // تشغيل السورة كاملة من الآية دي لحد آخر السورة، وبينقل الصفحات لوحده
+        val surahPlaying = com.almuslim.app.quran.QuranAudio.continuous &&
+            com.almuslim.app.quran.QuranAudio.queueSurah == ay.first
+        Row(
+            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp))
+                .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(14.dp))
+                .clickable {
+                    if (surahPlaying) com.almuslim.app.quran.QuranAudio.stopSurah()
+                    else {
+                        onClose()
+                        com.almuslim.app.quran.QuranAudio.startSurah(
+                            context, ay.first, ay.second,
+                            com.almuslim.app.data.MushafHeads.ayahCount(context, ay.first)
+                        )
+                    }
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                if (surahPlaying) AlIcons.pause else AlIcons.play,
+                contentDescription = null, tint = AlColors.gold, modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (surahPlaying) com.almuslim.app.data.Strings.t("إيقاف السورة")
+                else com.almuslim.app.data.Strings.t("تشغيل السورة كاملة من هنا"),
+                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp))
+                .background(AlColors.raised).border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                .clickable { onReciter() }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                com.almuslim.app.data.Strings.t("القارئ"), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                color = AlColors.ink2
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                QuranAudio.reciterName() + "  ▾", fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                color = AlColors.ink
+            )
+        }
+        QuranAudio.error?.let { message ->
+            Spacer(Modifier.height(4.dp))
+            Text(message, fontSize = 11.sp, color = AlColors.red)
+        }
+    }
+    }
+    }
 }

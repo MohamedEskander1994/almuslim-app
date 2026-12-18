@@ -30,23 +30,23 @@ import androidx.compose.ui.unit.sp
 fun BackArrowButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(36.dp)
+            .size(40.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(if (AlColors.dark) AlColors.raised else AlColors.card2)
             .border(
-                1.2.dp,
-                AlColors.gold.copy(alpha = if (AlColors.dark) 0.75f else 0.45f),
+                1.8.dp,
+                if (AlColors.dark) AlColors.gold.copy(alpha = 0.9f) else AlColors.ink2.copy(alpha = 0.75f),
                 RoundedCornerShape(11.dp)
             )
             .clickable(onClick = onBack),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
             val w = size.width
             val h = size.height
             val cy = h / 2f
-            val stroke = 2.1.dp.toPx()
-            val gold = AlColors.gold2
+            val stroke = 2.6.dp.toPx()
+            val gold = if (AlColors.dark) AlColors.gold2 else AlColors.ink
             drawLine(gold, androidx.compose.ui.geometry.Offset(0.06f * w, cy), androidx.compose.ui.geometry.Offset(0.92f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
             drawLine(gold, androidx.compose.ui.geometry.Offset(0.52f * w, cy - 0.30f * h), androidx.compose.ui.geometry.Offset(0.94f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
             drawLine(gold, androidx.compose.ui.geometry.Offset(0.52f * w, cy + 0.30f * h), androidx.compose.ui.geometry.Offset(0.94f * w, cy), stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)

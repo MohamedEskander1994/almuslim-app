@@ -15,8 +15,8 @@ android {
         applicationId = "com.almuslim.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 79
-        versionName = "2.7.0"
+        versionCode = 80
+        versionName = "2.7.1"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

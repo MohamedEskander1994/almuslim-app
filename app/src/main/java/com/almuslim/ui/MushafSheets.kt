@@ -270,7 +270,7 @@ internal fun KhatmaBody(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("الصفحة " + ar2(currentPage) + " من " + ar2(Khatma.TOTAL), fontSize = 14.sp, color = AlColors.ink, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    Text(com.almuslim.app.data.Strings.t("الإنجاز ٪") + ar2(percent), fontSize = 13.sp, color = AlColors.gold2, fontWeight = FontWeight.Bold)
+                    Text(com.almuslim.app.data.Strings.t("الإنجاز ٪") + ar2(percent), fontSize = 13.5.sp, color = AlColors.ink, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(
@@ -280,7 +280,7 @@ internal fun KhatmaBody(
                     trackColor = AlColors.raised
                 )
                 Spacer(Modifier.height(6.dp))
-                Text("باقى " + ar2(left) + " صفحة", fontSize = 12.sp, color = AlColors.ink3)
+                Text("باقى " + ar2(left) + " صفحة", fontSize = 12.5.sp, color = AlColors.ink2)
                 Spacer(Modifier.height(16.dp))
                 Text(com.almuslim.app.data.Strings.t("ورد بعد كل صلاة"), fontSize = 13.sp, color = AlColors.ink3)
                 Spacer(Modifier.height(8.dp))
@@ -302,9 +302,9 @@ internal fun KhatmaBody(
                             contentAlignment = Alignment.Center
                         ) { Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink) }
                         Text(
-                            if (n == 0) "—" else ar2(n),
-                            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2,
-                            modifier = Modifier.width(34.dp), textAlign = TextAlign.Center
+                            ar2(n),
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
+                            modifier = Modifier.width(40.dp), textAlign = TextAlign.Center
                         )
                         // زود
                         Box(
@@ -321,10 +321,45 @@ internal fun KhatmaBody(
                     fontSize = 11.5.sp, color = AlColors.ink3
                 )
                 Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(4.dp))
+                if (todayRange == null && Khatma.started(settings)) {
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.gold2, RoundedCornerShape(14.dp)).padding(14.dp)
+                    ) {
+                        Column {
+                            Text(
+                                com.almuslim.app.data.Strings.t("تمت الختمة — تقبّل الله"),
+                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
+                            )
+                            val doneAt = settings.khatmaDoneAt
+                            if (doneAt > 0L) {
+                                val d = java.time.Instant.ofEpochMilli(doneAt)
+                                    .atZone(com.almuslim.app.prayer.PrayerCalc.ZONE).toLocalDate()
+                                Text(
+                                    "خلصتها فى " + ar2(d.dayOfMonth) + "/" + ar2(d.monthValue) + "/" + ar2(d.year),
+                                    fontSize = 12.sp, color = AlColors.ink2
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Box(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.gold)
+                                    .clickable {
+                                        settings.khatmaDoneAt = 0L
+                                        Khatma.start(settings, daily.coerceAtLeast(1), 1)
+                                        revision++
+                                    }.padding(vertical = 11.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(com.almuslim.app.data.Strings.t("ابدأ ختمة جديدة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
+                        }
+                    }
+                }
+            }
                 // الورد اليومى بالأجزاء + خطة الأيام
                 val dailyPages = settings.khatmaDaily
                 val dailyJuzLabel = when {
-                    dailyPages <= 0 -> "—"
+                    dailyPages <= 0 -> "٠"
                     dailyPages % 20 == 0 -> ar2(dailyPages / 20)
                     else -> ar2(dailyPages / 20) + "٫" + ar2(((dailyPages % 20) * 10 + 10) / 20)
                 }
@@ -361,8 +396,8 @@ internal fun KhatmaBody(
                             contentAlignment = Alignment.Center
                         ) { Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink) }
                         Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(dailyJuzLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2)
-                            Text("جزء", fontSize = 10.sp, color = AlColors.ink3)
+                            Text(dailyJuzLabel, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+                            Text("جزء", fontSize = 10.5.sp, color = AlColors.ink2)
                         }
                         Box(
                             Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.gold)
@@ -398,9 +433,9 @@ internal fun KhatmaBody(
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (dailyPages <= 0) "الصلوات: " + ar2(prayerSum) + " صفحة"
-                            else if (prayerSum == dailyPages) "متوزّع على الصلوات ✓"
-                            else "الصلوات: " + ar2(prayerSum) + " من " + ar2(dailyPages) + " صفحة",
+                            if (dailyPages <= 0) "الصلوات: " + ar2(settings.khatmaDailyTotal) + " صفحة · حدد الورد اليومى"
+                            else if (settings.khatmaDailyTotal == dailyPages) "متوزّع على الصلوات ✓"
+                            else "الصلوات: " + ar2(settings.khatmaDailyTotal) + " من " + ar2(dailyPages) + " صفحة",
                             fontSize = 11.sp, color = AlColors.ink3, modifier = Modifier.weight(1f)
                         )
                         if (dailyPages > 0) {
@@ -421,41 +456,6 @@ internal fun KhatmaBody(
                         }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                if (todayRange == null && Khatma.started(settings)) {
-                    Spacer(Modifier.height(14.dp))
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
-                            .border(1.dp, AlColors.gold2, RoundedCornerShape(14.dp)).padding(14.dp)
-                    ) {
-                        Column {
-                            Text(
-                                com.almuslim.app.data.Strings.t("تمت الختمة — تقبّل الله"),
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
-                            )
-                            val doneAt = settings.khatmaDoneAt
-                            if (doneAt > 0L) {
-                                val d = java.time.Instant.ofEpochMilli(doneAt)
-                                    .atZone(com.almuslim.app.prayer.PrayerCalc.ZONE).toLocalDate()
-                                Text(
-                                    "خلصتها فى " + ar2(d.dayOfMonth) + "/" + ar2(d.monthValue) + "/" + ar2(d.year),
-                                    fontSize = 12.sp, color = AlColors.ink2
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Box(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.gold)
-                                    .clickable {
-                                        settings.khatmaDoneAt = 0L
-                                        Khatma.start(settings, daily.coerceAtLeast(1), 1)
-                                        revision++
-                                    }.padding(vertical = 11.dp),
-                                contentAlignment = Alignment.Center
-                            ) { Text(com.almuslim.app.data.Strings.t("ابدأ ختمة جديدة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
-                        }
-                    }
-                }
-            }
                 if (running) {
                     Spacer(Modifier.height(12.dp))
                     Box(
@@ -466,7 +466,7 @@ internal fun KhatmaBody(
                             Text(
                                 todayRange?.let { "ورد " + wirdLabel + ": صفحة " + ar2(it.first) + " – " + ar2(it.last) }
                                     ?: com.almuslim.app.data.Strings.t("خلصت الختمة"),
-                                fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
+                                fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(

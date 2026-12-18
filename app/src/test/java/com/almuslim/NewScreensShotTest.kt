@@ -49,6 +49,15 @@ class NewScreensShotTest {
         com.almuslim.app.ui.TafsirSurahScreen(slug = "muyassar", surah = 2, onBack = {})
     }
 
+    @Test fun ayahSheet() = shot("prev-ayah-sheet") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.almuslim.app.ui.AlColors.bg).padding(10.dp)) {
+            com.almuslim.app.ui.AyahSheetContent(
+                surah = 18, ayah = 77, page = 302,
+                onClose = {}, onTafsir = {}, onReciter = {}
+            )
+        }
+    }
+
     @Test fun khatmaBottom() = shot("prev-khatma-2") {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         val s = com.almuslim.app.data.Settings(ctx)
