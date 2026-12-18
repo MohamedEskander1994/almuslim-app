@@ -793,6 +793,19 @@ var CFG_PRAYERS = [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العص
 var CFG_RECITERS = [['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبدالباسط عبدالصمد'],['Abdurrahmaan_As-Sudais_192kbps','عبدالرحمن السديس'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Nasser_Alqatami_128kbps','ناصر القطامي'],['Hudhaify_128kbps','علي الحذيفي'],['Husary_Mujawwad_64kbps','الحصري مجوّد'],['Minshawy_Teacher_128kbps','المنشاوي معلّم'],['Ghamadi_40kbps','سعد الغامدي']];
 var CFG_TAFSIR = [['ar-tafsir-muyassar','التفسير الميسر'],['ar-tafseer-al-saddi','تفسير السعدي'],['ar-tafsir-al-wasit','التفسير الوسيط'],['ar-tafsir-ibn-kathir','تفسير ابن كثير'],['ar-tafsir-al-tabari','تفسير الطبري'],['ar-tafseer-al-qurtubi','تفسير القرطبي'],['ar-tafsir-al-baghawi','تفسير البغوي']];
 var CFG_PAPERS = [['white','أبيض ناصع'],['cream','ورق كريمي'],['parchment','ورق دافئ'],['green','أخضر هادي'],['grey','رمادي فاتح']];
+var CFG_HADITH = [['bukhari','صحيح البخاري'],['muslim','صحيح مسلم'],['abudawud','سنن أبي داود'],['tirmidhi','سنن الترمذي'],['nasai','سنن النسائي'],['ibnmajah','سنن ابن ماجه'],['malik','موطأ مالك'],['musnad','مسند أحمد'],['darimi','سنن الدارمي'],['mishkat','مشكاة المصابيح'],['riyad','رياض الصالحين'],['bulugh','بلوغ المرام'],['nawawi40','الأربعون النووية'],['qudsi40','الأربعون القدسية'],['adab','الأدب المفرد'],['shamail','الشمائل المحمدية']];
+var CFG_STATIONS = [
+  ['cairo','إذاعة القرآن الكريم من القاهرة','idhaat','ق'],
+  ['sharjah','إذاعة القرآن الكريم من الشارقة','idhaat','ش'],
+  ['hussary','الشيخ محمود خليل الحصري','tilawat','ح'],
+  ['minshawi','الشيخ محمد صديق المنشاوي','tilawat','م'],
+  ['minshawi_mojawwad','المنشاوي · مجوّد','tilawat','م'],
+  ['ismail','الشيخ مصطفى إسماعيل','tilawat','ص'],
+  ['banna','الشيخ محمود علي البنا','tilawat','ب'],
+  ['basit','الشيخ عبدالباسط عبدالصمد','tilawat','ع'],
+  ['makkah','قناة القرآن الكريم · الحرم المكي','qanawat','ك'],
+  ['sunnah','قناة السنة النبوية','qanawat','س']
+];
 var CFG_DEF = { calc_method:'egypt', asr_hanafi:false, enabled:['fajr','dhuhr','asr','maghrib','isha'], remind_minutes:10, adhan_on:true, adhan_sound:'full', adhan_voice:'qatami', quran_reciter:'Alafasy_128kbps', quran_font_size:19, mushaf_image_pages_v2:true, mushaf_paper:'white', tafsir_slug:'ar-tafsir-muyassar', library_font_size:18, hadith_font_size:17 };
 
 function cfgNormalize(doc){
@@ -826,6 +839,8 @@ function cfgNormalize(doc){
     reciters: list('reciters', CFG_RECITERS),
     tafsir: list('tafsir', CFG_TAFSIR),
     papers: list('papers', CFG_PAPERS),
+    hadith: cfgHadith(doc),
+    stations: cfgStations(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     announce: String(doc.announce || ''),
     defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {}
@@ -850,12 +865,48 @@ function loadConfig(){
   });
 }
 
+function cfgHadith(doc){
+  var out = [];
+  var src = Array.isArray(doc.hadith) ? doc.hadith : [];
+  src.forEach(function(e){
+    if (!e || !e.key) return;
+    if (!CFG_HADITH.some(function(h){ return h[0] === e.key; })) return;
+    if (out.some(function(o){ return o.key === e.key; })) return;
+    var def = CFG_HADITH.filter(function(h){ return h[0] === e.key; })[0][1];
+    out.push({ key: e.key, label: String(e.label || '').trim() || def, on: e.on !== false });
+  });
+  CFG_HADITH.forEach(function(h){
+    if (!out.some(function(o){ return o.key === h[0]; })) out.push({ key: h[0], label: h[1], on: true });
+  });
+  return out;
+}
+
+function cfgStations(doc){
+  var out = [];
+  var src = Array.isArray(doc.stations) ? doc.stations : [];
+  src.forEach(function(e){
+    if (!e || !e.id) return;
+    out.push({
+      id: String(e.id),
+      name: String(e.name || e.id),
+      group: String(e.group || 'idhaat'),
+      badge: String(e.badge || 'ق'),
+      urls: Array.isArray(e.urls) ? e.urls : []
+    });
+  });
+  if (!out.length) {
+    CFG_STATIONS.forEach(function(s){ out.push({ id: s[0], name: s[1], group: s[2], badge: s[3], urls: [] }); });
+  }
+  return out;
+}
+
 function cfgListOf(kind){
   var d = S.cfg.doc;
   if (kind === 'circle') return d.circles;
   if (kind === 'tab') return d.tabs;
   if (kind === 'reciter') return d.reciters;
   if (kind === 'tafsir') return d.tafsir;
+  if (kind === 'hadith') return d.hadith;
   return d.papers;
 }
 
@@ -940,10 +991,30 @@ function cfgDefaultsCard(){
     '<div class="row"><div class="grow"><label for="d-libfont">حجم خط المكتبة</label><input id="d-libfont" type="number" min="14" max="30" value="' + f.library_font_size + '"></div>' +
     '<div class="grow"><label for="d-hadfont">حجم خط الحديث</label><input id="d-hadfont" type="number" min="15" max="26" value="' + f.hadith_font_size + '"></div></div></div>';
 
-  h += '<div class="card"><h3>قوايم التطبيق</h3><p class="mut">شيل العلامة عشان تخفي أي قارئ أو تفسير أو لون ورق من الشاشة. الترتيب بـ▲▼.</p>' +
+  h += '<div class="card"><h3>قوايم التطبيق</h3><p class="mut">شيل العلامة عشان تخفي أي قارئ أو تفسير أو لون ورق أو كتاب حديث من الشاشة. الترتيب بـ▲▼.</p>' +
     '<p class="mut" style="margin:10px 0 2px"><b>القراء</b></p>' + cfgRows('reciter') +
     '<p class="mut" style="margin:10px 0 2px"><b>نسخ التفسير</b></p>' + cfgRows('tafsir') +
-    '<p class="mut" style="margin:10px 0 2px"><b>خلفيات الورق</b></p>' + cfgRows('paper') + '</div>';
+    '<p class="mut" style="margin:10px 0 2px"><b>خلفيات الورق</b></p>' + cfgRows('paper') +
+    '<p class="mut" style="margin:10px 0 2px"><b>كتب الحديث</b></p>' + cfgRows('hadith') + '</div>';
+  h += cfgStationsCard();
+  return h;
+}
+
+function cfgStationsCard(){
+  var list = S.cfg.doc.stations || [];
+  var h = '<div class="card"><h3>الإذاعة</h3>' +
+    '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). شيل العلامة عشان تخفي المحطة من التطبيق.</p>';
+  list.forEach(function(s, i){
+    h += '<div class="card" style="padding:10px" data-st="' + i + '">' +
+      '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (s.on === false ? '' : ' checked') + '> ظاهرة</label>' +
+      '<div class="grow"><input data-f="name" value="' + esc(s.name) + '"></div>' +
+      '<select data-f="group" style="width:auto"><option value="idhaat"' + (s.group === 'idhaat' ? ' selected' : '') + '>إذاعة</option>' +
+      '<option value="tilawat"' + (s.group === 'tilawat' ? ' selected' : '') + '>تلاوة</option>' +
+      '<option value="qanawat"' + (s.group === 'qanawat' ? ' selected' : '') + '>قناة</option></select></div>' +
+      '<label>روابط البث</label><textarea data-f="urls" style="min-height:64px" dir="ltr">' + esc((s.urls || []).join('\n')) + '</textarea>' +
+      '</div>';
+  });
+  h += '</div>';
   return h;
 }
 
@@ -1025,6 +1096,19 @@ function cfgCollect(){
     dv.enabled = en.length ? en : CFG_DEF.enabled.slice();
     S.cfg.doc.defaults = dv;
   }
+  var st = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function(box){
+    var i = Number(box.getAttribute('data-st'));
+    var src = (S.cfg.doc.stations || [])[i];
+    if (!src) return;
+    var on = box.querySelector('[data-f=on]').checked;
+    var name = box.querySelector('[data-f=name]').value.trim() || src.name;
+    var group = box.querySelector('[data-f=group]').value;
+    var urls = box.querySelector('[data-f=urls]').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+    if (!on) return;
+    st.push({ id: src.id, name: name, group: group, badge: src.badge || 'ق', urls: urls });
+  });
+  if (st.length) S.cfg.doc.stations = st;
   var strings = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
     var key = el.getAttribute('data-str'), v = el.value.trim();
