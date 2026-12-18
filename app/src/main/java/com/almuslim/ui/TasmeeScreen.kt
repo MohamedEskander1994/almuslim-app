@@ -587,7 +587,7 @@ private fun TasmeeWordsPage(
  * آخر نسبة تسميع، وزرار مايك يبدأ السوره. وفوق بحث و«سمّع من أى موضع».
  */
 @Composable
-private fun TasmeeSurahList(
+internal fun TasmeeSurahList(
     scores: (Int) -> Int,
     onStart: (Int) -> Unit,
     onResume: () -> Unit,
