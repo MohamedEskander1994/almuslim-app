@@ -630,12 +630,13 @@ var REPO_FILES = [
 ];
 function loadApp(){
   guard(Promise.all([
-    rest('GET','adhkar_categories?select=id,active'),
-    rest('GET','adhkar_items?select=id,active'),
+    rest('GET','adhkar_categories?select=id,title,active&order=sort.asc,id.asc'),
+    rest('GET','adhkar_items?select=id,category_id,text,count,active&order=sort.asc,id.asc'),
     rest('GET','announcements?select=id,active,starts_at,ends_at'),
-    rest('GET','app_settings?select=key,value')
+    rest('GET','app_settings?select=key,value'),
+    fetch('panel/library-manifest.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : {sections:[]}; }).catch(function(){ return {sections:[]}; })
   ])).then(function(r){
-    S.overview = { cats: r[0] || [], items: r[1] || [], anns: r[2] || [], settings: r[3] || [] };
+    S.overview = { cats: r[0] || [], items: r[1] || [], anns: r[2] || [], settings: r[3] || [], library: r[4] || {sections:[]} };
     renderApp();
   });
 }
@@ -672,7 +673,104 @@ function renderApp(){
     REPO_FILES.map(function(r){ return '<tr><td dir="ltr" style="text-align:left">' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
     '</table><p class="mut">دي ملفات جزء من التطبيق، مش في قاعدة البيانات، فتغييرها بيحتاج نسخة جديدة من الموقع.</p></div>';
   h += '<div class="card"><h3>القرآن</h3><p class="mut">القارئ وحجم الخط الافتراضي ولون خلفية صفحة المصحف بيتغيّروا من تبويب «القرآن». نص المصحف والتفسير لسه ملفات جوه التطبيق، وتغييرهم محتاج نسخة جديدة.</p><p class="mut">في المصحف: دوس على أي كلمة تسمعها لوحدها، ودوس على رقم الآية يفتح التفسير، وزرار التشغيل اللي تحت بيسمّع الآية كاملة بصوت القارئ اللي مختاره من هنا.</p><p><button class="b sec sm" type="button" data-tab="quran">افتح إعدادات القرآن</button></p></div>';
+  h += appDefaultsCard(o);
   shell(h);
+}
+
+/* ---------------- افتراضيات التطبيق (المسبحة والختمة والمكتبة) ---------------- */
+function appSetting(o, key){
+  var row = (o.settings || []).filter(function(x){ return x.key === key; })[0];
+  return row ? String(row.value == null ? '' : row.value) : '';
+}
+function parseJson(text, fallback){
+  try { var v = JSON.parse(text || ''); return v == null ? fallback : v; } catch (e) { return fallback; }
+}
+function appDefaultsCard(o){
+  var cats = o.cats || [], items = (o.items || []).filter(function(x){ return x.active !== false; });
+  var catTitle = function(id){ var c = cats.filter(function(x){ return x.id === id; })[0]; return c ? c.title : id; };
+  var published = parseJson(appSetting(o,'app_tasbih_items'), []);
+  var khatma = parseJson(appSetting(o,'app_khatma_defaults'), {});
+  var hidden = parseJson(appSetting(o,'app_library_hidden'), []);
+  var version = appSetting(o,'app_defaults_version') || '0';
+  var h = '<div class="card"><h2>افتراضيات التطبيق</h2>' +
+    '<p class="mut">اللي هنا بيتنشر للتطبيقات على طول: قايمة أذكار المسبحة وعدّ كل ذكر، ورد الختمة لكل صلاة، وكتب المكتبة الظاهرة. النسخة المنشورة دلوقتي: <b>' + esc(version) + '</b>' +
+    (published.length ? ' · ' + published.length + ' ذكر في المسبحة' : ' · المسبحة لسه ملهاش أذكار منشورة') + '</p>';
+  if (!items.length) {
+    h += '<p class="mut">مفيش أذكار في القاعدة. استورد الأذكار من تبويب «الأذكار» الأول، وبعد كده ارجع هنا تنشرهم للمسبحة.</p></div>';
+    return h;
+  }
+  h += '<h3>أذكار المسبحة</h3><p class="mut">الترتيب هو ترتيب الأذكار في أقسامها. عدّل النص أو العدد وسجّل، وبعدها «نشر للتطبيق».</p>';
+  items.forEach(function(it){
+    h += '<div class="card" style="padding:10px" data-tasbih="' + it.id + '">' +
+      '<div class="row"><span class="pill">' + esc(catTitle(it.category_id)) + '</span></div>' +
+      '<textarea data-f="text" style="min-height:56px">' + esc(it.text) + '</textarea>' +
+      '<label>العدد</label><input data-f="count" type="number" min="1" max="10000" value="' + Number(it.count || 1) + '">' +
+      '</div>';
+  });
+  h += '<h3>ورد الختمة</h3><div class="row">' +
+    '<div class="grow"><label for="kd-daily">ورد اليوم الافتراضي (صفحات)</label><input id="kd-daily" type="number" min="0" max="100" value="' + Number(khatma.daily || 0) + '"></div></div><div class="row">' +
+    [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(function(x){
+      return '<div class="grow"><label for="kd-' + x[0] + '">ورد ' + x[1] + '</label><input id="kd-' + x[0] + '" type="number" min="0" max="100" value="' + Number(khatma[x[0]] || 0) + '"></div>';
+    }).join('') + '</div>';
+  h += '<p class="mut">الورد اللي بيظهر في الختمة بيتبع الصلاة الحالية، وبعد «أنتهيت من الورد» بيروح للصلاة اللي بعدها. الأرقام دي هي الافتراضي لأي مستخدم لسه مظبطش ورده بنفسه.</p>';
+  var lib = o.library && o.library.sections ? o.library.sections : [];
+  if (lib.length) {
+    h += '<h3>كتب المكتبة</h3><p class="mut">شيل العلامة من أي كتاب عايز تخفيه من المكتبة في التطبيق.</p>';
+    lib.forEach(function(sec){
+      h += '<p class="mut" style="margin:8px 0 2px"><b>' + esc(sec.section) + '</b></p>';
+      (sec.books || []).forEach(function(b){
+        var on = hidden.map(String).indexOf(String(b.id)) < 0;
+        h += '<label class="row" style="font-weight:400;margin:2px 0"><input type="checkbox" data-lib="' + b.id + '"' + (on ? ' checked' : '') + '> ' + esc(b.name) + '</label>';
+      });
+    });
+  }
+  h += '<p style="margin-top:12px"><button class="b" data-act="app-defaults-save" type="button">حفظ ونشر للتطبيق</button></p>' +
+    '<p class="mut">الحفظ بيحدّث الأذكار في القاعدة وبيزوّد رقم النسخة، فالتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
+  return h;
+}
+function saveAppDefaults(){
+  var o = S.overview || {};
+  var items = (o.items || []).filter(function(x){ return x.active !== false; });
+  var patches = [], list = [], i = 0;
+  items.forEach(function(it){
+    var box = document.querySelector('[data-tasbih="' + it.id + '"]');
+    if (!box) return;
+    var text = box.querySelector('[data-f=text]').value.trim();
+    var cnt = parseInt(box.querySelector('[data-f=count]').value, 10);
+    if (!text || !(cnt >= 1 && cnt <= 10000)) { throw new Error('كل ذكر لازم يكون ليه نص وعدد من ١ لـ ١٠٠٠٠'); }
+    it.text = text; it.count = cnt;
+    patches.push({ id: it.id, text: text, count: cnt });
+    list.push({ id: 'ad-' + it.id, text: text, label: '', target: cnt });
+  });
+  if (!list.length) { toast('مفيش أذكار تتنشر', true); return; }
+  var khatma = { daily: parseInt((document.getElementById('kd-daily')||{}).value, 10) || 0 };
+  ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
+    var el = document.getElementById('kd-' + k);
+    khatma[k] = Math.max(0, Math.min(100, parseInt(el ? el.value : 0, 10) || 0));
+  });
+  var hidden = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lib]'), function(el){
+    if (!el.checked) hidden.push(Number(el.getAttribute('data-lib')));
+  });
+  var nextVersion = (parseInt(appSetting(o,'app_defaults_version'), 10) || 0) + 1;
+  var stamp = new Date().toISOString();
+  var rows = [
+    { key: 'app_tasbih_items', value: JSON.stringify(list), updated_at: stamp },
+    { key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp },
+    { key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp },
+    { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
+  ];
+  toast('بيتم الحفظ…');
+  var chain = Promise.resolve();
+  patches.forEach(function(p){
+    chain = chain.then(function(){ return rest('PATCH','adhkar_items?id=eq.' + p.id, { text: p.text, count: p.count }); });
+  });
+  return guard(chain.then(function(){
+    return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
+  }).then(function(){
+    toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
+    loadApp();
+  }));
 }
 
 /* ---------------- account ---------------- */
@@ -923,6 +1021,7 @@ document.addEventListener('click', function(ev){
   if (a === 'item-del') { if (!window.confirm('حذف العنصر؟')) return; return guard(rest('DELETE','section_items?id=eq.' + encodeURIComponent(id))).then(loadSections); }
   if (a === 'item-toggle') { var it1 = (S.secItems||[]).filter(function(x){ return String(x.id) === String(id); })[0]; return guard(rest('PATCH','section_items?id=eq.' + encodeURIComponent(id), { active: !it1.active })).then(loadSections); }
   if (a === 'item-up' || a === 'item-down') { return guard(moveRow('section_items', secItems(S.openSec), id, a === 'item-up' ? -1 : 1)).then(loadSections); }
+  if (a === 'app-defaults-save') { try { return saveAppDefaults(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'content-group') { S.content.group = id; return renderContent(); }
   if (a === 'content-publish') return publishContent();
   if (a === 'content-upload') return uploadFromForm();
