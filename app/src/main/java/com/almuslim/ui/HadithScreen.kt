@@ -141,6 +141,13 @@ private fun HadithReader(collection: HadithCollection, onBack: () -> Unit, initi
                 .padding(top = 14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // سهم الرجوع أول العنصر = على اليمين فى العربي، زى باقي التطبيق
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(collection.name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
                     Text(
@@ -149,11 +156,6 @@ private fun HadithReader(collection: HadithCollection, onBack: () -> Unit, initi
                         color = AlColors.ink3
                     )
                 }
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
             }
             Spacer(Modifier.height(10.dp))
             if (books.isEmpty()) {
@@ -209,6 +211,13 @@ private fun HadithBookReader(collection: HadithCollection, book: HadithBook, onB
             .padding(top = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // سهم الرجوع على اليمين
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                    .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(book.title.ifBlank { "كتاب " + ar(book.number) }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
                 Text(
@@ -217,11 +226,6 @@ private fun HadithBookReader(collection: HadithCollection, book: HadithBook, onB
                     color = AlColors.ink3
                 )
             }
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                    .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
         }
         Spacer(Modifier.height(8.dp))
         // حجم نص الحديث: صغير / متوسط / كبير / كبير جدا

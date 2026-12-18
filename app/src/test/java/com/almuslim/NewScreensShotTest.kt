@@ -127,4 +127,8 @@ class NewScreensShotTest {
     @Test fun tafsirAlImran() = shot("prev-tafsir-alimran") {
         com.almuslim.app.ui.TafsirSurahScreen(slug = "muyassar", surah = 3, onBack = {})
     }
+
+    @Test fun hadithBook() = shot("prev-hadith-book") {
+        com.almuslim.app.ui.HadithScreen(onBack = {}, initialCollectionId = "bukhari", initialBook = 1)
+    }
 }
