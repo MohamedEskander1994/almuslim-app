@@ -117,6 +117,9 @@ fun TasmeeScreen(
             refs.filter { it.word > 0 }.mapNotNull { r -> if (r.end <= line.length) line.substring(r.start, r.end) else null }
         } ?: emptyList()
     }
+    val pageAyahs = remember(refPages, page) {
+        refPages.getOrNull(page - 1)?.flatMap { line -> line.filter { it.word > 0 }.map { it.ayah } } ?: emptyList()
+    }
     val refWords = remember(allWords, startOffset) { allWords.drop(startOffset) }
     val pageWords = remember(displayWords, startOffset) { displayWords.drop(startOffset) }
     val total = refWords.size
@@ -237,6 +240,23 @@ fun TasmeeScreen(
                         contentAlignment = Alignment.Center
                     ) { Icon(AlIcons.home, contentDescription = com.almuslim.app.data.Strings.t("رجوع"), tint = AlColors.ink, modifier = Modifier.size(18.dp)) }
                 }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // الوضع: غياباً من حفظك (الكلمات مخفية) أو نظراً والنص أمامك
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(AlColors.raised)
+                            .border(1.dp, AlColors.line, RoundedCornerShape(999.dp)).padding(3.dp)
+                    ) {
+                        ModeChip("غياباً من حفظك", !reveal) { reveal = false }
+                        ModeChip("نظراً والنص أمامك", reveal) { reveal = true }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    TasmeeProgress(
+                        percent = if (total <= 0) 0 else (effPos * 100 / total).coerceIn(0, 100)
+                    )
+                }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("الصفحة " + ar(page) + " · " + ar(total) + " كلمة", fontSize = 12.sp, color = AlColors.ink2)
                     Spacer(Modifier.weight(1f))
@@ -304,6 +324,7 @@ fun TasmeeScreen(
                     // التسميع بقى عرض كلمات لوحده (مش صفحة المصحف): الكلمة بتظهر لوحدها بالظبط
                     TasmeeWordsPage(
                         words = pageWords,
+                        ayahs = remember(pageAyahs, startOffset) { pageAyahs.drop(startOffset) },
                         surahName = surah.name,
                         pos = if (done) Int.MAX_VALUE else effPos,
                         wrong = effWrong,
@@ -470,6 +491,7 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun TasmeeWordsPage(
     words: List<String>,
+    ayahs: List<Int>,
     surahName: String,
     pos: Int,
     wrong: Set<Int>,
@@ -482,7 +504,8 @@ private fun TasmeeWordsPage(
     val ink = if (paperDark) androidx.compose.ui.graphics.Color(0xFFF1EADC) else androidx.compose.ui.graphics.Color(0xFF1D2B22)
     val bandInk = if (paperDark) androidx.compose.ui.graphics.Color(0xFFB3D3BD) else androidx.compose.ui.graphics.Color(0xFF3C5A46)
     val frame = if (paperDark) androidx.compose.ui.graphics.Color(0xFF7C9A86) else androidx.compose.ui.graphics.Color(0xFF9C7B22)
-    val text = remember(words, pos, wrong, correct, reveal, ink) {
+    val rosette = if (paperDark) androidx.compose.ui.graphics.Color(0xFFB3D3BD) else androidx.compose.ui.graphics.Color(0xFF2F6B4F)
+    val text = remember(words, ayahs, pos, wrong, correct, reveal, ink) {
         androidx.compose.ui.text.buildAnnotatedString {
             words.forEachIndexed { i, w ->
                 if (i > 0) append(" ")
@@ -496,6 +519,23 @@ private fun TasmeeWordsPage(
                 pushStyle(androidx.compose.ui.text.SpanStyle(color = color))
                 append(w)
                 pop()
+                // رقم الآية بعد آخر كلمة فيها، بشكل الوردة المطبوعة
+                val lastOfAyah = i == words.lastIndex || (ayahs.getOrNull(i + 1) != ayahs.getOrNull(i))
+                if (lastOfAyah) {
+                    val num = ayahs.getOrNull(i) ?: 0
+                    if (num > 0) {
+                        append(" ")
+                        pushStyle(
+                            androidx.compose.ui.text.SpanStyle(
+                                color = if (reveal || i < pos) rosette else androidx.compose.ui.graphics.Color.Transparent,
+                                fontSize = 17.sp
+                            )
+                        )
+                        append("\u06DD")
+                        append(num.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString(""))
+                        pop()
+                    }
+                }
             }
         }
     }
@@ -649,5 +689,42 @@ private fun TasmeeSurahList(
             }
             Spacer(Modifier.height(10.dp))
         }
+    }
+}
+
+
+@Composable
+private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(999.dp))
+            .background(if (selected) AlColors.gold else androidx.compose.ui.graphics.Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) AlColors.goldInk else AlColors.ink2
+        )
+    }
+}
+
+/** نسبة التقدم الدائرية. */
+@Composable
+private fun TasmeeProgress(percent: Int) {
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val stroke = 4.dp.toPx()
+            drawCircle(color = AlColors.raised, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            drawArc(
+                color = AlColors.gold,
+                startAngle = -90f,
+                sweepAngle = 360f * percent / 100f,
+                useCenter = false,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            )
+        }
+        Text(ar(percent) + "٪", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
     }
 }
