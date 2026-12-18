@@ -874,6 +874,7 @@ var CFG_STATIONS = [
   ['makkah','قناة القرآن الكريم · الحرم المكي','qanawat','ك'],
   ['sunnah','قناة السنة النبوية','qanawat','س']
 ];
+var CFG_SURAHS = [[1, "ٱلْفَاتِحَةِ"], [2, "البَقَرَةِ"], [3, "آلِ عِمۡرَانَ"], [4, "النِّسَاءِ"], [5, "المَائـِدَةِ"], [6, "الأَنۡعَامِ"], [7, "الأَعۡرَافِ"], [8, "الأَنفَالِ"], [9, "التَّوۡبَةِ"], [10, "يُونُسَ"], [11, "هُودٍ"], [12, "يُوسُفَ"], [13, "الرَّعۡدِ"], [14, "إِبۡرَاهِيمَ"], [15, "الحِجۡرِ"], [16, "النَّحۡلِ"], [17, "الإِسۡرَاءِ"], [18, "الكَهۡفِ"], [19, "مَرۡيَمَ"], [20, "طه"], [21, "الأَنبِيَاءِ"], [22, "الحَجِّ"], [23, "المُؤۡمِنُونَ"], [24, "النُّورِ"], [25, "الفُرۡقَانِ"], [26, "الشُّعَرَاءِ"], [27, "النَّمۡلِ"], [28, "القَصَصِ"], [29, "العَنكَبُوتِ"], [30, "الرُّومِ"], [31, "لُقۡمَانَ"], [32, "السَّجۡدَةِ"], [33, "الأَحۡزَابِ"], [34, "سَبَإٍ"], [35, "فَاطِرٍ"], [36, "يسٓ"], [37, "الصَّافَّاتِ"], [38, "صٓ"], [39, "الزُّمَرِ"], [40, "غَافِرٍ"], [41, "فُصِّلَتۡ"], [42, "الشُّورَىٰ"], [43, "الزُّخۡرُفِ"], [44, "الدُّخَانِ"], [45, "الجَاثِيَةِ"], [46, "الأَحۡقَافِ"], [47, "مُحَمَّدٍ"], [48, "الفَتۡحِ"], [49, "الحُجُرَاتِ"], [50, "قٓ"], [51, "الذَّارِيَاتِ"], [52, "الطُّورِ"], [53, "النَّجۡمِ"], [54, "القَمَرِ"], [55, "الرَّحۡمَٰن"], [56, "الوَاقِعَةِ"], [57, "الحَدِيدِ"], [58, "المُجَادلَةِ"], [59, "الحَشۡرِ"], [60, "المُمۡتَحنَةِ"], [61, "الصَّفِّ"], [62, "الجُمُعَةِ"], [63, "المُنَافِقُونَ"], [64, "التَّغَابُنِ"], [65, "الطَّلَاقِ"], [66, "التَّحۡرِيمِ"], [67, "المُلۡكِ"], [68, "القَلَمِ"], [69, "الحَاقَّةِ"], [70, "المَعَارِجِ"], [71, "نُوحٍ"], [72, "الجِنِّ"], [73, "المُزَّمِّلِ"], [74, "المُدَّثِّرِ"], [75, "القِيَامَةِ"], [76, "الإِنسَانِ"], [77, "المُرۡسَلَاتِ"], [78, "النَّبَإِ"], [79, "النَّازِعَاتِ"], [80, "عَبَسَ"], [81, "التَّكۡوِيرِ"], [82, "الانفِطَارِ"], [83, "المُطَفِّفِينَ"], [84, "الانشِقَاقِ"], [85, "البُرُوجِ"], [86, "الطَّارِقِ"], [87, "الأَعۡلَىٰ"], [88, "الغَاشِيَةِ"], [89, "الفَجۡرِ"], [90, "البَلَدِ"], [91, "الشَّمۡسِ"], [92, "اللَّيۡلِ"], [93, "الضُّحَىٰ"], [94, "الشَّرۡحِ"], [95, "التِّينِ"], [96, "العَلَقِ"], [97, "القَدۡرِ"], [98, "البَيِّنَةِ"], [99, "الزَّلۡزَلَةِ"], [100, "العَادِيَاتِ"], [101, "القَارِعَةِ"], [102, "التَّكَاثُرِ"], [103, "العَصۡرِ"], [104, "الهُمَزَةِ"], [105, "الفِيلِ"], [106, "قُرَيۡشٍ"], [107, "المَاعُونِ"], [108, "الكَوۡثَرِ"], [109, "الكَافِرُونَ"], [110, "النَّصۡرِ"], [111, "المَسَدِ"], [112, "الإِخۡلَاصِ"], [113, "الفَلَقِ"], [114, "النَّاسِ"]];
 var CFG_DEF = { calc_method:'egypt', asr_hanafi:false, enabled:['fajr','dhuhr','asr','maghrib','isha'], remind_minutes:10, adhan_on:true, adhan_sound:'full', adhan_voice:'qatami', quran_reciter:'Alafasy_128kbps', quran_font_size:19, mushaf_image_pages_v2:true, mushaf_paper:'white', tafsir_slug:'ar-tafsir-muyassar', library_font_size:18, hadith_font_size:17, khatma_start_page:1 };
 
 function cfgNormalize(doc){
@@ -908,6 +909,7 @@ function cfgNormalize(doc){
     tafsir: list('tafsir', CFG_TAFSIR),
     papers: list('papers', CFG_PAPERS),
     hadith: cfgHadith(doc),
+    surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     announce: String(doc.announce || ''),
@@ -931,6 +933,23 @@ function loadConfig(){
     };
     renderConfig();
   });
+}
+
+function cfgSurahs(doc){
+  var out = [];
+  var src = Array.isArray(doc.surahs) ? doc.surahs : [];
+  src.forEach(function(e){
+    if (!e || e.key === undefined) return;
+    var key = String(e.key);
+    if (!CFG_SURAHS.some(function(s){ return String(s[0]) === key; })) return;
+    if (out.some(function(o){ return o.key === key; })) return;
+    var def = CFG_SURAHS.filter(function(s){ return String(s[0]) === key; })[0][1];
+    out.push({ key: key, label: String(e.label || '').trim() || def, on: e.on !== false });
+  });
+  CFG_SURAHS.forEach(function(s){
+    if (!out.some(function(o){ return o.key === String(s[0]); })) out.push({ key: String(s[0]), label: s[1], on: true });
+  });
+  return out;
 }
 
 function cfgHadith(doc){
@@ -975,6 +994,7 @@ function cfgListOf(kind){
   if (kind === 'reciter') return d.reciters;
   if (kind === 'tafsir') return d.tafsir;
   if (kind === 'hadith') return d.hadith;
+  if (kind === 'surah') return d.surahs;
   return d.papers;
 }
 
@@ -1067,6 +1087,29 @@ function cfgDefaultsCard(){
     '<p class="mut" style="margin:10px 0 2px"><b>خلفيات الورق</b></p>' + cfgRows('paper') +
     '<p class="mut" style="margin:10px 0 2px"><b>كتب الحديث</b></p>' + cfgRows('hadith') + '</div>';
   h += cfgStationsCard();
+  h += cfgSurahsCard();
+  return h;
+}
+
+function cfgSurahsCard(){
+  var list = S.cfg.doc.surahs || [];
+  var q = (S.cfg.sq || '').trim();
+  var h = '<div class="card"><h3>سور التسميع</h3>' +
+    '<p class="mut">شيل العلامة عشان تخفي سورة من قائمة التسميع، والترتيب بـ▲▼. الافتراضي إن الـ١١٤ كلهم ظاهرين.</p>' +
+    '<label for="cfg-sq">دوّر باسم السورة أو رقمها</label><input id="cfg-sq" value="' + esc(q) + '">' +
+    '<div style="max-height:420px;overflow:auto;margin-top:10px">';
+  list.forEach(function(e, i){
+    var hay = String(e.key) + ' ' + e.label;
+    var show = !q || hay.indexOf(q) >= 0;
+    h += '<div class="row" data-cfg="surah" data-i="' + i + '" data-srow style="margin:4px 0' + (show ? '' : ';display:none') + '">' +
+      '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهرة</label>' +
+      '<div class="grow"><input data-f="label" value="' + esc(e.label) + '"></div>' +
+      '<span class="mut" style="width:34px;text-align:center">' + esc(e.key) + '</span>' +
+      '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="surah" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="surah" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '</div>';
+  });
+  h += '</div></div>';
   return h;
 }
 
@@ -1105,6 +1148,17 @@ function renderConfig(){
   h += '<div class="card"><p><button class="b" data-act="cfg-save" type="button">حفظ ونشر للتطبيق</button></p>' +
     '<p class="mut">الحفظ بيزوّد رقم نسخة الإعدادات، والتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
   shell(h);
+  var sq = document.getElementById('cfg-sq');
+  if (sq) sq.oninput = function(){
+    var q = this.value.trim();
+    S.cfg.sq = q;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-srow]'), function(el){
+      var lab = el.querySelector('[data-f=label]').value;
+      var num = el.querySelector('span.mut') ? el.querySelector('span.mut').textContent : '';
+      var hay = num + ' ' + lab;
+      el.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
+    });
+  };
   var sb = document.getElementById('cfg-q');
   if (sb) sb.oninput = function(){
     var q = this.value.trim();
