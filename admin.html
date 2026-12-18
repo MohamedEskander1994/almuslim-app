@@ -77,7 +77,7 @@ th{color:var(--gold);font-weight:700}
 <header><h1>لوحة تحكم المسلم</h1><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js"></script>
+<script src="panel/config.js"></script>
 <script>
 (function(){
 'use strict';
@@ -123,7 +123,7 @@ function guard(p){ return p.catch(function(e){ toast(e.message || 'حصل خطأ
 /* ---------------- screens ---------------- */
 function renderLogin(msg){
   document.getElementById('logout').classList.add('hide');
-  if (!API || !KEY) { main.innerHTML = '<div class="card login"><h2>الربط غير مكتمل</h2><p>املأ SUPABASE_URL و SUPABASE_ANON_KEY في ملف config.js ثم ارفع الموقع تاني.</p></div>'; return; }
+  if (!API || !KEY) { main.innerHTML = '<div class="card login"><h2>الربط غير مكتمل</h2><p>املأ SUPABASE_URL و SUPABASE_ANON_KEY في ملف panel/config.js ثم ارفع الموقع تاني.</p></div>'; return; }
   main.innerHTML = '<div class="card login"><h2>تسجيل الدخول</h2>' + (msg ? '<p class="mut" style="color:#b3261e">' + esc(msg) + '</p>' : '') +
     '<label for="em">الإيميل</label><input id="em" type="email" autocomplete="username" inputmode="email">' +
     '<label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password">' +
@@ -225,7 +225,7 @@ function swapSort(list, a, b, table, idKey){
   ]));
 }
 function importDefaults(){
-  guard(fetch('default-adhkar.json').then(function(r){ if (!r.ok) throw new Error('ملف default-adhkar.json مش موجود'); return r.json(); })).then(function(data){
+  guard(fetch('panel/default-adhkar.json').then(function(r){ if (!r.ok) throw new Error('ملف default-adhkar.json مش موجود'); return r.json(); })).then(function(data){
     var cats = data.map(function(c){ return { id: c.id, title: c.title, hint: c.hint, sort: c.sort, active: true }; });
     return rest('POST', 'adhkar_categories', cats, 'resolution=ignore-duplicates,return=minimal').then(function(){
       var rows = []; data.forEach(function(c){ c.items.forEach(function(it){ rows.push({ category_id: c.id, text: it.text, count: it.count, ref: it.ref, sort: it.sort, active: true }); }); });
@@ -382,7 +382,7 @@ function renderSections(){
   if (S.openSec) return renderSecItems();
   var h = '<div class="card"><h2>الأقسام</h2><p class="mut">كل قسم بيتحكم في محتواه من هنا: تضيف، تعدّل، تحذف، وترتّب — من غير كود.</p></div>';
   if (!(S.sections||[]).length) {
-    h += '<div class="card"><p class="mut">مفيش أقسام في القاعدة. شغّل ملف <b>panel.sql</b> في Supabase عشان تتزرع الأقسام الأساسية.</p></div>';
+    h += '<div class="card"><p class="mut">مفيش أقسام في القاعدة. شغّل ملف <b>panel/panel.sql</b> في Supabase عشان تتزرع الأقسام الأساسية.</p></div>';
   }
   h += (S.sections||[]).map(function(sc,i){
     var n = secItems(sc.id).length;
@@ -776,7 +776,7 @@ function loadContent(){
     S.content = { state: (r[0]||[])[0] || null, files: r[1] || [], group: keep.group || 'all', seed: keep.seed || null, seeding: keep.seeding || false, seedStop: keep.seedStop || false };
     renderContent();
   }).catch(function(e){
-    shell('<div class="card"><h2>المحتوى</h2><p class="mut">جداول المحتوى لسه مش موجودة في سوبابيز. شغّل ملف <b>content-schema.sql</b> مرة واحدة في Supabase ← SQL Editor، وبعدها ارجع هنا.</p><p class="mut">' + esc((e && e.message) || '') + '</p></div>');
+    shell('<div class="card"><h2>المحتوى</h2><p class="mut">جداول المحتوى لسه مش موجودة في سوبابيز. شغّل ملف <b>panel/content-schema.sql</b> مرة واحدة في Supabase ← SQL Editor، وبعدها ارجع هنا.</p><p class="mut">' + esc((e && e.message) || '') + '</p></div>');
   });
 }
 function renderContent(){
@@ -883,7 +883,7 @@ function seedContent(){
   c.seeding = true; c.seedStop = false; c.seed = { msg: 'بيتم تجهيز قائمة الملفات…' };
   renderContent();
   var ok = 0, bad = 0, i = 0, todo = [];
-  return guard(fetch('content-manifest.json', { cache:'no-store' }).then(function(r){ return r.json(); })).then(function(m){
+  return guard(fetch('panel/content-manifest.json', { cache:'no-store' }).then(function(r){ return r.json(); })).then(function(m){
     var have = {};
     (c.files || []).forEach(function(f){ have[f.path] = 1; });
     todo = (m.files || []).filter(function(p){ return !have[p]; });
@@ -894,7 +894,7 @@ function seedContent(){
       var p = todo[i++];
       c.seed = { msg: 'بيتم الرفع ' + i + ' من ' + todo.length + ' · نجح ' + ok + ' · فشل ' + bad };
       if (i % 5 === 1) renderContent();
-      return fetch(p, { cache:'no-store' }).then(function(r){
+      return fetch('panel/content/' + p, { cache:'no-store' }).then(function(r){
         if (!r.ok) throw new Error(p + ': ' + r.status);
         return r.blob();
       }).then(function(b){ return uploadBlob(p, b, 'application/octet-stream'); })
