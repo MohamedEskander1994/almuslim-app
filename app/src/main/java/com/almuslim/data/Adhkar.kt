@@ -4,7 +4,15 @@ object Adhkar {
     data class Item(val text: String, val count: Int, val ref: String)
     data class Category(val id: String, val title: String, val hint: String, val items: List<Item>)
 
-    val categories: List<Category> = listOf(
+    /** نسخة اللوحة لما تكون منشورة؛ لو مفيش، بترجع للنسخة المكتوبة في الكود. */
+    @Volatile
+    private var remote: List<Category>? = null
+
+    fun setRemote(list: List<Category>?) { remote = list }
+
+    val categories: List<Category> get() = remote ?: BUILTIN
+
+    private val BUILTIN: List<Category> = listOf(
         Category(
             id = """morning""",
             title = """أذكار الصباح""",

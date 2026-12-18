@@ -22,6 +22,8 @@ object AppConfig {
     private const val CACHE = "app_config_json"
     private const val VERSION = "app_config_version"
     private const val APPLIED = "app_config_applied"
+    private const val ADHKAR_CACHE = "app_adhkar_json"
+    private const val ADHKAR_VERSION = "app_adhkar_version"
 
     const val DEFAULT_NAME = "المُسْلِم"
     const val DEFAULT_CONTACT_NAME = "محمد السيد إسكندر"
@@ -45,7 +47,8 @@ object AppConfig {
         val tafsir: List<Entry>,
         val papers: List<Entry>,
         val hadith: List<Entry>,
-        val stations: List<Station>
+        val stations: List<Station>,
+        val adhkarVersion: Int
     )
 
     /** محطة إذاعة زي ما بتيجي من اللوحة. */
@@ -100,7 +103,8 @@ object AppConfig {
         tafsir = DEFAULT_TAFSIR,
         papers = DEFAULT_PAPERS,
         hadith = emptyList(),
-        stations = emptyList()
+        stations = emptyList(),
+        adhkarVersion = 0
     )
 
     @Volatile
@@ -115,6 +119,7 @@ object AppConfig {
         val parsed = runCatching { parse(raw) }.getOrNull() ?: return
         memo = parsed
         overrides = parsed.strings
+        restoreAdhkar(context)
         runCatching { applyDefaults(context) }
     }
 
@@ -172,6 +177,11 @@ object AppConfig {
             memo = fresh
             overrides = fresh.strings
             runCatching { applyDefaults(app) }
+            if (fresh.adhkarVersion > prefs.getInt(ADHKAR_VERSION, 0)) {
+                runCatching { downloadAdhkar() }.getOrNull()?.let { raw ->
+                    if (storeAdhkar(app, raw, fresh.adhkarVersion)) Adhkar.setRemote(parseAdhkar(raw))
+                }
+            }
         }.apply { isDaemon = true }.start()
     }
 
@@ -268,8 +278,67 @@ object AppConfig {
             tafsir = entries(root, "tafsir", DEFAULT_TAFSIR),
             papers = entries(root, "papers", DEFAULT_PAPERS),
             hadith = hadithEntries(root),
-            stations = stationEntries(root)
+            stations = stationEntries(root),
+            adhkarVersion = root.optInt("adhkarVersion", 0)
         )
+    }
+
+    private fun restoreAdhkar(context: Context) {
+        val raw = context.getSharedPreferences(PREFS, 0).getString(ADHKAR_CACHE, null) ?: return
+        runCatching { parseAdhkar(raw) }.getOrNull()?.let { Adhkar.setRemote(it) }
+    }
+
+    private fun storeAdhkar(context: Context, raw: String, version: Int): Boolean {
+        if (raw.isBlank()) return false
+        context.getSharedPreferences(PREFS, 0).edit()
+            .putString(ADHKAR_CACHE, raw)
+            .putInt(ADHKAR_VERSION, version)
+            .apply()
+        return true
+    }
+
+    private fun downloadAdhkar(): String {
+        val conn = URL("$BASE?select=value&key=eq.app_adhkar").openConnection() as HttpURLConnection
+        return try {
+            conn.connectTimeout = 10000
+            conn.readTimeout = 10000
+            conn.setRequestProperty("apikey", KEY)
+            conn.setRequestProperty("Cache-Control", "no-cache")
+            if (conn.responseCode != 200) throw IllegalStateException("HTTP " + conn.responseCode)
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val rows = org.json.JSONArray(body)
+            (if (rows.length() > 0) rows.optJSONObject(0) else null)?.optString("value").orEmpty()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** قراءة الأذكار المنشورة: أقسام فيها نصوص وأعداد ومصادر. */
+    fun parseAdhkar(raw: String): List<Adhkar.Category> {
+        val arr = org.json.JSONArray(raw)
+        val out = ArrayList<Adhkar.Category>()
+        for (i in 0 until arr.length()) {
+            val c = arr.optJSONObject(i) ?: continue
+            val id = c.optString("id").trim()
+            val title = c.optString("title").trim()
+            if (id.isEmpty() || title.isEmpty()) continue
+            val items = ArrayList<Adhkar.Item>()
+            val ia = c.optJSONArray("items") ?: continue
+            for (j in 0 until ia.length()) {
+                val o = ia.optJSONObject(j) ?: continue
+                val text = o.optString("text").trim()
+                if (text.isEmpty()) continue
+                items.add(Adhkar.Item(text, o.optInt("count", 1).coerceAtLeast(1), o.optString("ref")))
+            }
+            if (items.isEmpty()) continue
+            out.add(Adhkar.Category(id, title, c.optString("hint"), items))
+        }
+        return out
+    }
+
+    /** للاختبارات: تطبيق أذكار منشورة مباشرة. */
+    fun useAdhkarForTest(raw: String) {
+        Adhkar.setRemote(parseAdhkar(raw))
     }
 
     /**
