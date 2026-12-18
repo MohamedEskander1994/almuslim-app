@@ -100,4 +100,12 @@ class NewScreensShotTest {
             com.almuslim.app.ui.KhatmaBody(settings = s, currentPage = 120, onGo = {}, onAdvance = {}, onClose = {})
         }
     }
+
+    @Test fun libraryList() = shot("prev-library-list") {
+        com.almuslim.app.ui.LibraryScreen(onBack = {})
+    }
+
+    @Test fun mutunBook() = shot("prev-mutun-book") {
+        com.almuslim.app.ui.LibraryScreen(onBack = {}, initialBookId = 9110)
+    }
 }
