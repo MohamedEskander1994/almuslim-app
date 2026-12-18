@@ -59,7 +59,14 @@ private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0
 @Composable
 fun HadithScreen(onBack: () -> Unit, initialCollectionId: String? = null, initialBook: Int? = null) {
     val context = LocalContext.current
-    val collections = remember { Hadith.collections(context) }
+    val collections = remember {
+        val all = Hadith.collections(context)
+        val order = com.almuslim.app.data.AppConfig.hadith(context)
+        if (order.isEmpty()) all
+        else order.filter { it.on }.mapNotNull { e ->
+            all.firstOrNull { it.id == e.key }?.let { c -> if (e.label.isBlank() || e.label == c.name) c else c.copy(name = e.label) }
+        }.ifEmpty { all }
+    }
     var open by remember { mutableStateOf(initialCollectionId?.let { id -> collections.firstOrNull { it.id == id } }) }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {

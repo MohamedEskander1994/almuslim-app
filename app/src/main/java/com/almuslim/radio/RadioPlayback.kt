@@ -81,6 +81,24 @@ internal val radioStations = listOf(
     ))
 )
 
+/**
+ * المحطات اللي تظهر في الشاشة: من اللوحة لو فيها محطات منشورة،
+ * وإلا المحطات المضمّنة زي ما هي.
+ */
+internal fun radioStationsFor(context: android.content.Context): List<RadioStation> {
+    val cfg = com.almuslim.app.data.AppConfig.stations(context)
+    if (cfg.isEmpty()) return radioStations
+    val out = cfg.mapNotNull { s ->
+        val group = when (s.group) {
+            "tilawat" -> RadioGroup.Tilawat
+            "qanawat" -> RadioGroup.Qanawat
+            else -> RadioGroup.Idhaat
+        }
+        RadioStation(s.id, s.name, s.badge, group, s.urls)
+    }
+    return out.ifEmpty { radioStations }
+}
+
 internal object RadioPlayback {
     var station by mutableStateOf(radioStations.first())
         private set

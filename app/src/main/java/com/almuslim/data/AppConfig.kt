@@ -43,7 +43,18 @@ object AppConfig {
         val defaults: JSONObject?,
         val reciters: List<Entry>,
         val tafsir: List<Entry>,
-        val papers: List<Entry>
+        val papers: List<Entry>,
+        val hadith: List<Entry>,
+        val stations: List<Station>
+    )
+
+    /** محطة إذاعة زي ما بتيجي من اللوحة. */
+    data class Station(
+        val id: String,
+        val name: String,
+        val group: String,
+        val badge: String,
+        val urls: List<String>
     )
 
     val DEFAULT_CIRCLES = listOf(
@@ -87,7 +98,9 @@ object AppConfig {
         defaults = null,
         reciters = DEFAULT_RECITERS,
         tafsir = DEFAULT_TAFSIR,
-        papers = DEFAULT_PAPERS
+        papers = DEFAULT_PAPERS,
+        hadith = emptyList(),
+        stations = emptyList()
     )
 
     @Volatile
@@ -135,6 +148,12 @@ object AppConfig {
 
     fun papers(context: Context?): List<Entry> =
         snapshot(context).papers.filter { it.on }.ifEmpty { DEFAULT_PAPERS }
+
+    /** مجموعات الحديث بترتيبها وظهورها من اللوحة (فاضية = الترتيب الأصلي). */
+    fun hadith(context: Context?): List<Entry> = snapshot(context).hadith
+
+    /** محطات الإذاعة من اللوحة (فاضية = المحطات المضمّنة). */
+    fun stations(context: Context?): List<Station> = snapshot(context).stations
 
     fun announce(context: Context?): String = snapshot(context).announce
 
@@ -187,6 +206,43 @@ object AppConfig {
         return out.ifEmpty { defs }
     }
 
+    /** مجموعات الحديث: مفيش قايمة افتراضية هنا لأن الأسماء في ملفات التطبيق. */
+    private fun hadithEntries(root: JSONObject): List<Entry> {
+        val arr = root.optJSONArray("hadith") ?: return emptyList()
+        val out = ArrayList<Entry>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val key = o.optString("key").trim()
+            if (key.isEmpty()) continue
+            out.add(Entry(key, o.optString("label").trim(), o.optBoolean("on", true)))
+        }
+        return out
+    }
+
+    private fun stationEntries(root: JSONObject): List<Station> {
+        val arr = root.optJSONArray("stations") ?: return emptyList()
+        val out = ArrayList<Station>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val id = o.optString("id").trim()
+            if (id.isEmpty()) continue
+            val urls = ArrayList<String>()
+            val u = o.optJSONArray("urls")
+            if (u != null) for (j in 0 until u.length()) u.optString(j).trim().takeIf { it.isNotEmpty() }?.let { urls.add(it) }
+            if (urls.isEmpty()) continue
+            out.add(
+                Station(
+                    id = id,
+                    name = o.optString("name").trim().ifBlank { id },
+                    group = o.optString("group").trim().ifBlank { "idhaat" },
+                    badge = o.optString("badge").trim().ifBlank { "ق" },
+                    urls = urls
+                )
+            )
+        }
+        return out
+    }
+
     fun parse(raw: String): Snapshot {
         val root = JSONObject(raw)
         val app = root.optJSONObject("app") ?: JSONObject()
@@ -210,7 +266,9 @@ object AppConfig {
             defaults = root.optJSONObject("defaults"),
             reciters = entries(root, "reciters", DEFAULT_RECITERS),
             tafsir = entries(root, "tafsir", DEFAULT_TAFSIR),
-            papers = entries(root, "papers", DEFAULT_PAPERS)
+            papers = entries(root, "papers", DEFAULT_PAPERS),
+            hadith = hadithEntries(root),
+            stations = stationEntries(root)
         )
     }
 
