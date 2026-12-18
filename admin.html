@@ -314,9 +314,31 @@ function loadAnn(){
   guard(rest('GET','announcements?select=*&order=created_at.desc')).then(function(rows){ S.anns = rows || []; renderAnn(); });
 }
 function localDT(iso){ if (!iso) return ''; var d = new Date(iso); var p = function(n){ return String(n).padStart(2,'0'); }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+function publishAnnouncements(){
+  var list = (S.anns || []).filter(function(a){ return a.active; });
+  var out = list.map(function(a){
+    return { title: a.title || '', body: a.body || '', level: a.level || 'info', starts_at: a.starts_at || '', ends_at: a.ends_at || '' };
+  }).filter(function(a){ return a.body; });
+  toast('بيتم النشر…');
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
+    var doc = row ? parseJson(row.value, {}) : {};
+    doc.announcementsVersion = (Number(doc.announcementsVersion) || 0) + 1;
+    doc.version = (Number(doc.version) || 0) + 1;
+    var stamp = new Date().toISOString();
+    var payload = [
+      { key: 'app_announcements', value: JSON.stringify(out), updated_at: stamp },
+      { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+      { key: 'app_config_version', value: String(doc.version), updated_at: stamp }
+    ];
+    return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal');
+  }).then(function(){ toast('اتنشر ' + out.length + ' إعلان للتطبيق.'); });
+}
+
 function renderAnn(){
   var e = S.editAnn ? S.anns.filter(function(a){ return a.id === S.editAnn; })[0] : null;
-  var h = '<div class="card"><h2>' + (e ? 'تعديل إعلان' : 'إعلان جديد') + '</h2><label for="at">العنوان (اختياري)</label><input id="at" value="' + esc(e ? e.title : '') + '">' +
+  var h = '<div class="card"><h3>نشر للتطبيق</h3><p class="mut">الإعلانات الظاهرة بتوصل للتطبيق وتظهر فوق الصفحة الرئيسية (أحدث ٥ بس، وكل واحد بيحترم وقت بدايته ونهايته).</p><p><button class="b" data-act="ann-publish" type="button">نشر الإعلانات للتطبيق</button></p></div>';
+  h += '<div class="card"><h2>' + (e ? 'تعديل إعلان' : 'إعلان جديد') + '</h2><label for="at">العنوان (اختياري)</label><input id="at" value="' + esc(e ? e.title : '') + '">' +
     '<label for="ab">النص</label><textarea id="ab">' + esc(e ? e.body : '') + '</textarea>' +
     '<label for="al">النوع</label><select id="al">' + Object.keys(LEVELS).map(function(k){ return '<option value="' + k + '"' + ((e ? e.level : 'info')===k?' selected':'') + '>' + LEVELS[k] + '</option>'; }).join('') + '</select>' +
     '<label for="as">يبدأ الظهور (اختياري)</label><input id="as" type="datetime-local" value="' + esc(e ? localDT(e.starts_at) : '') + '">' +
@@ -852,7 +874,7 @@ var CFG_STATIONS = [
   ['makkah','قناة القرآن الكريم · الحرم المكي','qanawat','ك'],
   ['sunnah','قناة السنة النبوية','qanawat','س']
 ];
-var CFG_DEF = { calc_method:'egypt', asr_hanafi:false, enabled:['fajr','dhuhr','asr','maghrib','isha'], remind_minutes:10, adhan_on:true, adhan_sound:'full', adhan_voice:'qatami', quran_reciter:'Alafasy_128kbps', quran_font_size:19, mushaf_image_pages_v2:true, mushaf_paper:'white', tafsir_slug:'ar-tafsir-muyassar', library_font_size:18, hadith_font_size:17 };
+var CFG_DEF = { calc_method:'egypt', asr_hanafi:false, enabled:['fajr','dhuhr','asr','maghrib','isha'], remind_minutes:10, adhan_on:true, adhan_sound:'full', adhan_voice:'qatami', quran_reciter:'Alafasy_128kbps', quran_font_size:19, mushaf_image_pages_v2:true, mushaf_paper:'white', tafsir_slug:'ar-tafsir-muyassar', library_font_size:18, hadith_font_size:17, khatma_start_page:1 };
 
 function cfgNormalize(doc){
   doc = doc || {};
@@ -1004,7 +1026,8 @@ function cfgDef(){
     mushaf_paper: pick('mushaf_paper', CFG_DEF.mushaf_paper),
     tafsir_slug: pick('tafsir_slug', CFG_DEF.tafsir_slug),
     library_font_size: Number(pick('library_font_size', CFG_DEF.library_font_size)),
-    hadith_font_size: Number(pick('hadith_font_size', CFG_DEF.hadith_font_size))
+    hadith_font_size: Number(pick('hadith_font_size', CFG_DEF.hadith_font_size)),
+    khatma_start_page: Number(pick('khatma_start_page', CFG_DEF.khatma_start_page))
   };
 }
 
@@ -1035,7 +1058,8 @@ function cfgDefaultsCard(){
     '<div class="grow"><label for="d-tafsir">التفسير الافتراضي</label><select id="d-tafsir">' + cfgOpts(CFG_TAFSIR, f.tafsir_slug) + '</select></div></div>' +
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-images" type="checkbox"' + (f.mushaf_image_pages_v2 ? ' checked' : '') + '> صفحات المصحف تفتح كصور (لو مقفول: وضع النص)</label>' +
     '<div class="row"><div class="grow"><label for="d-libfont">حجم خط المكتبة</label><input id="d-libfont" type="number" min="14" max="30" value="' + f.library_font_size + '"></div>' +
-    '<div class="grow"><label for="d-hadfont">حجم خط الحديث</label><input id="d-hadfont" type="number" min="15" max="26" value="' + f.hadith_font_size + '"></div></div></div>';
+    '<div class="grow"><label for="d-hadfont">حجم خط الحديث</label><input id="d-hadfont" type="number" min="15" max="26" value="' + f.hadith_font_size + '"></div></div>' +
+    '<div class="row"><div class="grow"><label for="d-kstart">صفحة بداية الختمة</label><input id="d-kstart" type="number" min="1" max="604" value="' + f.khatma_start_page + '"></div></div></div>';
 
   h += '<div class="card"><h3>قوايم التطبيق</h3><p class="mut">شيل العلامة عشان تخفي أي قارئ أو تفسير أو لون ورق أو كتاب حديث من الشاشة. الترتيب بـ▲▼.</p>' +
     '<p class="mut" style="margin:10px 0 2px"><b>القراء</b></p>' + cfgRows('reciter') +
@@ -1135,6 +1159,7 @@ function cfgCollect(){
     dv.tafsir_slug = val('d-tafsir') || CFG_DEF.tafsir_slug;
     dv.library_font_size = num('d-libfont', CFG_DEF.library_font_size, 14, 30);
     dv.hadith_font_size = num('d-hadfont', CFG_DEF.hadith_font_size, 15, 26);
+    dv.khatma_start_page = num('d-kstart', CFG_DEF.khatma_start_page, 1, 604);
     var en = [];
     Array.prototype.forEach.call(document.querySelectorAll('[data-prayer]'), function(el){
       if (el.checked) en.push(el.getAttribute('data-prayer'));
@@ -1481,6 +1506,7 @@ document.addEventListener('click', function(ev){
   }
   if (a === 'radio-save') return saveRadio();
   if (a === 'radio-test') return testRadio();
+  if (a === 'ann-publish') { try { return publishAnnouncements(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'ann-save') return saveAnn();
   if (a === 'ann-cancel') { S.editAnn = null; return renderAnn(); }
   if (a === 'ann-edit') { S.editAnn = Number(id); renderAnn(); window.scrollTo(0, 0); return; }
