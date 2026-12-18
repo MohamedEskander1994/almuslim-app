@@ -142,11 +142,7 @@ private fun HadithReader(collection: HadithCollection, onBack: () -> Unit, initi
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // سهم الرجوع أول العنصر = على اليمين فى العربي، زى باقي التطبيق
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) { Text("\u2192", fontSize = 18.sp, color = AlColors.ink) }
+                com.almuslim.app.ui.BackArrowButton(onBack)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(collection.name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)

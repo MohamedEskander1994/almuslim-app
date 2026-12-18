@@ -185,6 +185,17 @@ object Quran {
             val lines = pages.getJSONObject(p).getJSONArray("l")
             for (li in 0 until lines.length()) {
                 val line = lines.getJSONArray(li)
+                // علامة «@surah:N» = أول صفحه فيها السوره دى، وأدق من الدوران على آيه ١
+                for (ri in 0 until line.length()) {
+                    val run = line.getJSONArray(ri)
+                    if (run.length() == 1 && run.get(0) is String) {
+                        val tag = run.getString(0)
+                        if (tag.startsWith("@surah:")) {
+                            val sn = tag.removePrefix("@surah:").toIntOrNull()
+                            if (sn != null && !out.containsKey(sn)) out[sn] = p + 1
+                        }
+                    }
+                }
                 for (ri in 0 until line.length()) {
                     val run = line.getJSONArray(ri)
                     if (run.get(0) !is Number) continue

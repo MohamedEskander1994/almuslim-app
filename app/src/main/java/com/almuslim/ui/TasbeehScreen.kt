@@ -226,11 +226,30 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text(
-                                if (complete) com.almuslim.app.data.Strings.t("أكتمل الوِرد") else "التقدم: " + count + " من " + target,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (complete) AlColors.gold2 else AlColors.ink2
-                            )
+                            if (complete) {
+                                // خلص العد: «بداية جديدة» تحت تبدأ من الأول تانى
+                                Box(
+                                    Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
+                                        .background(AlColors.gold)
+                                        .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            count = 0
+                                            prefs.edit().putInt("count_" + chosen.id, 0).apply()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "بداية جديدة",
+                                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    "التقدم: " + count + " من " + target,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AlColors.ink2
+                                )
+                            }
                         }
                     }
                 } else if (tab == 1) {
@@ -313,11 +332,46 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text(
-                        com.almuslim.app.data.Strings.t("إحصائيات الأذكار"),
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    var confirmClear by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            com.almuslim.app.data.Strings.t("إحصائيات الأذكار"),
+                            fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
+                            modifier = Modifier.weight(1f)
+                        )
+                        // زرار مسح الإحصائيات جنب العنوان، وبيتأكد قبل المسح
+                        Box(
+                            Modifier.clip(RoundedCornerShape(10.dp)).background(AlColors.card)
+                                .border(1.dp, AlColors.red.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                                .clickable { confirmClear = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                "مسح الإحصائيات",
+                                fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.red
+                            )
+                        }
+                    }
+                    if (confirmClear) {
+                        AlertDialog(
+                            onDismissRequest = { confirmClear = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val ed = prefs.edit()
+                                    prefs.all.keys.filter { it.startsWith("day_") }.forEach { ed.remove(it) }
+                                    ed.apply()
+                                    confirmClear = false
+                                }) { Text("امسح", color = AlColors.red, fontWeight = FontWeight.Bold) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmClear = false }) {
+                                    Text(com.almuslim.app.data.Strings.t("إلغاء"), color = AlColors.gold)
+                                }
+                            },
+                            title = { Text("مسح الإحصائيات؟", color = AlColors.ink) },
+                            text = { Text("هترجع كل الإحصائيات صفر ومش هينفع ترجع.", color = AlColors.ink2, fontSize = 13.sp) }
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     val days = remember(tab, count) {
                         prefs.all.filterKeys { it.startsWith("day_") }

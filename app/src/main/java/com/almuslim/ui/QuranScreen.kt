@@ -1239,11 +1239,27 @@ internal fun MushafImagePage(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val nameHidden = tasmee != null && !tasmee.reveal && tasmee.pos == 0
             Text(
-                (if (surahNum > 0) ar(surahNum) + " " + surahName + " (" + ar(com.almuslim.app.data.MushafHeads.ayahCount(context, surahNum)) + ")" else ""),
+                (if (surahNum > 0 && !nameHidden) ar(surahNum) + " " + surahName + " (" + ar(com.almuslim.app.data.MushafHeads.ayahCount(context, surahNum)) + ")" else ""),
                 color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
             )
-            Text("صفحة " + ar(page), color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            // رقم الصفحه، وجنبه علامة صغيرة لو الصفحه محفوظة — مفيش أى حاجه على الصفحه نفسها
+            val pageMarked = remember(page) {
+                runCatching { page in com.almuslim.app.data.Settings(context).bookmarks }.getOrDefault(false)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("صفحة " + ar(page), color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                if (pageMarked) {
+                    Spacer(Modifier.width(5.dp))
+                    Box(
+                        Modifier.size(14.dp).clip(RoundedCornerShape(4.dp))
+                            .background(AlColors.goldWash)
+                            .border(1.dp, AlColors.gold.copy(alpha = 0.6f), RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center
+                    ) { Text("\u25AE", fontSize = 8.sp, color = AlColors.gold) }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
@@ -1384,6 +1400,16 @@ internal fun MushafImagePage(
                             val firstHiddenRow = words.withIndex()
                                 .mapNotNull { (i, w) -> if (i >= m.pos) lineRow[w.line] else null }
                                 .minOrNull()
+                            if (firstHiddenRow == null) {
+                                // مفيش بيانات كلمات للصفحه: بنغطى بنسبة التقدم من ارتفاع الصفحه
+                                val frac = if (words.isEmpty()) 0.06f else (m.pos.toFloat() / words.size).coerceIn(0f, 1f)
+                                val topF = oy + shift + dh * frac
+                                drawRect(
+                                    color = paper,
+                                    topLeft = Offset(ox - 4f, topF),
+                                    size = androidx.compose.ui.geometry.Size(dw + 8f, (oy + shift + dh) - topF + 6f)
+                                )
+                            }
                             if (firstHiddenRow != null) {
                                 var topImg = rows.getOrNull(firstHiddenRow)?.get(2)
                                 var r = firstHiddenRow
@@ -1407,37 +1433,14 @@ internal fun MushafImagePage(
             Box(
                 Modifier.fillMaxSize()
                     .pointerInput(page, words, dw, dh, ox, oy, shift) {
-                        fun hitAt(off: androidx.compose.ui.geometry.Offset): com.almuslim.app.data.WordBox? {
-                            val ix = (off.x - ox) / kx
-                            val iy = (off.y - oy - shift) / ky
-                            return if (align == null) {
-                                val px = (off.x - ox) / (dw / com.almuslim.app.data.MushafWords.SRC_W)
-                                val py = (off.y - oy - shift) / (dh / com.almuslim.app.data.MushafWords.SRC_H)
-                                words.firstOrNull { px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h }
-                            } else {
-                                // الأول: السطر من الـy (أقرب شريط)، وبعدين الكلمة من الـx جوه السطر.
-                                // كده مايحصلش إزاحة سطر كامل، ومفيش ضغطة بترجع فاضي.
-                                val rows = align ?: return null
-                                var bestRow = -1
-                                var bestDy = Float.MAX_VALUE
-                                for (i in rows.indices) {
-                                    val r = rows[i] ?: continue
-                                    val d = when {
-                                        iy < r[0] -> r[0] - iy
-                                        iy > r[1] -> iy - r[1]
-                                        else -> 0f
-                                    }
-                                    if (d < bestDy) { bestDy = d; bestRow = i }
-                                }
-                                // كلمات الصف ده (بالمحاذاة الهندسية)، ولو مفيش نرجع لكل كلمات الصفحة
-                                val rowWords = words.filter { lineRow[it.line] == bestRow }
-                                val pool = if (rowWords.isNotEmpty()) rowWords else words
-                                pool.minByOrNull { wb ->
-                                    val r = wordRect(wb)
-                                    kotlin.math.abs(ix - (r[0] + r[2] / 2f))
-                                }
-                            }
-                        }
+                        fun hitAt(off: androidx.compose.ui.geometry.Offset): com.almuslim.app.data.WordBox? =
+                            mushafHitWord(
+                                offX = off.x, offY = off.y,
+                                ox = ox, oy = oy, shift = shift,
+                                dw = dw, dh = dh, bw = bw, bh = bh,
+                                cropX0 = cropX0, cropY0 = cropY0,
+                                words = words
+                            )
                         detectTapGestures(
                             onLongPress = { off ->
                                 val hit = hitAt(off)
@@ -1448,9 +1451,18 @@ internal fun MushafImagePage(
                                     sheetAyah = hit.surah to hit.ayah
                                 }
                             },
-                            onTap = { _ ->
-                            // ضغطة عادية مابتحددش حاجة ومبترسمش أى حاجة على الصفحه
+                            onTap = { off ->
+                            // ضغطة على آيه: تشغّل الآيه اللى تحت الصباع بالظبط، ونفس الآيه توقف
                             selWord = null; selAyah = null; sheetAyah = null; menuAt = null
+                            val hit = hitAt(off)
+                            if (hit != null) {
+                                val cur = com.almuslim.app.quran.QuranAudio.playingAyah
+                                if (cur != null && cur.first == hit.surah && cur.second == hit.ayah) {
+                                    com.almuslim.app.quran.QuranAudio.stop()
+                                } else {
+                                    com.almuslim.app.quran.QuranAudio.playAyah(hit.surah, hit.ayah)
+                                }
+                            }
                         }
                         )
                     }
@@ -1730,6 +1742,23 @@ internal fun AyahMenu(
                     modifier = Modifier.clickable { onDismiss() }.padding(6.dp)
                 )
             }
+            val playing = com.almuslim.app.quran.QuranAudio.playingAyah
+            if (playing != null) {
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(AlColors.card)
+                        .border(1.dp, AlColors.red.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .clickable { com.almuslim.app.quran.QuranAudio.stop(); onDismiss() }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("إيقاف القراءة"),
+                        color = AlColors.red, fontWeight = FontWeight.Bold, fontSize = 13.sp
+                    )
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
@@ -1796,3 +1825,34 @@ internal fun mushafPageBitmap(context: android.content.Context, page: Int): andr
             }
         }.getOrNull()?.also { mushafBitmapCache[page] = it }
     }
+
+/**
+ * الآيه اللى تحت الصباع بالظبط على صفحة الصوره.
+ * الصفحه بتترسم مقصوصة الهوامش (cropX0/cropY0) ومكبّرة على dw×dh ومزحلقة لتحت بـ shift،
+ * فبنرجّع الإحداثى لمساحة الصوره الأصلية اللى صناديق الكلمات متسجلة فيها.
+ */
+internal fun mushafHitWord(
+    offX: Float, offY: Float,
+    ox: Float, oy: Float, shift: Float,
+    dw: Float, dh: Float, bw: Float, bh: Float,
+    cropX0: Int, cropY0: Int,
+    words: List<com.almuslim.app.data.WordBox>
+): com.almuslim.app.data.WordBox? {
+    if (bw <= 0f || bh <= 0f || dw <= 0f || dh <= 0f || words.isEmpty()) return null
+    val px = (offX - ox) * (bw / dw) + cropX0
+    val py = (offY - oy - shift) * (bh / dh) + cropY0
+    // 1) الصندوق اللى النقطه جواه (بهامش سماح صغير للعلامات فوق وتحت)
+    words.firstOrNull { wb ->
+        px >= wb.x - 3f && px <= wb.x + wb.w + 3f && py >= wb.y - 8f && py <= wb.y + wb.h + 10f
+    }?.let { return it }
+    // 2) أقرب كلمة، بشرط ما تكونش بعيدة أكتر من عرض كلمتين
+    val near = words.minByOrNull { wb ->
+        val dx = px - (wb.x + wb.w / 2f)
+        val dy = py - (wb.y + wb.h / 2f)
+        dx * dx + dy * dy
+    } ?: return null
+    val dx = px - (near.x + near.w / 2f)
+    val dy = py - (near.y + near.h / 2f)
+    val limit = (near.w * 2f) * (near.w * 2f) + (near.h * 2f) * (near.h * 2f)
+    return if (dx * dx + dy * dy <= limit) near else null
+}

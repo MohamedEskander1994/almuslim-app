@@ -252,7 +252,13 @@ fun TasmeeScreen(
                     Box(
                         Modifier.cardDepth(DepthStyle.Embossed, RoundedCornerShape(999.dp), AlColors.card)
                             .clickable { picking = true }.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) { Text("سورة " + surah.name + " ▾", fontSize = 13.sp, color = AlColors.ink) }
+                    ) {
+                        // اسم السوره ما يظهرش قبل ما يبدأ التسميع
+                        Text(
+                            if (pos > 0 || reveal) "سورة " + surah.name + " ▾" else "اختار السورة ▾",
+                            fontSize = 13.sp, color = AlColors.ink
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(10.dp)).clickable(enabled = page < 604) { goTo(page + 1) }, contentAlignment = Alignment.Center) { Text("\u2190", fontSize = 16.sp, color = AlColors.ink) }
                     Spacer(Modifier.width(6.dp))
@@ -377,7 +383,16 @@ fun TasmeeScreen(
             title = { Text(com.almuslim.app.data.Strings.t("اختار السورة"), color = AlColors.ink) },
             text = {
                 Column(Modifier.height(420.dp).verticalScroll(rememberScrollState())) {
-                    val starts = remember { Quran.surahStartPage(context) }
+                    // خريطة بدايات السور: لو ناقصه سوره، بنجيب أول صفحه ليها من بيانات المصحف
+                    val starts = remember {
+                        val m = HashMap<Int, Int>(Quran.surahStartPage(context))
+                        val meta = Quran.pageMeta(context)
+                        for (p in 1..604) {
+                            val sn = meta[p]?.surah ?: continue
+                            if (!m.containsKey(sn)) m[sn] = p
+                        }
+                        m
+                    }
                     SURAHS.forEach { s2 ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
