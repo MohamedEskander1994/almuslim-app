@@ -78,7 +78,7 @@ import com.almuslim.app.data.Surah
 /** الصفحه بتتعرض من صورة المطبوع نفسها، مش رسم خط. */
 private const val MUSHAF_IMAGE_PAGES = true
 
-private fun quranFont(context: android.content.Context): FontFamily =
+internal fun quranFont(context: android.content.Context): FontFamily =
     FontFamily(Font(path = "fonts/kfgqpc_hafs_uthmanic_script.ttf", assetManager = context.assets))
 
 private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")

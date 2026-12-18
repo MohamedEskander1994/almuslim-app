@@ -109,7 +109,16 @@ fun TasmeeScreen(
     val startOffset = remember(wordSurahs, surahNo) {
         if (chosenSurah <= 0) 0 else wordSurahs.indexOfFirst { it == surahNo }.coerceAtLeast(0)
     }
+    // نص الكلمات زى ما هو مطبوع (بالتشكيل) للعرض، ونفس الترتيب اللى المحاذاة بتستخدمه
+    val displayWords = remember(refPages, pageLines, page) {
+        val lines = pageLines.getOrNull(page - 1) ?: emptyList()
+        refPages.getOrNull(page - 1)?.flatMapIndexed { li, refs ->
+            val line = lines.getOrNull(li).orEmpty()
+            refs.filter { it.word > 0 }.mapNotNull { r -> if (r.end <= line.length) line.substring(r.start, r.end) else null }
+        } ?: emptyList()
+    }
     val refWords = remember(allWords, startOffset) { allWords.drop(startOffset) }
+    val pageWords = remember(displayWords, startOffset) { displayWords.drop(startOffset) }
     val total = refWords.size
     // محاذاة مقيّدة من موضع المؤشر: النص ما يتكشفيش غير بكلامه هو، والتقدّم ما يسبقش كلامه
     val match = remember(said, refWords, pos) {
@@ -347,19 +356,14 @@ fun TasmeeScreen(
                                 .firstOrNull { it.surah == chosenSurah }?.y0
                         }.getOrNull()
                     }
-                    MushafImagePage(
-                        page = page,
-                        onPrev = { goTo(page - 1) }, onNext = { goTo(page + 1) },
-                        tasmee = TasmeeMask(
-                            if (done) Int.MAX_VALUE else startOffset + effPos,
-                            effWrong.map { startOffset + it }.toSet(),
-                            effCorrect.map { startOffset + it }.toSet(),
-                            reveal,
-                            // بنغطى اللى فوق شريط الاسم بس لما السوره تبدأ فى نص الصفحه
-                            coverTopTo = if (startOffset > 0) bandTop else null
-                        ),
-                        bottomPad = 2.dp,
-                        surahOverride = if (chosenSurah > 0) chosenSurah else 0
+                    // التسميع بقى عرض كلمات لوحده (مش صفحة المصحف): الكلمة بتظهر لوحدها بالظبط
+                    TasmeeWordsPage(
+                        words = pageWords,
+                        surahName = surah.name,
+                        pos = if (done) Int.MAX_VALUE else effPos,
+                        wrong = effWrong,
+                        correct = effCorrect,
+                        reveal = reveal
                     )
                 }
                 if (done) {
@@ -512,4 +516,77 @@ private fun GoldButton(text: String, onClick: () -> Unit) {
             .clickable(onClick = onClick).padding(vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) { Text(text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
+}
+
+/**
+ * صفحة التسميع: برواز الصفحه + شريط اسم السوره، والكلمات بتظهر واحدة واحدة.
+ * الكلمة المخفية بتاخد مساحتها بلون الورق، فالأسطر ما بتتحركش لما تتقال.
+ */
+@Composable
+private fun TasmeeWordsPage(
+    words: List<String>,
+    surahName: String,
+    pos: Int,
+    wrong: Set<Int>,
+    correct: Set<Int>,
+    reveal: Boolean
+) {
+    val context = LocalContext.current
+    val paper = com.almuslim.app.data.MushafPaper.color()
+    val paperDark = (paper.red + paper.green + paper.blue) / 3f < 0.45f
+    val ink = if (paperDark) androidx.compose.ui.graphics.Color(0xFFF1EADC) else androidx.compose.ui.graphics.Color(0xFF1D2B22)
+    val bandInk = if (paperDark) androidx.compose.ui.graphics.Color(0xFFB3D3BD) else androidx.compose.ui.graphics.Color(0xFF3C5A46)
+    val frame = if (paperDark) androidx.compose.ui.graphics.Color(0xFF7C9A86) else androidx.compose.ui.graphics.Color(0xFF9C7B22)
+    val text = remember(words, pos, wrong, correct, reveal, ink) {
+        androidx.compose.ui.text.buildAnnotatedString {
+            words.forEachIndexed { i, w ->
+                if (i > 0) append(" ")
+                val shown = reveal || i < pos
+                val color = when {
+                    !shown -> androidx.compose.ui.graphics.Color.Transparent
+                    i in wrong -> AlColors.red
+                    i in correct -> AlColors.ok
+                    else -> ink
+                }
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = color))
+                append(w)
+                pop()
+            }
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 8.dp).padding(bottom = 4.dp)
+            .clip(RoundedCornerShape(14.dp)).background(paper)
+            .border(2.dp, frame, RoundedCornerShape(14.dp)).padding(8.dp)
+    ) {
+        // شريط اسم السوره جوه البرواز
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                .background(if (paperDark) androidx.compose.ui.graphics.Color(0xFF1B2A22) else androidx.compose.ui.graphics.Color(0xFFE7F0E7))
+                .border(1.dp, frame.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "سورة " + surahName,
+                fontSize = 17.sp, fontWeight = FontWeight.Bold, color = bandInk,
+                fontFamily = quranFont(context)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+            androidx.compose.foundation.text.BasicText(
+                text = text,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontSize = 23.sp,
+                    lineHeight = 46.sp,
+                    fontFamily = quranFont(context),
+                    color = ink,
+                    textAlign = TextAlign.Justify,
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Rtl
+                ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+            )
+        }
+    }
 }
