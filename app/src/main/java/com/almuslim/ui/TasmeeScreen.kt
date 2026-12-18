@@ -67,10 +67,11 @@ fun TasmeeScreen(
     previewModel: OfflineModel.State? = null,
     previewSurah: Int = 0,
     previewStarted: Boolean = false,
+    previewPicker: Boolean = false,
 ) {
     val context = LocalContext.current
     var page by remember { mutableStateOf(initialPage) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(previewPicker) }
     var pos by remember { mutableStateOf(previewPos) }
     var wrong by remember { mutableStateOf(previewWrong) }
     var said by remember { mutableStateOf(previewSaid) }
@@ -392,7 +393,12 @@ fun TasmeeScreen(
                         }
                         m
                     }
-                    SURAHS.forEach { s2 ->
+                    val pickList = remember {
+                        val order = com.almuslim.app.data.AppConfig.surahs(context)
+                        if (order.isEmpty()) SURAHS
+                        else order.filter { it.on }.mapNotNull { e -> SURAHS.firstOrNull { it.n == e.key.toIntOrNull() } }.ifEmpty { SURAHS }
+                    }
+                    pickList.forEach { s2 ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                                 .clickable {
@@ -594,10 +600,15 @@ private fun TasmeeSurahList(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val meta = remember(ctx) { com.almuslim.app.data.Quran.pageMeta(ctx) }
     val starts = remember(ctx) { com.almuslim.app.data.Quran.surahStartPage(ctx) }
-    val shown = remember(query) {
+    val allSurahs = remember(ctx) {
+        val order = com.almuslim.app.data.AppConfig.surahs(ctx)
+        if (order.isEmpty()) SURAHS
+        else order.filter { it.on }.mapNotNull { e -> SURAHS.firstOrNull { it.n == e.key.toIntOrNull() } }.ifEmpty { SURAHS }
+    }
+    val shown = remember(query, allSurahs) {
         val q = query.trim()
-        if (q.isEmpty()) SURAHS
-        else SURAHS.filter { it.name.contains(q) || it.n.toString() == q || ar(it.n) == q }
+        if (q.isEmpty()) allSurahs
+        else allSurahs.filter { it.name.contains(q) || it.n.toString() == q || ar(it.n) == q }
     }
     Column(Modifier.fillMaxSize().background(AlColors.bg).padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

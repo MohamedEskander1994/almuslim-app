@@ -51,7 +51,8 @@ object AppConfig {
         val hadith: List<Entry>,
         val stations: List<Station>,
         val adhkarVersion: Int,
-        val announcementsVersion: Int
+        val announcementsVersion: Int,
+        val surahs: List<Entry>
     )
 
     /** إعلان ظاهر فوق الرئيسية. */
@@ -111,7 +112,8 @@ object AppConfig {
         hadith = emptyList(),
         stations = emptyList(),
         adhkarVersion = 0,
-        announcementsVersion = 0
+        announcementsVersion = 0,
+        surahs = emptyList()
     )
 
     @Volatile
@@ -164,6 +166,9 @@ object AppConfig {
 
     /** مجموعات الحديث بترتيبها وظهورها من اللوحة (فاضية = الترتيب الأصلي). */
     fun hadith(context: Context?): List<Entry> = snapshot(context).hadith
+
+    /** سور التسميع بترتيبها وظهورها (فاضية = الـ١١٤ كلها بالترتيب الأصلي). */
+    fun surahs(context: Context?): List<Entry> = snapshot(context).surahs
 
     /** محطات الإذاعة من اللوحة (فاضية = المحطات المضمّنة). */
     fun stations(context: Context?): List<Station> = snapshot(context).stations
@@ -247,6 +252,18 @@ object AppConfig {
         return out
     }
 
+    private fun surahEntries(root: JSONObject): List<Entry> {
+        val arr = root.optJSONArray("surahs") ?: return emptyList()
+        val out = ArrayList<Entry>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val key = o.optString("key").trim()
+            if (key.isEmpty()) continue
+            out.add(Entry(key, o.optString("label").trim(), o.optBoolean("on", true)))
+        }
+        return out
+    }
+
     private fun stationEntries(root: JSONObject): List<Station> {
         val arr = root.optJSONArray("stations") ?: return emptyList()
         val out = ArrayList<Station>()
@@ -298,7 +315,8 @@ object AppConfig {
             hadith = hadithEntries(root),
             stations = stationEntries(root),
             adhkarVersion = root.optInt("adhkarVersion", 0),
-            announcementsVersion = root.optInt("announcementsVersion", 0)
+            announcementsVersion = root.optInt("announcementsVersion", 0),
+            surahs = surahEntries(root)
         )
     }
 
