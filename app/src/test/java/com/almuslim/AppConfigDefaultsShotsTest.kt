@@ -48,7 +48,8 @@ class AppConfigDefaultsShotsTest {
             "mushaf_paper": "cream",
             "tafsir_slug": "ar-tafsir-ibn-kathir",
             "library_font_size": 22,
-            "hadith_font_size": 20
+            "hadith_font_size": 20,
+            "khatma_start_page": 42
           },
           "reciters": [
             {"key": "Alafasy_128kbps", "label": "مشاري العفاسي", "on": true},
@@ -133,7 +134,7 @@ class AppConfigDefaultsShotsTest {
         println("CFG after: method=" + settings.calcMethodId + " remind=" + settings.remindBeforeMinutes +
             " asr=" + settings.asrHanafi + " reciter=" + settings.quranReciter + " qfont=" + settings.quranFontSize +
             " paper=" + settings.mushafPaper + " tafsir=" + settings.tafsirSlug + " libfont=" + settings.libraryFontSize +
-            " hadfont=" + settings.hadithFontSize + " sound=" + settings.adhanSound)
+            " hadfont=" + settings.hadithFontSize + " sound=" + settings.adhanSound + " khatmaStart=" + settings.khatmaStartPage)
         println("CFG after reciters=" + com.almuslim.app.data.AppConfig.reciters(ctx).size +
             " papers=" + com.almuslim.app.data.AppConfig.papers(ctx).size +
             " tafsir=" + com.almuslim.app.data.AppConfig.tafsirEditions(ctx).size)

@@ -138,6 +138,13 @@ fun HomeScreen(
                     RoundIcon(if (AlColors.dark) AlIcons.sun else AlIcons.moon, com.almuslim.app.data.Strings.t("الوضع الليلي")) { AlColors.toggle(ctx) }
                 }
 
+                val ctxAnn = androidx.compose.ui.platform.LocalContext.current
+                val anns = remember(ctxAnn) { com.almuslim.app.data.AppConfig.announcements(ctxAnn) }
+                anns.forEach { ann ->
+                    Spacer(Modifier.height(12.dp))
+                    AnnounceBar(ann)
+                }
+
                 Spacer(Modifier.height(14.dp))
                 SimpleHero(hijri.third, hijri.second, hijri.first, Modifier.fullBleed(16.dp))
 
@@ -176,6 +183,31 @@ fun HomeScreen(
             }
             AlBottomBar(active = AlTab.Home, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+/** شريط إعلان من لوحة التحكم فوق الرئيسية. */
+@Composable
+private fun AnnounceBar(ann: com.almuslim.app.data.AppConfig.Announce) {
+    val accent = when (ann.level) {
+        "warn", "warning" -> androidx.compose.ui.graphics.Color(0xFFB58900)
+        "error", "danger" -> AlColors.red
+        "success" -> androidx.compose.ui.graphics.Color(0xFF2E7D4F)
+        else -> AlColors.gold
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(AlColors.card)
+            .border(1.dp, accent.copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        if (ann.title.isNotBlank()) {
+            Text(ann.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = accent)
+            Spacer(Modifier.height(4.dp))
+        }
+        Text(ann.body, fontSize = 13.sp, color = AlColors.ink2, lineHeight = 20.sp)
     }
 }
 

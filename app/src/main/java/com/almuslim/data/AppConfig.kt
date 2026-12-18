@@ -24,6 +24,8 @@ object AppConfig {
     private const val APPLIED = "app_config_applied"
     private const val ADHKAR_CACHE = "app_adhkar_json"
     private const val ADHKAR_VERSION = "app_adhkar_version"
+    private const val ANN_CACHE = "app_announcements_json"
+    private const val ANN_VERSION = "app_announcements_version"
 
     const val DEFAULT_NAME = "المُسْلِم"
     const val DEFAULT_CONTACT_NAME = "محمد السيد إسكندر"
@@ -48,8 +50,12 @@ object AppConfig {
         val papers: List<Entry>,
         val hadith: List<Entry>,
         val stations: List<Station>,
-        val adhkarVersion: Int
+        val adhkarVersion: Int,
+        val announcementsVersion: Int
     )
+
+    /** إعلان ظاهر فوق الرئيسية. */
+    data class Announce(val title: String, val body: String, val level: String, val startsAt: Long, val endsAt: Long)
 
     /** محطة إذاعة زي ما بتيجي من اللوحة. */
     data class Station(
@@ -104,7 +110,8 @@ object AppConfig {
         papers = DEFAULT_PAPERS,
         hadith = emptyList(),
         stations = emptyList(),
-        adhkarVersion = 0
+        adhkarVersion = 0,
+        announcementsVersion = 0
     )
 
     @Volatile
@@ -120,6 +127,7 @@ object AppConfig {
         memo = parsed
         overrides = parsed.strings
         restoreAdhkar(context)
+        restoreAnnouncements(context)
         runCatching { applyDefaults(context) }
     }
 
@@ -177,6 +185,16 @@ object AppConfig {
             memo = fresh
             overrides = fresh.strings
             runCatching { applyDefaults(app) }
+            if (fresh.announcementsVersion > prefs.getInt(ANN_VERSION, 0)) {
+                runCatching { downloadKey("app_announcements") }.getOrNull()?.let { raw ->
+                    if (raw.isNotBlank()) {
+                        app.getSharedPreferences(PREFS, 0).edit()
+                            .putString(ANN_CACHE, raw)
+                            .putInt(ANN_VERSION, fresh.announcementsVersion)
+                            .apply()
+                    }
+                }
+            }
             if (fresh.adhkarVersion > prefs.getInt(ADHKAR_VERSION, 0)) {
                 runCatching { downloadAdhkar() }.getOrNull()?.let { raw ->
                     if (storeAdhkar(app, raw, fresh.adhkarVersion)) Adhkar.setRemote(parseAdhkar(raw))
@@ -279,7 +297,8 @@ object AppConfig {
             papers = entries(root, "papers", DEFAULT_PAPERS),
             hadith = hadithEntries(root),
             stations = stationEntries(root),
-            adhkarVersion = root.optInt("adhkarVersion", 0)
+            adhkarVersion = root.optInt("adhkarVersion", 0),
+            announcementsVersion = root.optInt("announcementsVersion", 0)
         )
     }
 
@@ -297,8 +316,10 @@ object AppConfig {
         return true
     }
 
-    private fun downloadAdhkar(): String {
-        val conn = URL("$BASE?select=value&key=eq.app_adhkar").openConnection() as HttpURLConnection
+    private fun downloadAdhkar(): String = downloadKey("app_adhkar")
+
+    private fun downloadKey(name: String): String {
+        val conn = URL("$BASE?select=value&key=eq." + name).openConnection() as HttpURLConnection
         return try {
             conn.connectTimeout = 10000
             conn.readTimeout = 10000
@@ -311,6 +332,54 @@ object AppConfig {
         } finally {
             conn.disconnect()
         }
+    }
+
+    private fun restoreAnnouncements(context: Context) {
+        val raw = context.getSharedPreferences(PREFS, 0).getString(ANN_CACHE, null) ?: return
+        runCatching { parseAnnouncements(raw) }.getOrNull()?.let { memoAnn = it }
+    }
+
+    @Volatile
+    private var memoAnn: List<Announce>? = null
+
+    /** الإعلانات الظاهرة دلوقتي (بتحترم وقت البداية والنهاية)، بحد أقصى ٥. */
+    fun announcements(context: Context?): List<Announce> {
+        if (memoAnn == null && context != null) restoreAnnouncements(context)
+        val now = System.currentTimeMillis()
+        return (memoAnn ?: emptyList())
+            .filter { (it.startsAt <= 0 || it.startsAt <= now) && (it.endsAt <= 0 || it.endsAt > now) }
+            .take(5)
+    }
+
+    fun parseAnnouncements(raw: String): List<Announce> {
+        val arr = org.json.JSONArray(raw)
+        val out = ArrayList<Announce>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val body = o.optString("body").trim()
+            if (body.isEmpty()) continue
+            out.add(
+                Announce(
+                    title = o.optString("title").trim(),
+                    body = body,
+                    level = o.optString("level").trim().ifBlank { "info" },
+                    startsAt = parseTime(o.optString("starts_at")),
+                    endsAt = parseTime(o.optString("ends_at"))
+                )
+            )
+        }
+        return out
+    }
+
+    private fun parseTime(text: String): Long {
+        if (text.isBlank()) return 0L
+        return runCatching { java.time.Instant.parse(text).toEpochMilli() }
+            .getOrElse { runCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrDefault(0L) }
+    }
+
+    /** للاختبارات: إعلانات مباشرة. */
+    fun useAnnouncementsForTest(raw: String) {
+        memoAnn = parseAnnouncements(raw)
     }
 
     /** قراءة الأذكار المنشورة: أقسام فيها نصوص وأعداد ومصادر. */
