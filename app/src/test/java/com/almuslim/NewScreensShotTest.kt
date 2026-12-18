@@ -100,4 +100,8 @@ class NewScreensShotTest {
             com.almuslim.app.ui.KhatmaBody(settings = s, currentPage = 120, onGo = {}, onAdvance = {}, onClose = {})
         }
     }
+
+    @Test fun libraryDownloads() = shot("prev-library-downloads") {
+        com.almuslim.app.ui.LibraryDownloadPreview()
+    }
 }
