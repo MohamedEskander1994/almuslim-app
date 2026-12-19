@@ -28,9 +28,10 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.almuslim.app.MainActivity
 
 internal enum class RadioGroup(val label: String) {
-    Tilawat(com.almuslim.app.data.Strings.t("تلاوات")),
-    Idhaat(com.almuslim.app.data.Strings.t("إذاعات")),
-    Qanawat(com.almuslim.app.data.Strings.t("قنوات"))
+    Idhaat(com.almuslim.app.data.Strings.t("الإذاعة")),
+    Qanawat(com.almuslim.app.data.Strings.t("القنوات")),
+    Tilawat(com.almuslim.app.data.Strings.t("التلاوات")),
+    Podcast(com.almuslim.app.data.Strings.t("بودكاست"))
 }
 
 internal data class RadioStation(
@@ -73,6 +74,61 @@ internal val radioStations = listOf(
         "https://qurango.net/radio/abdulbasit_abdulsamad",
         "https://qurango.net/radio/abdulbasit_abdulsamad_mojawwad"
     )),
+    RadioStation("maher", com.almuslim.app.data.Strings.t("الشيخ ماهر المعيقلي"), com.almuslim.app.data.Strings.t("م"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/maher_almuaiqly",
+        "https://backup.qurango.net/radio/maher_almuaiqly"
+    )),
+    RadioStation("maher_mojawwad", com.almuslim.app.data.Strings.t("ماهر المعيقلي · مجوّد"), "م", RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/maher_almuaiqly_mojawwad"
+    )),
+    RadioStation("sudais", com.almuslim.app.data.Strings.t("الشيخ عبدالرحمن السديس"), com.almuslim.app.data.Strings.t("س"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/abdulrahman_alsudaes",
+        "https://backup.qurango.net/radio/abdulrahman_alsudaes"
+    )),
+    RadioStation("shuraim", com.almuslim.app.data.Strings.t("الشيخ سعود الشريم"), com.almuslim.app.data.Strings.t("ش"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/saud_alshuraim",
+        "https://backup.qurango.net/radio/saud_alshuraim"
+    )),
+    RadioStation("dosari", com.almuslim.app.data.Strings.t("الشيخ ياسر الدوسري"), com.almuslim.app.data.Strings.t("ي"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/yasser_aldosari",
+        "https://backup.qurango.net/radio/yasser_aldosari"
+    )),
+    RadioStation("afasy", com.almuslim.app.data.Strings.t("الشيخ مشاري العفاسي"), com.almuslim.app.data.Strings.t("م"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/mishary_alafasi",
+        "https://backup.qurango.net/radio/mishary_alafasi"
+    )),
+    RadioStation("huthaifi", com.almuslim.app.data.Strings.t("الشيخ علي الحذيفي"), com.almuslim.app.data.Strings.t("ح"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/ali_alhuthaifi",
+        "https://backup.qurango.net/radio/ali_alhuthaifi"
+    )),
+    RadioStation("jaber", com.almuslim.app.data.Strings.t("الشيخ علي جابر"), com.almuslim.app.data.Strings.t("ج"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/ali_jaber",
+        "https://backup.qurango.net/radio/ali_jaber"
+    )),
+    RadioStation("abbad", com.almuslim.app.data.Strings.t("الشيخ فارس عباد"), com.almuslim.app.data.Strings.t("ف"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/fares_abbad",
+        "https://backup.qurango.net/radio/fares_abbad"
+    )),
+    RadioStation("qatami", com.almuslim.app.data.Strings.t("الشيخ ناصر القطامي"), com.almuslim.app.data.Strings.t("ن"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/nasser_alqatami",
+        "https://backup.qurango.net/radio/nasser_alqatami"
+    )),
+    RadioStation("budair", com.almuslim.app.data.Strings.t("الشيخ صلاح البدير"), com.almuslim.app.data.Strings.t("ص"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/salah_albudair",
+        "https://backup.qurango.net/radio/salah_albudair"
+    )),
+    RadioStation("tarabulsi", com.almuslim.app.data.Strings.t("الشيخ أحمد خضر الطرابلسي"), com.almuslim.app.data.Strings.t("أ"), RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/ahmad_khader_altarabulsi",
+        "https://backup.qurango.net/radio/ahmad_khader_altarabulsi"
+    )),
+    RadioStation("hussary_mojawwad", com.almuslim.app.data.Strings.t("الحصري · مجوّد"), "ح", RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/mahmoud_khalil_alhussary_mojawwad",
+        "https://backup.qurango.net/radio/mahmoud_khalil_alhussary_mojawwad"
+    )),
+    RadioStation("basit_mojawwad", com.almuslim.app.data.Strings.t("عبدالباسط · مجوّد"), "ع", RadioGroup.Tilawat, listOf(
+        "https://qurango.net/radio/abdulbasit_abdulsamad_mojawwad",
+        "https://backup.qurango.net/radio/abdulbasit_abdulsamad_mojawwad"
+    )),
     RadioStation("makkah", com.almuslim.app.data.Strings.t("قناة القرآن الكريم · الحرم المكي"), com.almuslim.app.data.Strings.t("ك"), RadioGroup.Qanawat, listOf(
         "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8"
     )),
@@ -92,6 +148,7 @@ internal fun radioStationsFor(context: android.content.Context): List<RadioStati
         val group = when (s.group) {
             "tilawat" -> RadioGroup.Tilawat
             "qanawat" -> RadioGroup.Qanawat
+            "podcast" -> RadioGroup.Podcast
             else -> RadioGroup.Idhaat
         }
         RadioStation(s.id, s.name, s.badge, group, s.urls)
@@ -143,6 +200,14 @@ internal object RadioPlayback {
         loading = false
     }
 
+    /** تشغيل حلقة بودكاست على الطلب (زي أي محطة، بس بحلقة واحدة). */
+    fun playEpisode(context: Context, show: PodcastShow, episode: PodcastEpisode) {
+        if (playing || loading) context.stopService(Intent(context, RadioService::class.java))
+        station = RadioStation("ep:" + episode.url, episode.title, show.badge, RadioGroup.Podcast, listOf(episode.url))
+        error = null
+        start(context)
+    }
+
     /** اختيار محطة من القائمة يبدأ تشغيلها على طول. */
     fun selectAndPlay(context: Context, target: RadioStation) {
         if (target == station && (playing || loading)) return
@@ -175,12 +240,20 @@ class RadioService : Service() {
                     RadioPlayback.playing = true
                     notify(com.almuslim.app.data.Strings.t("البث شغّال"))
                 }
-                Player.STATE_ENDED -> play(index + 1)
+                Player.STATE_ENDED -> {
+                    if (current.id.startsWith("ep:")) {
+                        RadioPlayback.playing = false
+                        RadioPlayback.loading = false
+                        stopSelf()
+                    } else play(index + 1)
+                }
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            play(index + 1)
+            if (current.id.startsWith("ep:")) {
+                fail(com.almuslim.app.data.Strings.t("الحلقة مش شغالة دلوقتي. جرّب حلقة تانية."))
+            } else play(index + 1)
         }
     }
 
