@@ -60,7 +60,16 @@ object AppConfig {
     data class Announce(val title: String, val body: String, val level: String, val startsAt: Long, val endsAt: Long)
 
     /** سلسلة بودكاست زي ما بتيجي من اللوحة: اسم + رابط RSS. */
-    data class Podcast(val id: String, val name: String, val badge: String, val feed: String, val filter: String)
+    data class Podcast(
+        val id: String,
+        val name: String,
+        val badge: String,
+        val feed: String,
+        val filter: String,
+        val series: Boolean = false,
+        val seriesOrder: String = "",
+        val on: Boolean = true
+    )
 
     /** محطة إذاعة زي ما بتيجي من اللوحة. */
     data class Station(
@@ -68,7 +77,8 @@ object AppConfig {
         val name: String,
         val group: String,
         val badge: String,
-        val urls: List<String>
+        val urls: List<String>,
+        val on: Boolean = true
     )
 
     /** ترتيب دواير الرئيسية: الصف الأول ٤ والصف التاني ٤. */
@@ -293,7 +303,10 @@ object AppConfig {
                     name = name,
                     badge = o.optString("badge").trim().ifBlank { name.take(1) },
                     feed = feed,
-                    filter = o.optString("filter").trim()
+                    filter = o.optString("filter").trim(),
+                    series = o.optBoolean("series", false),
+                    seriesOrder = o.optString("seriesOrder").trim(),
+                    on = o.optBoolean("on", true)
                 )
             )
         }
@@ -317,7 +330,8 @@ object AppConfig {
                     name = o.optString("name").trim().ifBlank { id },
                     group = o.optString("group").trim().ifBlank { "idhaat" },
                     badge = o.optString("badge").trim().ifBlank { "ق" },
-                    urls = urls
+                    urls = urls,
+                    on = o.optBoolean("on", true)
                 )
             )
         }

@@ -71,7 +71,8 @@ class BatchShots3Test {
     fun podcastScreenTwoShowsWithEpisodes() {
         podcastShowsOverride = listOf(
             PodcastShow("alaa_seerah", "السيرة النبوية · الشيخ علاء حامد", "س", "https://anchor.fm/s/1022903e4/podcast/rss", "السيرة النبوية"),
-            PodcastShow("fahem", "فاهم · هلال السيد", "ف", "https://feeds.simplecast.com/flyig0Ev", "", true)
+            PodcastShow("fahem", "فاهم · هلال السيد", "ف", "https://feeds.simplecast.com/flyig0Ev", "", true),
+            PodcastShow("mukhtasar", "المختصر في تفسير القرآن الكريم", "م", "https://anchor.fm/s/fbad4c00/podcast/rss")
         )
         PodcastFeed.loader = { feed ->
             if (feed.contains("flyig0Ev")) listOf(
@@ -85,6 +86,9 @@ class BatchShots3Test {
                 PodcastEpisode("20 سبب لدراسة السيرة النبوية السيرة النبوية (1)", "https://example.invalid/a.mp3"),
                 PodcastEpisode("البداية الإبراهيمية ( السيرة النبوية 2)", "https://example.invalid/b.mp3"),
                 PodcastEpisode("مكة قبل البعثة _ السيرة النبوية ( 3 )", "https://example.invalid/c.mp3")
+            ) else if (feed.contains("fbad4c00")) listOf(
+                PodcastEpisode("سورة الفاتحة", "https://example.invalid/m1.mp3"),
+                PodcastEpisode("سورة البقرة ١", "https://example.invalid/m2.mp3")
             ) else listOf(
                 PodcastEpisode("وللقصة بقية (قصة المسيح عليه السلام)", "https://example.invalid/d.mp3"),
                 PodcastEpisode("توكل وعمل", "https://example.invalid/e.mp3")

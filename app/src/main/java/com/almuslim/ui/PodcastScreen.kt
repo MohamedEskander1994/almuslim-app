@@ -160,7 +160,7 @@ internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, sc
             }
             show.series -> {
                 var n = 0
-                PodcastFeed.grouped(list).forEach { pair ->
+                PodcastFeed.grouped(list, show.seriesOrder).forEach { pair ->
                     val seriesName = pair.first
                     val eps = pair.second
                     if (seriesName.isNotEmpty()) {

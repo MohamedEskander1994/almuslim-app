@@ -152,7 +152,7 @@ internal val radioStations = listOf(
 internal fun radioStationsFor(context: android.content.Context): List<RadioStation> {
     val cfg = com.almuslim.app.data.AppConfig.stations(context)
     if (cfg.isEmpty()) return radioStations
-    val out = cfg.mapNotNull { s ->
+    val out = cfg.filter { it.on }.mapNotNull { s ->
         val group = when (s.group) {
             "tilawat" -> RadioGroup.Tilawat
             "qanawat" -> RadioGroup.Qanawat

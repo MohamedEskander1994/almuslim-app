@@ -12,7 +12,9 @@ internal data class PodcastShow(
     /** لو مش فاضي، بنعرض الحلقات اللي عنوانها فيه بس (سلسلة جوه فيد فيه أكتر من سلسلة). */
     val filter: String = "",
     /** الحلقات متجمّعة في سلاسل (زي «سلسلة رحلة الخلود»). */
-    val series: Boolean = false
+    val series: Boolean = false,
+    /** ترتيب السلاسل من اللوحة: أسماء بالترتيب، اللي مش مذكور بييجي بعدهم. */
+    val seriesOrder: List<String> = emptyList()
 )
 
 /** حلقة واحدة جوه السلسلة. */
@@ -53,7 +55,12 @@ internal fun podcastShows(context: android.content.Context): List<PodcastShow> {
     podcastShowsOverride?.let { return it }
     val cfg = com.almuslim.app.data.AppConfig.podcasts(context)
     if (cfg.isEmpty()) return builtinPodcastShows
-    return cfg.map { PodcastShow(it.id, it.name, it.badge, it.feed, it.filter) }
+    return cfg.filter { it.on }.map {
+        PodcastShow(
+            it.id, it.name, it.badge, it.feed, it.filter, it.series,
+            it.seriesOrder.split(',').map { x -> x.trim() }.filter { x -> x.isNotEmpty() }
+        )
+    }
 }
 
 /**
@@ -89,7 +96,7 @@ internal object PodcastFeed {
     }
 
     /** الحلقات مجمّعة بالسلاسل: (اسم السلسلة، حلقاتها). الحلقات المتفرقة بتبقى في الاخر. */
-    fun grouped(episodes: List<PodcastEpisode>): List<Pair<String, List<PodcastEpisode>>> {
+    fun grouped(episodes: List<PodcastEpisode>, seriesOrder: List<String> = emptyList()): List<Pair<String, List<PodcastEpisode>>> {
         val order = LinkedHashMap<String, MutableList<PodcastEpisode>>()
         episodes.forEach { ep ->
             val name = seriesOf(ep.title)
@@ -98,7 +105,12 @@ internal object PodcastFeed {
         val out = ArrayList<Pair<String, List<PodcastEpisode>>>()
         order.filterKeys { it.isNotEmpty() }
             .toList()
-            .sortedByDescending { (_, list) -> list.size }
+            .sortedWith(
+                compareBy(
+                    { (k, _) -> seriesOrder.indexOf(k).let { if (it < 0) Int.MAX_VALUE else it } },
+                    { (_, list) -> -list.size }
+                )
+            )
             .forEach { (k, v) -> out.add(k to v.sortedBy { inSeriesIndex(it.title) ?: showIndex(it.title) ?: Int.MAX_VALUE }) }
         order[""]?.let { if (it.isNotEmpty()) out.add("" to it.sortedByDescending { showIndex(it.title) ?: Int.MIN_VALUE }) }
         return out
