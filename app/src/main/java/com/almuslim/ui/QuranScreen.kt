@@ -106,8 +106,12 @@ fun QuranScreen(
     var query by remember { mutableStateOf("") }
     var sheet by remember { mutableStateOf(previewSheet) }
     val bookmarked = remember(page, sheet, markVersion) { page in prefs.bookmarks }
+    // آخر صفحة اتسجلت، عشان تغيير الوضع لوحده ما يكتبش صفحة الختمة على صفحة القراءة (أو العكس)
+    var savedPage by remember { mutableStateOf(-1) }
     androidx.compose.runtime.LaunchedEffect(page, khatmaMode) {
+        if (page == savedPage) return@LaunchedEffect
         if (khatmaMode) prefs.khatmaPage = page else prefs.lastPage = page
+        savedPage = page
     }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
@@ -148,7 +152,12 @@ fun QuranScreen(
                         page = prefs.khatmaPage.takeIf { it in 1..604 } ?: 1
                     },
                     onSetup = { sheet = "wird" },
-                    onClose = { sheet = null }
+                    onClose = { sheet = null },
+                    onClear = {
+                        prefs.khatmaPage = 0
+                        prefs.khatmaDaily = 0
+                        khatmaMode = false
+                    }
                 )
                 "wird" -> KhatmaDialog(
                     prefs, page,

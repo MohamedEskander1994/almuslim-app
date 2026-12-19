@@ -73,6 +73,7 @@ private fun objIcon(key: String): Int = when (key) {
     "quran" -> com.almuslim.app.R.drawable.ic_obj_quran
     "hadith" -> com.almuslim.app.R.drawable.ic_obj_hadith
     "adhkar" -> com.almuslim.app.R.drawable.ic_obj_adhkar
+    "podcast" -> com.almuslim.app.R.drawable.ic_obj_podcast
     "tasbeeh" -> com.almuslim.app.R.drawable.ic_obj_tasbeeh
     "tasmee" -> com.almuslim.app.R.drawable.ic_obj_tasmee
     "qibla" -> com.almuslim.app.R.drawable.ic_obj_qibla
@@ -89,6 +90,7 @@ private fun circlesFromConfig(context: android.content.Context): List<Circle> =
             "quran" -> AlIcons.quran
             "hadith" -> AlIcons.hadith
             "adhkar" -> AlIcons.bookopen
+            "podcast" -> AlIcons.mic
             "tasbeeh" -> AlIcons.flag
             "tasmee" -> AlIcons.mark
             "qibla" -> AlIcons.qibla

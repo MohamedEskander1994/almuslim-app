@@ -67,14 +67,17 @@ object AppConfig {
         val urls: List<String>
     )
 
+    /** ترتيب دواير الرئيسية: الصف الأول ٤ والصف التاني ٤. */
+    val CIRCLE_ORDER = listOf("prayer", "quran", "hadith", "tasbeeh", "tasmee", "qibla", "podcast", "library")
+
     val DEFAULT_CIRCLES = listOf(
         Entry("prayer", "الصلاة", true),
         Entry("quran", "القرآن", true),
         Entry("hadith", "الحديث", true),
-        Entry("adhkar", "الأذكار", true),
         Entry("tasbeeh", "المسبحة", true),
         Entry("tasmee", "التسميع", true),
         Entry("qibla", "القبلة", true),
+        Entry("podcast", "بودكاست", true),
         Entry("library", "المكتبة", true)
     )
 
@@ -148,8 +151,13 @@ object AppConfig {
     fun privacyUrl(context: Context?): String = snapshot(context).privacyUrl.ifBlank { DEFAULT_PRIVACY }
 
     /** الدوائر الظاهرة بترتيبها، ولو كلهن مخفيين نرجع للافتراضي عشان الرئيسية ما تفضاش. */
-    fun circles(context: Context?): List<Entry> =
-        snapshot(context).circles.filter { it.on }.ifEmpty { DEFAULT_CIRCLES }
+    fun circles(context: Context?): List<Entry> {
+        // الأذكار خرجت من الدواير (فضلت في الشريط تحت)، ومكانها بقى البودكاست.
+        val mapped = snapshot(context).circles.filter { it.on }.ifEmpty { DEFAULT_CIRCLES }
+            .map { if (it.key == "adhkar") it.copy(key = "podcast", label = "بودكاست") else it }
+        // الترتيب ثابت مهما كان الترتيب المحفوظ من اللوحة.
+        return mapped.sortedBy { e -> CIRCLE_ORDER.indexOf(e.key).let { if (it < 0) CIRCLE_ORDER.size else it } }
+    }
 
     /** تبويبات الشريط السفلي الظاهرة بترتيبها. */
     fun tabs(context: Context?): List<Entry> =

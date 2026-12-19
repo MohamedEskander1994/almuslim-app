@@ -58,7 +58,7 @@ class KhatmaStopShotTest {
         rule.setContent {
             AlMuslimTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) { KhatmaStopBody(s) }
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) { KhatmaStopBody(s, onClear = {}) }
                 }
             }
         }
@@ -87,5 +87,19 @@ class KhatmaStopShotTest {
             }
         }
         capture("new-khatma-bar.png")
+    }
+
+    @Test fun clearConfirm() {
+        val s = settings(42)
+        rule.setContent {
+            AlMuslimTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
+                        KhatmaStopBody(s, onClear = {}, startConfirm = true)
+                    }
+                }
+            }
+        }
+        capture("new-khatma-clear.png")
     }
 }

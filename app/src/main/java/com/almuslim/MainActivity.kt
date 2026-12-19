@@ -374,6 +374,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 key == "prayer" -> tab = AlTab.Prayer
                                 key == "radio" -> tab = AlTab.Radio
+                                key == "podcast" -> tab = AlTab.Radio
                                 else -> section = key
                             }
                         }

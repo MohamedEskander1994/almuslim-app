@@ -203,7 +203,13 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
 
 /** محتوى «الختمة» لوحده (بيستخدمه الحوار، وبيترسم فى الاختبارات كمان). */
 @Composable
-internal fun KhatmaStopBody(settings: Settings, onStart: (() -> Unit)? = null) {
+internal fun KhatmaStopBody(
+    settings: Settings,
+    onStart: (() -> Unit)? = null,
+    onClear: (() -> Unit)? = null,
+    startConfirm: Boolean = false
+) {
+    var confirmClear by remember { mutableStateOf(startConfirm) }
     val context = LocalContext.current
     val stopPage = settings.khatmaPage
     val start = remember(stopPage) { if (stopPage in 1..604) Quran.pageStartAyah(context, stopPage) else null }
@@ -233,6 +239,47 @@ internal fun KhatmaStopBody(settings: Settings, onStart: (() -> Unit)? = null) {
                 "فاضل " + ar2((Khatma.TOTAL - stopPage).coerceAtLeast(0)) + " صفحة",
                 fontSize = 12.sp, color = AlColors.ink3
             )
+            onClear?.let { clear ->
+                Spacer(Modifier.height(14.dp))
+                if (!confirmClear) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                            .clickable { confirmClear = true }
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                    ) {
+                        Text(
+                            com.almuslim.app.data.Strings.t("مسح الختمة"),
+                            fontSize = 13.5.sp, color = AlColors.red, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.clip(RoundedCornerShape(12.dp)).background(AlColors.red)
+                                .clickable { confirmClear = false; clear() }
+                                .padding(horizontal = 16.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                com.almuslim.app.data.Strings.t("تأكيد المسح"),
+                                fontSize = 13.5.sp, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier.clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                                .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp))
+                                .clickable { confirmClear = false }
+                                .padding(horizontal = 16.dp, vertical = 9.dp)
+                        ) {
+                            Text(
+                                com.almuslim.app.data.Strings.t("إلغاء"),
+                                fontSize = 13.5.sp, color = AlColors.ink2
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             Text(com.almuslim.app.data.Strings.t("لسه ما بدأتش الختمة"), fontSize = 15.sp, color = AlColors.ink)
             onStart?.let { start ->
@@ -259,7 +306,8 @@ internal fun KhatmaStopDialog(
     settings: Settings,
     onContinue: () -> Unit,
     onSetup: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onClear: (() -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onClose,
@@ -283,7 +331,7 @@ internal fun KhatmaStopDialog(
             }
         },
         title = { Text(com.almuslim.app.data.Strings.t("الختمة"), color = AlColors.ink) },
-        text = { KhatmaStopBody(settings, onStart = { onContinue(); onClose() }) }
+        text = { KhatmaStopBody(settings, onStart = { onContinue(); onClose() }, onClear = onClear) }
     )
 }
 
