@@ -61,6 +61,7 @@ class RadioPodcastShotTest {
                 PodcastEpisode("البداية الإبراهيمية ( السيرة النبوية 2)", "https://example.invalid/b.mp3"),
                 PodcastEpisode("مكة قبل البعثة _ السيرة النبوية ( 3 )", "https://example.invalid/c.mp3"),
                 PodcastEpisode("أول الوحي 😢 السيرة النبوية (4)", "https://example.invalid/d.mp3"),
+                PodcastEpisode("شرح شجرة النسب النبوي ( السيرة النبوية ) ( 5)", "https://example.invalid/f.mp3"),
                 PodcastEpisode("كونوا أنصار الله _ مدرسة قد سمع ( 9 )", "https://example.invalid/e.mp3")
             )
         }

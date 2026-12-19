@@ -58,9 +58,9 @@ internal object PodcastFeed {
 
     /** بينضّف العنوان: يشيل وسم السلسلة والرموز، ويطلع رقم الحلقة. */
     fun tidy(episode: PodcastEpisode): PodcastEpisode {
-        val tag = Regex("السيرة النبوية\\s*\\(?\\s*(\\d+)")
+        val tag = Regex("السيرة النبوية\\s*\\)?\\s*\\(?\\s*(\\d+)")
         val number = tag.find(episode.title)?.groupValues?.get(1)?.toIntOrNull() ?: episode.number
-        var text = episode.title.replace(Regex("\\s*[_–-]*\\s*\\(?\\s*السيرة النبوية\\s*\\(?\\s*\\d+\\s*\\)?\\s*\\)?\\s*$"), " ")
+        var text = episode.title.substringBefore("السيرة النبوية").trim().trimEnd('_', '-', '–', '(', ')', ' ')
         text = text.filter { it.isLetterOrDigit() || it == ' ' || it in "،؟!:.-" }
             .replace(Regex("\\s+"), " ")
             .trim()
