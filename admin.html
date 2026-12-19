@@ -200,7 +200,10 @@ function publishAdhkar(){
   var all = (S.items || []).filter(function(x){ return x.active; });
   var out = [];
   cats.forEach(function(c){
-    var list = all.filter(function(x){ return x.category_id === c.id; }).sort(function(a,b){ return (a.sort||0) - (b.sort||0); });
+    var list = all.map(function(x, i){ return { x: x, i: i }; })
+      .filter(function(o){ return o.x.category_id === c.id; })
+      .sort(function(p, q){ return ((p.x.sort||0) - (q.x.sort||0)) || (p.i - q.i); })
+      .map(function(o){ return o.x; });
     if (!list.length) return;
     out.push({
       id: c.id,
@@ -236,7 +239,7 @@ function renderItems(){
   if (!c) { S.openCat = null; return renderAdhkar(); }
   var list = S.items.filter(function(x){ return x.category_id === c.id; });
   var h = '<div class="row" style="margin-bottom:10px"><button class="b sec sm" data-act="back" type="button">← الأقسام</button><b class="grow">' + esc(c.title) + '</b></div>' +
-    '<div class="card" style="padding:10px"><input id="itemSearch" placeholder="دوّر في أذكار القسم…" autocomplete="off"><p class="mut" id="itemSearchInfo" style="margin:6px 0 0">' + list.length + ' ذكر في القسم ده.</p></div>';
+    '<div class="card" style="padding:10px"><input id="itemSearch" placeholder="دوّر في أذكار القسم…" autocomplete="off"><p class="mut" id="itemSearchInfo" style="margin:6px 0 0">' + list.length + ' ذكر في القسم ده.</p><p class="mut" style="margin:6px 0 0">الترتيب اللي فوق هو اللي بيظهر في التطبيق وفي العدّاد. حرّك أي ذكر بـ▲▼ وبعدها «نشر الأذكار للتطبيق».</p></div>';
   h += list.map(function(it, i){
     return '<div class="item" data-item="' + it.id + '"><label>نص الذكر</label><textarea data-f="text">' + esc(it.text) + '</textarea>' +
       '<div class="row"><div class="grow"><label>العدد</label><input data-f="count" type="number" min="1" max="10000" value="' + esc(it.count) + '"></div>' +
@@ -1549,8 +1552,18 @@ document.addEventListener('click', function(ev){
   }
   if (a === 'it-del') { if (!window.confirm('حذف الذكر؟')) return; return guard(rest('DELETE','adhkar_items?id=eq.' + id)).then(loadAdhkar); }
   if (a === 'it-up' || a === 'it-down') {
-    var list = S.items.filter(function(x){ return x.category_id === S.openCat; }), k = list.findIndex(function(x){ return String(x.id) === String(id); }), m = k + (a === 'it-up' ? -1 : 1);
-    if (m < 0 || m >= list.length) return; return swapSort(list, list[k], list[m], 'adhkar_items', 'id').then(loadAdhkar);
+    var list = S.items.filter(function(x){ return x.category_id === S.openCat; })
+      .slice().sort(function(x, y){ return (x.sort || 0) - (y.sort || 0); });
+    var k = list.findIndex(function(x){ return String(x.id) === String(id); }), m = k + (a === 'it-up' ? -1 : 1);
+    if (k < 0 || m < 0 || m >= list.length) return;
+    var moved = list[k]; list[k] = list[m]; list[m] = moved;
+    // إعادة ترقيم كل الذكر في القسم (١..ن) عشان الترتيب مايبقاش فيه تعادل أبدًا
+    var chain = Promise.resolve();
+    list.forEach(function(it, idx){
+      if ((it.sort || 0) === idx + 1) return;
+      chain = chain.then(function(){ return rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(it.id), { sort: idx + 1 }); });
+    });
+    return guard(chain).then(loadAdhkar);
   }
   if (a === 'it-add') {
     var nt2 = document.getElementById('ni-t').value.trim(), nc = parseInt(document.getElementById('ni-c').value, 10);
