@@ -222,35 +222,48 @@ private fun GlassHome(dark: Boolean) {
             }
 
             Spacer(Modifier.height(16.dp))
-            // دواير الرئيسية
-            val circles = listOf(
-                "الصلاة" to AlIcons.mosque, "القرآن" to AlIcons.quran,
-                "الحديث" to AlIcons.hadith, "الأذكار" to AlIcons.layers,
-                "المسبحة" to AlIcons.mark, "التسميع" to AlIcons.mic,
-                "القبلة" to AlIcons.qibla, "المكتبة" to AlIcons.bookopen
-            )
+            // دواير الرئيسية — من نفس مصدر الرئيسية الحقيقية (ترتيب اللوحة/الكود)
+            val ctxC = androidx.compose.ui.platform.LocalContext.current
+            val circles = androidx.compose.runtime.remember(ctxC) { com.almuslim.app.data.AppConfig.circles(ctxC) }
             circles.chunked(4).forEachIndexed { rowIndex, row ->
                 if (rowIndex > 0) Spacer(Modifier.height(14.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    row.forEach { (label, icon) ->
+                    row.forEach { e ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
                             Box(
-                                Modifier.size(62.dp).clip(CircleShape)
-                                    .background(Brush.verticalGradient(listOf(p.fill, p.fill2)))
-                                    .border(1.4.dp, p.border, CircleShape),
+                                Modifier.size(64.dp).clip(CircleShape)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                if (dark) Color(0x2EFFFFFF) else Color(0xD9FFFFFF),
+                                                if (dark) Color(0x12FFFFFF) else Color(0x80FFFFFF)
+                                            )
+                                        )
+                                    )
+                                    .border(
+                                        1.4.dp,
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                if (dark) Color(0x59FFFFFF) else Color(0xFFFFFFFF),
+                                                if (dark) Color(0x14FFFFFF) else Color(0x33FFFFFF)
+                                            )
+                                        ),
+                                        CircleShape
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                // لمعة فوق
-                                Box(
-                                    Modifier.align(Alignment.TopCenter).fillMaxWidth().height(20.dp)
-                                        .background(
-                                            Brush.verticalGradient(listOf(p.highlight.copy(alpha = if (dark) 0.10f else 0.55f), Color.Transparent))
-                                        )
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(id = previewObjIcon(e.key)),
+                                    contentDescription = e.label,
+                                    modifier = Modifier.size(46.dp)
                                 )
-                                Icon(icon, null, tint = if (dark) p.gold else Color(0xFF4A6B58), modifier = Modifier.size(26.dp))
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(label, fontSize = 11.sp, color = p.ink)
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                com.almuslim.app.data.Strings.t(e.label),
+                                fontSize = 11.sp, color = p.ink, fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -302,6 +315,18 @@ private fun GlassHome(dark: Boolean) {
             }
         }
     }
+}
+
+private fun previewObjIcon(key: String): Int = when (key) {
+    "prayer" -> com.almuslim.app.R.drawable.ic_obj_prayer
+    "quran" -> com.almuslim.app.R.drawable.ic_obj_quran
+    "hadith" -> com.almuslim.app.R.drawable.ic_obj_hadith
+    "adhkar" -> com.almuslim.app.R.drawable.ic_obj_adhkar
+    "podcast" -> com.almuslim.app.R.drawable.ic_obj_podcast
+    "tasbeeh" -> com.almuslim.app.R.drawable.ic_obj_tasbeeh
+    "tasmee" -> com.almuslim.app.R.drawable.ic_obj_tasmee
+    "qibla" -> com.almuslim.app.R.drawable.ic_obj_qibla
+    else -> com.almuslim.app.R.drawable.ic_obj_library
 }
 
 @Composable

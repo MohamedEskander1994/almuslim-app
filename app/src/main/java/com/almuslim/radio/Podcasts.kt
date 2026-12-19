@@ -45,6 +45,20 @@ internal val builtinPodcastShows = listOf(
         name = com.almuslim.app.data.Strings.t("المختصر في تفسير القرآن الكريم"),
         badge = com.almuslim.app.data.Strings.t("م"),
         feed = "https://anchor.fm/s/fbad4c00/podcast/rss"
+    ),
+    PodcastShow(
+        id = "amjad",
+        name = com.almuslim.app.data.Strings.t("الشيخ أمجد سمير"),
+        badge = com.almuslim.app.data.Strings.t("أ"),
+        feed = "https://anchor.fm/s/105b13b94/podcast/rss",
+        series = true
+    ),
+    PodcastShow(
+        id = "samir",
+        name = com.almuslim.app.data.Strings.t("الشيخ سمير مصطفى"),
+        badge = com.almuslim.app.data.Strings.t("س"),
+        feed = "https://storage.googleapis.com/cvsender/cv/podcast_feed.xml",
+        series = true
     )
 )
 
@@ -91,8 +105,20 @@ internal object PodcastFeed {
 
     /** اسم السلسلة من عنوان الحلقة، أو "" لو الحلقة مش جوه سلسلة. */
     fun seriesOf(title: String): String {
-        val m = Regex("سلسلة\\s*\\(?\\s*([^\\)\\-|]+)").find(title) ?: return ""
-        return m.groupValues[1].trim().trim('(', ')', '-', '|', ' ')
+        Regex("سلسلة\\s*\\(?\\s*([^\\)\\-|]+)").find(title)?.let {
+            val name = it.groupValues[1].trim().trim('(', ')', '-', '|', ' ').trimEnd('0','1','2','3','4','5','6','7','8','9',' ','-','_')
+            if (name.isNotEmpty()) return name
+        }
+        // «السيرة النبوية _(01- …)»: اسم السلسلة قبل الشرطة السفلية
+        Regex("^(.{3,40}?)\\s*_\\(\\s*\\d").find(title)?.let {
+            val name = it.groupValues[1].trim().trimEnd('_', '-', '–', ' ')
+            if (name.isNotEmpty()) return name
+        }
+        // سلاسل الشيخ أمجد سمير: الاسم في آخر العنوان بعد «|»
+        val tail = title.substringAfterLast('|').trim().trim('\u2069', '\u200e', '\u2068', ' ')
+        val known = listOf("قدوتكِ", "قدوتك", "اهدنا", "وتزودوا", "الشفا")
+        known.forEach { k -> if (tail == k || title.contains(k)) return k }
+        return ""
     }
 
     /** الحلقات مجمّعة بالسلاسل: (اسم السلسلة، حلقاتها). الحلقات المتفرقة بتبقى في الاخر. */
@@ -119,6 +145,7 @@ internal object PodcastFeed {
     /** رقم الحلقة جوه السلسلة: «(1)» في العنوان. */
     fun inSeriesIndex(title: String): Int? =
         Regex("\\(\\s*(\\d+)\\s*\\)").find(title)?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex("_\\(\\s*0*(\\d+)").find(title)?.groupValues?.get(1)?.toIntOrNull()
 
     /** رقم الحلقة في البودكاست نفسه (زي «فاهم 94»). */
     fun showIndex(title: String): Int? =
