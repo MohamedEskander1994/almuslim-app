@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var settings: Settings
     private var notificationOpen by mutableStateOf(0)
     private var pendingAdhkar by mutableStateOf<String?>(null)
+    private var kahfRequest by mutableStateOf(0)
     private var detectReq by mutableStateOf(0)
     private var detectDenied by mutableStateOf(0)
     private var openGovReq by mutableStateOf(0)
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("openRadio", false)) notificationOpen++
         if (intent.getBooleanExtra("stopAdhan", false)) AdhanPlayer.stop(this)
         intent.getStringExtra("openAdhkar")?.let { pendingAdhkar = it }
+        if (intent.getBooleanExtra(com.almuslim.app.notify.KahfReminder.EXTRA_OPEN, false)) kahfRequest++
     }
 
     private val notificationPermission =
@@ -125,7 +127,9 @@ class MainActivity : ComponentActivity() {
             }, 700L)
         }
         pendingAdhkar = intent.getStringExtra("openAdhkar")
+        if (intent.getBooleanExtra(com.almuslim.app.notify.KahfReminder.EXTRA_OPEN, false)) kahfRequest++
         AdhkarReminder.rescheduleAll(this, settings)
+        com.almuslim.app.notify.KahfReminder.reschedule(this, settings)
         com.almuslim.app.ui.AlColors.dark = settings.darkMode
         AdhanReceiver.ensureChannel(this)
         // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت
@@ -189,7 +193,7 @@ class MainActivity : ComponentActivity() {
                         )
                     )
                 }
-                var tab by remember { mutableStateOf(if (intent.getBooleanExtra("openRadio", false)) AlTab.Radio else if (intent.getStringExtra("openAdhkar") != null) AlTab.Adhkar else AlTab.Home) }
+                var tab by remember { mutableStateOf(if (intent.getBooleanExtra("openRadio", false)) AlTab.Radio else if (intent.getStringExtra("openAdhkar") != null) AlTab.Adhkar else if (intent.getBooleanExtra(com.almuslim.app.notify.KahfReminder.EXTRA_OPEN, false)) AlTab.Quran else AlTab.Home) }
                 var section by remember { mutableStateOf<String?>(null) }
                 // رجوع التطبيق من الخلفية يفتح على الرئيسية على طول
                 androidx.compose.runtime.LaunchedEffect(homeSignal.value) {
@@ -198,6 +202,9 @@ class MainActivity : ComponentActivity() {
                 var adhkarRequest by remember { mutableStateOf<String?>(null) }
                 androidx.compose.runtime.LaunchedEffect(notificationOpen) {
                     if (notificationOpen > 0) { section = null; tab = AlTab.Radio }
+                }
+                androidx.compose.runtime.LaunchedEffect(kahfRequest) {
+                    if (kahfRequest > 0) { section = null; tab = AlTab.Quran }
                 }
                 androidx.compose.runtime.LaunchedEffect(pendingAdhkar) {
                     val req = pendingAdhkar
@@ -355,7 +362,12 @@ class MainActivity : ComponentActivity() {
 
                     AlTab.Radio -> RadioScreen(onBack = { tab = AlTab.Home }, onSelectTab = { tab = it })
 
-                    AlTab.Quran -> QuranScreen(onSelectTab = { tab = it })
+                    AlTab.Quran -> androidx.compose.runtime.key(kahfRequest) {
+                        QuranScreen(
+                            onSelectTab = { tab = it },
+                            initialSurah = if (kahfRequest > 0) com.almuslim.app.data.SURAHS.firstOrNull { it.n == 18 } else null
+                        )
+                    }
 
                     else -> HomeScreen(
                         governorate = state.governorate,

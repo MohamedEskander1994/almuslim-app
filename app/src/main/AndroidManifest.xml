@@ -38,6 +38,7 @@
             android:name=".notify.AdhanReceiver"
             android:exported="false" />
         <receiver android:name=".notify.AdhkarReminderReceiver" android:exported="false" />
+        <receiver android:name=".notify.KahfReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.AdhanStopReceiver" android:exported="false" />
         <receiver
             android:name=".notify.BootReceiver"

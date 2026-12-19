@@ -41,6 +41,12 @@ import com.almuslim.app.data.SURAHS
 import com.almuslim.app.data.Settings
 import com.almuslim.app.quran.QuranAudio
 
+private fun clockAr(h: Int, m: Int): String {
+    val h12 = when { h == 0 -> 12; h > 12 -> h - 12; else -> h }
+    val mm = if (m < 10) "\u0660" + ar2(m) else ar2(m)
+    return ar2(h12) + ":" + mm + " " + (if (h < 12) "\u0635" else "\u0645")
+}
+
 private fun ar2(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")
 
 /** شريط المصحف السفلى: الرئيسية · الختمة · الفهرس · العلامات · المزيد. */
@@ -128,6 +134,48 @@ internal fun MushafMoreSheet(
                                 Spacer(Modifier.height(4.dp))
                                 Text(opt.label, fontSize = 9.sp, color = AlColors.ink2, maxLines = 1)
                             }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
+                ) {
+                    Text(com.almuslim.app.data.Strings.t("تذكير سورة الكهف"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                    Spacer(Modifier.height(6.dp))
+                    val on = remember(revision) { settings.kahfOn }
+                    val hm = remember(revision) { settings.kahfTime() }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (on) com.almuslim.app.data.Strings.t("كل جمعة · ") + clockAr(hm.first, hm.second)
+                            else com.almuslim.app.data.Strings.t("مقفول — اختر وقتًا للتنبيه كل جمعة"),
+                            fontSize = 11.5.sp,
+                            color = if (on) AlColors.ink else AlColors.ink3,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (on) com.almuslim.app.data.Strings.t("تغيير") else com.almuslim.app.data.Strings.t("اختيار الوقت"),
+                            fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold,
+                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                val start = if (on) hm else (8 to 0)
+                                android.app.TimePickerDialog(context, { _, hh, mm ->
+                                    settings.setKahfTime(hh, mm)
+                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
+                                    revision++
+                                }, start.first, start.second, false).show()
+                            }.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                        if (on) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                com.almuslim.app.data.Strings.t("إيقاف"), fontSize = 11.5.sp, color = AlColors.ink2,
+                                modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                    settings.clearKahfTime()
+                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
+                                    revision++
+                                }.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
                         }
                     }
                 }

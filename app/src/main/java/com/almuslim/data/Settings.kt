@@ -191,6 +191,12 @@ class Settings(context: Context) {
         prefs.getInt("adhkar_${key}_h", defHour) to prefs.getInt("adhkar_${key}_m", defMin)
     fun setAdhkarTime(key: String, hour: Int, minute: Int) = prefs.edit { putInt("adhkar_${key}_h", hour); putInt("adhkar_${key}_m", minute) }
 
+    /** تذكير سورة الكهف يوم الجمعة: -1 معناها مقفول. */
+    val kahfOn: Boolean get() = prefs.getInt("kahf_h", -1) >= 0
+    fun kahfTime(): Pair<Int, Int> = prefs.getInt("kahf_h", -1) to prefs.getInt("kahf_m", 0)
+    fun setKahfTime(hour: Int, minute: Int) = prefs.edit { putInt("kahf_h", hour); putInt("kahf_m", minute) }
+    fun clearKahfTime() = prefs.edit { putInt("kahf_h", -1) }
+
     /** صوت ضغطة عند عدّ الذكر: "auto" = حسب أصوات اللمس في التليفون، "on" / "off" = اختيار المستخدم. */
     /** ملف صوتى من جهاز المستخدم يشتغل أذان (content:// URI). */
     var adhanCustomUri: String

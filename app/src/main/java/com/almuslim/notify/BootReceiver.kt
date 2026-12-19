@@ -16,5 +16,6 @@ class BootReceiver : BroadcastReceiver() {
         PrayerCalc.ZONE = settings.zone
         AdhanScheduler.reschedule(context, settings, ZonedDateTime.now(PrayerCalc.ZONE))
         AdhkarReminder.rescheduleAll(context)
+        KahfReminder.reschedule(context)
     }
 }

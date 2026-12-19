@@ -170,7 +170,9 @@ private fun FakeBar(candidate: Int) {
             items.forEachIndexed { i, label ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (i == 3) {
-                        AdhkarIconCandidate(candidate)
+                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                            AdhkarIconCandidate(candidate, 23.dp)
+                        }
                     } else {
                         androidx.compose.foundation.Image(
                             painter = androidx.compose.ui.res.painterResource(icons[i]),
@@ -179,7 +181,11 @@ private fun FakeBar(candidate: Int) {
                         )
                     }
                     Spacer(Modifier.height(3.dp))
-                    Text(label ?: "الأذكار", fontSize = 10.sp, color = if (i == 3) AlColors.gold else AlColors.ink2)
+                    Text(
+                        label ?: "الأذكار", fontSize = 10.sp,
+                        color = if (i == 3) AlColors.gold else AlColors.ink2,
+                        maxLines = 1, softWrap = false
+                    )
                 }
             }
         }

@@ -558,23 +558,6 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
                     style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3
                 )
             }
-            // قوس تقدم لحد ما يخلص — بعد كده علامة الصح بتبقى جوه دايرة الأيقونة نفسها
-            if (!state.done) Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-                when {
-                    state.started && state.total > 0 -> {
-                        Canvas(Modifier.size(26.dp)) {
-                            val w = 2.6.dp.toPx()
-                            drawArc(AlColors.raised, -90f, 360f, false, style = Stroke(w))
-                            drawArc(
-                                AlColors.gold, -90f,
-                                360f * (state.index.toFloat() / state.total).coerceIn(0f, 1f), false,
-                                style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            )
-                        }
-                    }
-                    else -> Box(Modifier.size(24.dp).clip(CircleShape).border(1.4.dp, AlColors.gold.copy(alpha = 0.55f), CircleShape))
-                }
-            }
         }
     }
 }
