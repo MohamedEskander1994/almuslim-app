@@ -273,8 +273,6 @@ fun PrayerScreen(
                     RemindRow(state.remindBefore, state.remindMinutes, onToggleRemindBefore)
                 }
                 Spacer(Modifier.height(22.dp))
-                AdhanTestBlock(adhanContext, now)
-                Spacer(Modifier.height(22.dp))
                 AdhanSoundBlock(adhanContext)
                 Spacer(Modifier.height(22.dp))
                 SectionLabel(com.almuslim.app.data.Strings.t("طريقة الحساب"))
@@ -994,64 +992,3 @@ private fun AdhanSoundBlock(adhanContext: android.content.Context) {
     }
 }
 
-/**
- * سطر تشخيصى + زرار تجربة. بيعرض أقرب منبّه مسجّل فعليًا فى نظام أندرويد
- * (مش المحسوب على الشاشة)، والزرار بيطلق نفس مسار التنبيه الحقيقى بعد ٥ ثوانى
- * عشان لو فيه حاجة مكسورة تبان فورًا.
- */
-@Composable
-private fun AdhanTestBlock(adhanContext: android.content.Context, now: ZonedDateTime) {
-    val registered = remember(now) { com.almuslim.app.notify.AdhanScheduler.nextAlarm(adhanContext) }
-    val fmt = remember { java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale("ar")) }
-    val line = if (registered == null) {
-        com.almuslim.app.data.Strings.t("مفيش منبّه مسجّل فى النظام — افتح التطبيق تانى أو دوس تجربة.")
-    } else {
-        val at = java.time.Instant.ofEpochMilli(registered.second).atZone(com.almuslim.app.prayer.PrayerCalc.ZONE)
-        val kind = if (registered.third) com.almuslim.app.data.Strings.t("تنبيه قبل الأذان") else com.almuslim.app.data.Strings.t("أذان")
-        com.almuslim.app.data.Strings.t("المنبّه المسجّل: ") + registered.first + " · " + fmt.format(at) + " · " + kind
-    }
-    SectionLabel(com.almuslim.app.data.Strings.t("حالة التنبيه"))
-    Spacer(Modifier.height(8.dp))
-    Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(AlColors.card).border(1.dp, AlColors.line, RoundedCornerShape(20.dp)).padding(12.dp)
-    ) {
-        Text(line, fontSize = 12.sp, color = AlColors.ink2)
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
-                .background(AlColors.gold).border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                .clickable {
-                    runCatching {
-                        val am = adhanContext.getSystemService(android.content.Context.ALARM_SERVICE) as android.app.AlarmManager
-                        val i = android.content.Intent(adhanContext, com.almuslim.app.notify.AdhanReceiver::class.java).apply {
-                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_KEY, "test")
-                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_LABEL, com.almuslim.app.data.Strings.t("تجربة"))
-                            putExtra(com.almuslim.app.notify.AdhanScheduler.EXTRA_REMINDER, true)
-                        }
-                        val pi = android.app.PendingIntent.getBroadcast(
-                            adhanContext, 9090, i,
-                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-                        )
-                        val at = System.currentTimeMillis() + 5000
-                        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                            am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
-                        } else {
-                            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
-                        }
-                        android.widget.Toast.makeText(
-                            adhanContext,
-                            com.almuslim.app.data.Strings.t("التنبيه هيوصل بعد ٥ ثوانى"),
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                com.almuslim.app.data.Strings.t("جرّب التنبيه دلوقتي"),
-                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
-            )
-        }
-    }
-}

@@ -99,7 +99,7 @@ class AdhanReceiver : BroadcastReceiver() {
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val manager = context.getSystemService(NotificationManager::class.java)
-            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
             if (manager.getNotificationChannel(ALERT_CHANNEL) == null) {
                 manager.createNotificationChannel(
                     NotificationChannel(ALERT_CHANNEL, com.almuslim.app.data.Strings.t("تنبيه الأذان"), NotificationManager.IMPORTANCE_HIGH).apply {
