@@ -37,6 +37,12 @@ internal val builtinPodcastShows = listOf(
         badge = com.almuslim.app.data.Strings.t("ف"),
         feed = "https://feeds.simplecast.com/flyig0Ev",
         series = true
+    ),
+    PodcastShow(
+        id = "mukhtasar",
+        name = com.almuslim.app.data.Strings.t("المختصر في تفسير القرآن الكريم"),
+        badge = com.almuslim.app.data.Strings.t("م"),
+        feed = "https://anchor.fm/s/fbad4c00/podcast/rss"
     )
 )
 
@@ -93,10 +99,18 @@ internal object PodcastFeed {
         order.filterKeys { it.isNotEmpty() }
             .toList()
             .sortedByDescending { (_, list) -> list.size }
-            .forEach { (k, v) -> out.add(k to v.sortedBy { it.number ?: Int.MAX_VALUE }) }
-        order[""]?.let { if (it.isNotEmpty()) out.add("" to it) }
+            .forEach { (k, v) -> out.add(k to v.sortedBy { inSeriesIndex(it.title) ?: showIndex(it.title) ?: Int.MAX_VALUE }) }
+        order[""]?.let { if (it.isNotEmpty()) out.add("" to it.sortedByDescending { showIndex(it.title) ?: Int.MIN_VALUE }) }
         return out
     }
+
+    /** رقم الحلقة جوه السلسلة: «(1)» في العنوان. */
+    fun inSeriesIndex(title: String): Int? =
+        Regex("\\(\\s*(\\d+)\\s*\\)").find(title)?.groupValues?.get(1)?.toIntOrNull()
+
+    /** رقم الحلقة في البودكاست نفسه (زي «فاهم 94»). */
+    fun showIndex(title: String): Int? =
+        Regex("فاهم\\s*(\\d{1,3})").find(title)?.groupValues?.get(1)?.toIntOrNull()
 
     /** بينضّف العنوان: يشيل وسم السلسلة والرموز، ويطلع رقم الحلقة. */
     fun tidy(episode: PodcastEpisode): PodcastEpisode {

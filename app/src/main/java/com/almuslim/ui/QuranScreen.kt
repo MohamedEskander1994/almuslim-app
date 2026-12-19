@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -526,10 +528,12 @@ internal fun MushafPage(
                     .fillMaxWidth()
                     .weight(1f)
                     .onGloballyPositioned { boxTopPx = it.positionInRoot().y }
+                    // مستشعر واحد للسحب: قبل كده كان في مستشعر تاني جنبه، وأي مستشعر إضافي
+                    // بياخد حدث الضغط فالسحب ما بيتسجّلش. الحد ٦٠ بكسل.
                     .pointerInput(page, tasmee == null) {
                         if (tasmee == null) detectHorizontalDragGestures(
                             onDragEnd = {
-                                if (drag > 90f) onNext() else if (drag < -90f) onPrev()
+                                if (drag > 60f) onNext() else if (drag < -60f) onPrev()
                                 drag = 0f
                             },
                             onHorizontalDrag = { _, amount -> drag += amount }
@@ -1457,7 +1461,7 @@ internal fun MushafImagePage(
                     .pointerInput(page) {
                         detectHorizontalDragGestures(
                             onDragEnd = {
-                                if (drag > 90f) onNext() else if (drag < -90f) onPrev()
+                                if (drag > 60f) onNext() else if (drag < -60f) onPrev()
                                 drag = 0f
                             },
                             onHorizontalDrag = { _, amount -> drag += amount }
