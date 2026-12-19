@@ -181,7 +181,8 @@ internal fun MushafMoreSheet(
                             )
                         }
                     }
-                }                Spacer(Modifier.height(10.dp))
+                }
+                Spacer(Modifier.height(10.dp))
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
                         .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
