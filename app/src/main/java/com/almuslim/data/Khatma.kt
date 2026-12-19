@@ -17,6 +17,13 @@ object Khatma {
     fun daysLeft(daily: Int, page: Int): Int =
         if (daily <= 0) 0 else (remaining(page) + daily - 1) / daily
 
+    /** الجزء في مصحف المدينة ٢٠ صفحة. */
+    const val PAGES_PER_JUZ = 20
+
+    /** عدد الأيام اللي تخلص فيها المصحف بالورد ده. */
+    fun daysFor(pagesPerDay: Int): Int =
+        if (pagesPerDay <= 0) 0 else (TOTAL + pagesPerDay - 1) / pagesPerDay
+
     fun started(settings: Settings): Boolean = settings.khatmaDaily > 0
 
     /** ورد النهاردة: أول [daily] صفحة بعد آخر صفحة وصلها. */
@@ -88,6 +95,14 @@ object Khatma {
         val out = LinkedHashMap<Int, Int>()
         meta.toSortedMap().forEach { (page, m) -> if (!out.containsKey(m.juz)) out[m.juz] = page }
         return out
+    }
+
+    /** موقع الصفحة جوه الجزء: (رقمها في الجزء، عدد صفحات الجزء). */
+    fun juzPagePosition(starts: Map<Int, Int>, page: Int): Pair<Int, Int> {
+        val juz = juzOfPage(starts, page)
+        val start = starts[juz] ?: 1
+        val total = pagesInJuz(starts, juz)
+        return (page - start + 1).coerceIn(1, total) to total
     }
 
     /** الجزء اللى الصفحة دى واقعة فيه. */

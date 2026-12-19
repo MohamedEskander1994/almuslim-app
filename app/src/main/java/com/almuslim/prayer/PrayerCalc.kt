@@ -161,11 +161,15 @@ object PrayerCalc {
             "isha" to com.almuslim.app.data.Strings.t("العشاء")
         )
 
-        val startOfDay = date.atStartOfDay(zone)
         return labels.map { (key, label) ->
             val hours = solar.getValue(key) + tzHours - lng / 15.0
-            val seconds = Math.round(hours * 3600.0)
-            PrayerEntry(key, label, startOfDay.plusSeconds(seconds))
+            // التقريب لأقرب دقيقة: الهيئة المصرية بتعلن المواقيت بالدقيقة،
+            // والقيمة الخام بتطلع أحيانًا ٢٠–٣٠ ثانية قبل الدقيقة فالأذان يبقى «قبل الميعاد».
+            val minutes = Math.round(hours * 60.0)
+            // بنبني الوقت من ساعته المحلية نفسها، مش من «بداية اليوم + ثواني»،
+            // عشان يوم بداية التوقيت الصيفي (اللي ساعة ١٢ بالليل مش موجودة فيه) ما يزحش كل المواقيت ساعة.
+            val local = java.time.LocalTime.of(((minutes / 60) % 24).toInt(), (minutes % 60).toInt())
+            PrayerEntry(key, label, date.atTime(local).atZone(zone))
         }
     }
 

@@ -62,7 +62,7 @@ internal fun MushafActionBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BarItem(com.almuslim.app.data.Strings.t("الرئيسية"), AlIcons.home, AlColors.ink2, onHome)
-        BarItem(com.almuslim.app.data.Strings.t("الختمة"), AlIcons.quran, AlColors.ink2, onKhatma)
+        BarItem(com.almuslim.app.data.Strings.t("الورد اليومي"), AlIcons.quran, AlColors.ink2, onKhatma)
         BarItem(com.almuslim.app.data.Strings.t("الفهرس"), AlIcons.bookopen, AlColors.ink2, onIndex)
         BarItem(if (bookmarked) com.almuslim.app.data.Strings.t("علامة ✓") else com.almuslim.app.data.Strings.t("العلامات"), AlIcons.mark, if (bookmarked) AlColors.gold else AlColors.ink2, onMarks)
         BarItem(com.almuslim.app.data.Strings.t("المزيد"), AlIcons.layers, AlColors.ink2, onMore)
@@ -207,7 +207,7 @@ internal fun KhatmaDialog(settings: Settings, currentPage: Int, onGo: (Int) -> U
         containerColor = AlColors.card,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
-        title = { Text(com.almuslim.app.data.Strings.t("الختمة"), color = AlColors.ink) },
+        title = { Text(com.almuslim.app.data.Strings.t("الورد اليومي"), color = AlColors.ink) },
         text = { KhatmaBody(settings, currentPage, onGo, onAdvance, onClose) }
     )
 }
@@ -223,218 +223,112 @@ internal fun KhatmaBody(
     scrollStart: Int = 0
 ) {
     var revision by remember { mutableStateOf(0) }
-    val completedPage = remember(revision, currentPage) { settings.khatmaCompletedPage.takeIf { it >= 0 } ?: currentPage }
-    val daily = settings.khatmaDaily
-    val running = settings.khatmaDaily > 0
-    val khatmaCtx = androidx.compose.ui.platform.LocalContext.current
-    val juzStarts = remember(khatmaCtx) { Khatma.juzStartPages(khatmaCtx) }
-    val firstJuz = Khatma.juzOfPage(juzStarts, completedPage)
-    fun juzText(pages: Int): String {
-        if (pages <= 0) return "٠"
-        val jv = Khatma.juzValue(juzStarts, firstJuz, pages)
-        val whole = jv.toInt()
-        val tenths = ((jv - whole) * 10.0 + 0.5).toInt()
-        return when {
-            tenths == 0 -> ar2(whole)
-            tenths >= 10 -> ar2(whole + 1)
-            else -> ar2(whole) + "٫" + ar2(tenths)
-        }
-    }
-    val percent = Khatma.percent(completedPage)
-    val left = Khatma.remaining(completedPage)
-    val daysLeft = Khatma.daysLeft(daily, completedPage)
-    val prayerZone = settings.zone
-    val now by produceState(java.time.ZonedDateTime.now(prayerZone), prayerZone) {
-        while (true) {
-            value = java.time.ZonedDateTime.now(prayerZone)
-            kotlinx.coroutines.delay(15_000L)
-        }
-    }
-    val wird = remember(revision, now, completedPage) { Khatma.currentWird(now, settings, completedPage) }
-    val todayRange = wird?.pages
-    // الصفحه اللى عليها الدور، والسوره اللى فيها — بتظهر فى الشيت و«ابدأ الختمة» بيفتحها
-    val ctxK = androidx.compose.ui.platform.LocalContext.current
-    val nextPage = (completedPage + 1).coerceAtMost(Khatma.TOTAL)
-    val surahOfNext = remember(nextPage) {
-        runCatching {
-            val n = com.almuslim.app.data.Quran.pageMeta(ctxK)[nextPage]?.surah ?: 0
-            com.almuslim.app.data.SURAHS.firstOrNull { it.n == n }?.name.orEmpty()
-        }.getOrDefault("")
-    }
+    val mode = remember(revision) { settings.wirdMode }
+    val amount = remember(revision) { settings.wirdAmount }
+    val pages = if (mode == "juz") amount * Khatma.PAGES_PER_JUZ else amount
+    val days = Khatma.daysFor(pages)
+    val total = Khatma.TOTAL
 
-            Column(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState(scrollStart))) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("الصفحة " + ar2(completedPage) + " من " + ar2(Khatma.TOTAL), fontSize = 14.sp, color = AlColors.ink, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text(com.almuslim.app.data.Strings.t("الإنجاز ٪") + ar2(percent), fontSize = 13.5.sp, color = AlColors.ink, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { completedPage.toFloat() / Khatma.TOTAL },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(999.dp)),
-                    color = AlColors.gold,
-                    trackColor = AlColors.raised
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("باقى " + ar2(left) + " صفحة", fontSize = 12.5.sp, color = AlColors.ink2)
-                    if (surahOfNext.isNotEmpty()) {
-                        Spacer(Modifier.weight(1f))
-                        Text("السورة: " + surahOfNext, fontSize = 12.5.sp, color = AlColors.gold, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(com.almuslim.app.data.Strings.t("ورد بعد كل صلاة"), fontSize = 13.sp, color = AlColors.ink3)
-                Spacer(Modifier.height(8.dp))
-                Khatma.PRAYERS.forEach { (key, label) ->
-                    val n = settings.khatmaWird(key)
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                            .clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                            .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("ورد " + label, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink, modifier = Modifier.weight(1f))
-                        // نقص
-                        Box(
-                            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.raised)
-                                .border(1.dp, AlColors.line2, RoundedCornerShape(9.dp))
-                                .clickable { settings.setKhatmaWird(key, (n - 1).coerceAtLeast(0)); revision++ },
-                            contentAlignment = Alignment.Center
-                        ) { Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.ink) }
-                        Text(
-                            ar2(n),
-                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
-                            modifier = Modifier.width(40.dp), textAlign = TextAlign.Center
-                        )
-                        // زود
-                        Box(
-                            Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.gold)
-                                .clickable { settings.setKhatmaWird(key, n + 1); revision++ },
-                            contentAlignment = Alignment.Center
-                        ) { Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                val prayerSum = settings.khatmaDailyTotal
-                Text(
-                    "إجمالى الصلوات " + ar2(prayerSum) + " صفحة = " + juzText(prayerSum) + " جزء",
-                    fontSize = 12.sp, color = AlColors.ink2
-                )
-                Spacer(Modifier.height(16.dp))
-                Spacer(Modifier.height(4.dp))
-                if (left == 0 && Khatma.started(settings)) {
-                    Spacer(Modifier.height(14.dp))
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
-                            .border(1.dp, AlColors.gold2, RoundedCornerShape(14.dp)).padding(14.dp)
-                    ) {
-                        Column {
-                            Text(
-                                com.almuslim.app.data.Strings.t("تمت الختمة — تقبّل الله"),
-                                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
-                            )
-                            val doneAt = settings.khatmaDoneAt
-                            if (doneAt > 0L) {
-                                val d = java.time.Instant.ofEpochMilli(doneAt)
-                                    .atZone(com.almuslim.app.prayer.PrayerCalc.ZONE).toLocalDate()
-                                Text(
-                                    "خلصتها فى " + ar2(d.dayOfMonth) + "/" + ar2(d.monthValue) + "/" + ar2(d.year),
-                                    fontSize = 12.sp, color = AlColors.ink2
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Box(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.gold)
-                                    .clickable {
-                                        settings.khatmaDoneAt = 0L
-                                        Khatma.start(settings, daily.coerceAtLeast(1), 1)
-                                        revision++
-                                    }.padding(vertical = 11.dp),
-                                contentAlignment = Alignment.Center
-                            ) { Text(com.almuslim.app.data.Strings.t("ابدأ ختمة جديدة"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
+    Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState(scrollStart))) {
+        // اختيار الطريقة
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.raised)
+                .padding(4.dp)
+        ) {
+            listOf("juz" to "بالجزء", "pages" to "بالصفحات").forEach { (key, label) ->
+                val on = mode == key
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                        .background(if (on) AlColors.gold else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable {
+                            settings.wirdMode = key
+                            settings.wirdAmount = if (key == "juz") 1 else 4
+                            revision++
                         }
-                    }
-                }
-            }
-                if (!running) {
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(14.dp))
-                            .background(AlColors.gold)
-                            .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                            .clickable {
-                                val startPages = settings.khatmaDailyTotal.coerceAtLeast(1)
-                                Khatma.start(settings, startPages, currentPage.coerceIn(1, Khatma.TOTAL))
-                                revision++
-                                // «ابدأ الختمة» بيفتح الصفحه اللى عليها الدور
-                                onGo(nextPage)
-                                onClose()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) { Text("ابدأ الختمة", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
-                    Spacer(Modifier.height(6.dp))
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        "هيبدأ من صفحة " + ar2((currentPage + 1).coerceAtMost(Khatma.TOTAL)) + " بورد " +
-                            ar2(settings.khatmaDailyTotal.coerceAtLeast(1)) + " صفحة",
-                        fontSize = 11.5.sp, color = AlColors.ink3
+                        com.almuslim.app.data.Strings.t(label),
+                        fontSize = 14.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        color = if (on) AlColors.goldInk else AlColors.ink2
                     )
                 }
-                if (running) {
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
-                            .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp)).padding(14.dp)
-                    ) {
-                        Column {
-                            Text(
-                                wird?.let { "ورد " + it.label + ": صفحة " + ar2(it.pages.first) + " – " + ar2(it.pages.last) }
-                                    ?: if (left == 0) "خلصت الختمة" else "مفيش ورد محدد",
-                                fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                if (todayRange != null) "الختمة فى " + ar2(daysLeft) + " يوم" else if (left == 0) "تمت الختمة" else "",
-                                fontSize = 12.sp, color = AlColors.ink2
-                            )
-                        }
-                    }
-                    todayRange?.let { range ->
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(
-                                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(AlColors.gold)
-                                    .border(2.dp, AlColors.gold2, RoundedCornerShape(14.dp))
-                                    .clickable { onGo(range.first); onClose() },
-                                contentAlignment = Alignment.Center
-                            ) { Text("إذهب للوِرد", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk) }
-                            Box(
-                                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(AlColors.ink)
-                                    .clickable {
-                                        if (wird != null && settings.completeKhatmaWird(wird.slotAt, range.last)) {
-                                            onAdvance(range.last)
-                                            if (range.last >= Khatma.TOTAL) settings.khatmaDoneAt = System.currentTimeMillis()
-                                            revision++
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) { Text("أنتهيت من الوِرد", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.bg) }
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Box(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                            .border(1.dp, AlColors.red.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                            .clickable { Khatma.reset(settings); revision++ }
-                            .padding(vertical = 11.dp),
-                        contentAlignment = Alignment.Center
-                    ) { Text(com.almuslim.app.data.Strings.t("إلغاء الختمة"), fontSize = 13.sp, color = AlColors.red) }
-                }
             }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // الورد
+        Text(com.almuslim.app.data.Strings.t("وردك اليومي"), fontSize = 13.sp, color = AlColors.ink3)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp))
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val max = if (mode == "juz") 10 else 60
+            StepButton("-") {
+                settings.wirdAmount = (amount - 1).coerceAtLeast(1)
+                revision++
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    ar2(amount) + " " + (if (mode == "juz") "جزء" else "صفحة"),
+                    fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
+                )
+                Text(
+                    if (mode == "juz") "يعني " + ar2(pages) + " صفحة في اليوم" else "في اليوم",
+                    fontSize = 12.sp, color = AlColors.ink3
+                )
+            }
+            StepButton("+") {
+                settings.wirdAmount = (amount + 1).coerceAtMost(max)
+                revision++
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        // عدد الأيام
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AlColors.goldWash)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                com.almuslim.app.data.Strings.t("تختم المصحف في"),
+                fontSize = 12.5.sp, color = AlColors.ink2
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                ar2(days) + " " + (if (days == 1) "يوم" else if (days == 2) "يومين" else if (days <= 10) "أيام" else "يوم"),
+                fontSize = 30.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                ar2(pages) + " صفحة كل يوم من " + ar2(total),
+                fontSize = 11.5.sp, color = AlColors.ink3
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            com.almuslim.app.data.Strings.t("الجزء = ٢٠ صفحة. تقدر تغيّر وردك في أي وقت."),
+            fontSize = 11.5.sp, color = AlColors.ink3
+        )
+    }
+}
+
+@Composable
+private fun StepButton(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(AlColors.raised)
+            .border(1.dp, AlColors.line2, RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+    }
 }
 
 @Composable

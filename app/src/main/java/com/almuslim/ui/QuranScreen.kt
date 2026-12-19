@@ -370,6 +370,10 @@ internal fun MushafPage(
     DisposableEffect(page) { onDispose { QuranAudio.stop() } }
     val lines = pages.getOrNull(page - 1) ?: emptyList()
     val pageMeta = meta[page]
+    val juzPos = remember { runCatching {
+        val starts = com.almuslim.app.data.Khatma.juzStartPages(context)
+        (1..30).associateWith { j -> com.almuslim.app.data.Khatma.juzPagePosition(starts, starts[j] ?: 1) }
+    }.getOrDefault(emptyMap()) }
     val surah = SURAHS.firstOrNull { it.n == (pageMeta?.surah ?: 1) }
     var drag by remember(page) { mutableStateOf(0f) }
     var boxTopPx by remember(page) { mutableStateOf(0f) }
@@ -458,7 +462,10 @@ internal fun MushafPage(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    pageMeta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: "",
+                    pageMeta?.let {
+                        val pos = juzPos[it.juz]?.let { (p, t) -> " · " + ar(p) + "/" + ar(t) } ?: ""
+                        "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
+                    } ?: "",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = AlColors.marker,
@@ -1164,6 +1171,10 @@ internal fun MushafImagePage(
     val cropY0 = crop?.third ?: 0
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
     val meta = remember(page) { Quran.pageMeta(context)[page] }
+    val juzPosHead = remember { runCatching {
+        val starts = com.almuslim.app.data.Khatma.juzStartPages(context)
+        (1..30).associateWith { j -> com.almuslim.app.data.Khatma.juzPagePosition(starts, starts[j] ?: 1) }
+    }.getOrDefault(emptyMap()) }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
     val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
     val head = heads.firstOrNull()
@@ -1236,7 +1247,10 @@ internal fun MushafImagePage(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    (meta?.let { "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" } ?: ""),
+                    (meta?.let {
+                        val pos = juzPosHead[it.juz]?.let { (p, t) -> " · " + ar(p) + "/" + ar(t) } ?: ""
+                        "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
+                    } ?: ""),
                     color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
                 )
             }

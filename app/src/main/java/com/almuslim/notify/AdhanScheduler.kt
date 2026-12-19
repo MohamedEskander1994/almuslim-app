@@ -60,7 +60,8 @@ object AdhanScheduler {
     @Synchronized
     fun reschedule(context: Context, settings: Settings, now: ZonedDateTime = ZonedDateTime.now(PrayerCalc.ZONE)) {
         val used = HashSet<Int>()
-        val governorate = settings.governorate
+        // نفس المصدر اللي الشاشة بتستخدمه (مكان الجهاز/المدينة) عشان العرض والأذان ما يختلفوش
+        val governorate = settings.place
         val enabled = settings.enabled
         val method = settings.calcMethod
         val hanafi = settings.asrHanafi
@@ -69,7 +70,7 @@ object AdhanScheduler {
 
         for (dayOffset in 0 until DAYS_AHEAD) {
             val date = now.toLocalDate().plusDays(dayOffset.toLong())
-            val entries = PrayerCalc.timesFor(date, governorate.lat, governorate.lng, method, hanafi)
+            val entries = PrayerCalc.timesFor(date, governorate.lat, governorate.lng, method, hanafi, settings.zone)
             for (entry in entries) {
                 if (entry.key !in enabled) continue
                 if (settings.adhanOn && entry.at.isAfter(now)) {
@@ -82,7 +83,7 @@ object AdhanScheduler {
                     }
                 }
                 if (settings.remindBefore) {
-                    val remindAt = entry.at.minusMinutes(10)
+                    val remindAt = entry.at.minusMinutes(settings.remindBeforeMinutes.toLong())
                     if (remindAt.isAfter(now)) {
                         val code = codeFor(date, entry.key, true)
                         schedule(context, entry, remindAt, code, reminder = true)

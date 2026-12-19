@@ -11,7 +11,10 @@ import java.time.ZonedDateTime
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        AdhanScheduler.reschedule(context, Settings(context), ZonedDateTime.now(PrayerCalc.ZONE))
+        val settings = Settings(context)
+        // المنطقة الزمنية بتتحفظ في الإعدادات، وبعد إعادة التشغيل لازم تتقرا قبل أي جدولة
+        PrayerCalc.ZONE = settings.zone
+        AdhanScheduler.reschedule(context, settings, ZonedDateTime.now(PrayerCalc.ZONE))
         AdhkarReminder.rescheduleAll(context)
     }
 }

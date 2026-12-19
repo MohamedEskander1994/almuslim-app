@@ -15,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +64,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
 
@@ -95,7 +98,7 @@ private fun ar(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u0
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManage: Boolean = false) {
+fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManage: Boolean = false, initialBlackout: Boolean = false) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tasbeeh", Context.MODE_PRIVATE) }
     var customs by remember { mutableStateOf(loadCustoms(prefs)) }
@@ -122,6 +125,8 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     // تابات المسبحة: التسبيح / المزيد
     // 0 = التسبيح، 1 = إضافة، 2 = المزيد
     var tab by remember { mutableStateOf(if (initialManage) 1 else if (initialMore) 2 else 0) }
+    // وضع التعتيم: الشاشة تبقى سودا والعد شغال باللمس، والضغط المطوّل يرجّعها
+    var blackout by remember { mutableStateOf(initialBlackout) }
     // زرارين منفصلين: الهزاز والتكة، كل واحد بيتفتح ويتقفل لوحده والاختيار محفوظ
     var haptic by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
@@ -134,6 +139,23 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     }
     val tick = remember { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 40) }.getOrNull() }
     DisposableEffect(Unit) { onDispose { runCatching { tick?.release() } } }
+    fun tap() {
+        if (count < target && allPresets.isNotEmpty() && (chosenId.isBlank() || chosenId == chosen.id)) {
+            val nextCount = count + 1
+            count = nextCount
+            val dayKey = "day_" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            val editor = prefs.edit().putInt("count_" + chosen.id, nextCount)
+                .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
+            val next = if (nextCount == target) nextUnfinished() else null
+            if (next != null) editor.putString("chosen", next.id)
+            editor.apply()
+            if (next != null) chosenId = next.id
+            if (sound) runCatching { com.almuslim.app.data.ClickSound.play(context) }
+            if (haptic && nextCount == target && com.almuslim.app.data.Settings(context).adhkarVibrate) {
+                runCatching { com.almuslim.app.data.Haptics.strong(context) }
+            }
+        }
+    }
     // Handle a completed selection left by an older app version, or picked from the list.
     LaunchedEffect(tab, chosen.id, complete, listComplete, allPresets) {
         if (tab == 0 && complete && !listComplete) {
@@ -146,6 +168,20 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
 
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
+            if (blackout) {
+                // شاشة سودا: أي لمسة بتعدّ، والضغط المطوّل (أو الزرار الخافت) بيرجّع الشاشة
+                Box(
+                    Modifier.fillMaxSize().zIndex(1f)
+                        .background(androidx.compose.ui.graphics.Color.Black)
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { tap() },
+                                onLongPress = { blackout = false }
+                            )
+                        }
+                ) {
+                }
+            }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -154,27 +190,28 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 ScreenHead(title = com.almuslim.app.data.Strings.t("المسبحة"), iconRes = com.almuslim.app.R.drawable.ic_obj_tasbeeh, onBack = null)
+                if (tab == 0 && allPresets.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.clip(RoundedCornerShape(999.dp)).background(AlColors.card)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(999.dp))
+                            .clickable { blackout = true }
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("◐", fontSize = 14.sp, color = AlColors.gold)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            com.almuslim.app.data.Strings.t("تعتيم الشاشة"),
+                            fontSize = 12.5.sp, color = AlColors.ink2, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
 
 
                 if (tab == 0) {
                     Box(
-                        Modifier.fillMaxWidth().weight(1f).testTag("tasbeeh-count-area").clickable {
-                            if (count < target && allPresets.isNotEmpty() && (chosenId.isBlank() || chosenId == chosen.id)) {
-                                val nextCount = count + 1
-                                count = nextCount
-                                val dayKey = "day_" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                                val editor = prefs.edit().putInt("count_" + chosen.id, nextCount)
-                                    .putInt(dayKey, prefs.getInt(dayKey, 0) + 1)
-                                val next = if (nextCount == target) nextUnfinished() else null
-                                if (next != null) editor.putString("chosen", next.id)
-                                editor.apply()
-                                if (next != null) chosenId = next.id
-                                if (sound) runCatching { com.almuslim.app.data.ClickSound.play(context) }
-                                if (haptic && nextCount == target && com.almuslim.app.data.Settings(context).adhkarVibrate) {
-                                    runCatching { com.almuslim.app.data.Haptics.strong(context) }
-                                }
-                            }
-                        },
+                        Modifier.fillMaxWidth().weight(1f).testTag("tasbeeh-count-area").clickable { tap() },
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -58,13 +58,30 @@ class Settings(context: Context) {
             return if (countryAr.isBlank() || cityAr.isBlank()) cityAr else "$cityAr · $countryAr"
         }
 
-    /** المنطقة الزمنية المستخدمة فى حساب المواقيت. */
+    /** التوقيت الصيفي: "auto" يتبع قواعد المنطقة، "on" يزوّد ساعة، "off" يثبّت على التوقيت الشتوي. */
+    var dstMode: String
+        get() = prefs.getString("dst_mode", "auto") ?: "auto"
+        set(value) = prefs.edit { putString("dst_mode", value) }
+
+    /** المنطقة الزمنية المستخدمة فى حساب المواقيت (بتحترم اختيار التوقيت الصيفي). */
     val zone: java.time.ZoneId
         get() {
-            if (useDeviceZone) return java.time.ZoneId.systemDefault()
-            val tz = Places.city(appContext, countryIso, cityName)?.tz
-            return runCatching { java.time.ZoneId.of(tz ?: "Africa/Cairo") }.getOrElse { java.time.ZoneId.of("Africa/Cairo") }
+            val base = if (useDeviceZone) java.time.ZoneId.systemDefault()
+            else {
+                val tz = Places.city(appContext, countryIso, cityName)?.tz
+                runCatching { java.time.ZoneId.of(tz ?: "Africa/Cairo") }.getOrElse { java.time.ZoneId.of("Africa/Cairo") }
+            }
+            val standard = base.rules.getStandardOffset(java.time.Instant.now()).totalSeconds
+            return when (dstMode) {
+                "on" -> java.time.ZoneOffset.ofTotalSeconds(standard + 3600)
+                "off" -> java.time.ZoneOffset.ofTotalSeconds(standard)
+                else -> base
+            }
         }
+
+    /** هل التوقيت الصيفي مطبّق دلوقتي فعليًا؟ */
+    fun dstActive(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): Boolean =
+        zone.rules.getOffset(now.toInstant()).totalSeconds > zone.rules.getStandardOffset(now.toInstant()).totalSeconds
 
     /** طريقة الحساب: اختيار المستخدم لو موجود، وإلا الافتراضى حسب الدولة. */
     var calcMethodOverride: String
@@ -270,6 +287,22 @@ class Settings(context: Context) {
         bookmarks = if (added) setOf(page) else emptySet()
         return added
     }
+
+    /** طريقة الورد اليومي: "juz" أو "pages"، وكميته. */
+    var wirdMode: String
+        get() = prefs.getString("wird_mode", "pages") ?: "pages"
+        set(value) = prefs.edit { putString("wird_mode", value) }
+
+    var wirdAmount: Int
+        get() = prefs.getInt("wird_amount", 4)
+        set(value) {
+            val n = value.coerceIn(1, 60)
+            prefs.edit {
+                putInt("wird_amount", n)
+                // الورد بالصفحات محفوظ كمان عشان باقي الحسابات (التقدم/الباقي) تفضل مظبوطة
+                putInt("khatma_daily", if (wirdMode == "juz") n * 20 else n)
+            }
+        }
 
     var khatmaDaily: Int
         get() = prefs.getInt("khatma_daily", 0)

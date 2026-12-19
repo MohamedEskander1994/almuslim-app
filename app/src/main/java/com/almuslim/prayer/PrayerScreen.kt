@@ -66,6 +66,7 @@ data class PrayerUiState(
     val enabled: Set<String> = setOf("fajr", "dhuhr", "asr", "maghrib", "isha"),
     val remindBefore: Boolean = true,
     val remindMinutes: Int = 10,
+    val dstOn: Boolean = false,
     val adhanOn: Boolean = true,
     val calcMethodId: String = "egypt",
     val asrHanafi: Boolean = false,
@@ -171,6 +172,7 @@ fun PrayerScreen(
     onOpenSettings: () -> Unit = {},
     onSelectMethod: (String) -> Unit = {},
     onToggleAsrMadhab: () -> Unit = {},
+    onToggleDst: () -> Unit = {},
     onDetectLocation: () -> Unit = {},
     onSelectPlace: ((String, String) -> Unit)? = null,
     currentIso: String = "EG",
@@ -287,6 +289,18 @@ fun PrayerScreen(
                     ValueRow(com.almuslim.app.data.Strings.t("طريقة الحساب"), method.name) { showMethods.value = true }
                     HorizontalDivider(color = AlColors.line, thickness = 1.dp)
                     ValueRow(com.almuslim.app.data.Strings.t("مذهب العصر"), if (state.asrHanafi) com.almuslim.app.data.Strings.t("حنفي") else com.almuslim.app.data.Strings.t("شافعي")) { onToggleAsrMadhab() }
+                    HorizontalDivider(color = AlColors.line, thickness = 1.dp)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(com.almuslim.app.data.Strings.t("التوقيت الصيفي"), fontSize = 15.sp, color = AlColors.ink)
+                            Text(
+                                if (state.dstOn) com.almuslim.app.data.Strings.t("مطبّق — المواقيت متقدّمة ساعة")
+                                else com.almuslim.app.data.Strings.t("مقفول — المواقيت على التوقيت الشتوي"),
+                                style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                            )
+                        }
+                        GlossySwitch(checked = state.dstOn, onCheckedChange = { onToggleDst() })
+                    }
 
                 }
             }

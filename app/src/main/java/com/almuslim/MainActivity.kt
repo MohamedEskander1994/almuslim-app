@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
                             enabled = settings.enabled,
                             remindBefore = settings.remindBefore,
                             remindMinutes = settings.remindBeforeMinutes,
+                            dstOn = settings.dstActive(),
                             adhanOn = settings.adhanOn,
                             calcMethodId = settings.calcMethodId,
                             asrHanafi = settings.asrHanafi
@@ -190,6 +191,10 @@ class MainActivity : ComponentActivity() {
                 }
                 var tab by remember { mutableStateOf(if (intent.getBooleanExtra("openRadio", false)) AlTab.Radio else if (intent.getStringExtra("openAdhkar") != null) AlTab.Adhkar else AlTab.Home) }
                 var section by remember { mutableStateOf<String?>(null) }
+                // رجوع التطبيق من الخلفية يفتح على الرئيسية على طول
+                androidx.compose.runtime.LaunchedEffect(homeSignal.value) {
+                    if (homeSignal.value > 0) { tab = AlTab.Home; section = null }
+                }
                 var adhkarRequest by remember { mutableStateOf<String?>(null) }
                 androidx.compose.runtime.LaunchedEffect(notificationOpen) {
                     if (notificationOpen > 0) { section = null; tab = AlTab.Radio }
@@ -278,7 +283,7 @@ class MainActivity : ComponentActivity() {
                     LibraryScreen(onBack = { section = null })
                 } else if (section == "settings") {
                     SettingsScreen(onBack = {
-                        state = state.copy(governorate = settings.place, enabled = settings.enabled, remindBefore = settings.remindBefore, adhanOn = settings.adhanOn, calcMethodId = settings.calcMethodId, asrHanafi = settings.asrHanafi)
+                        state = state.copy(governorate = settings.place, enabled = settings.enabled, remindBefore = settings.remindBefore, remindMinutes = settings.remindBeforeMinutes, adhanOn = settings.adhanOn, calcMethodId = settings.calcMethodId, asrHanafi = settings.asrHanafi, dstOn = settings.dstActive())
                         section = null
                     })
                 } else when (tab) {
@@ -320,6 +325,13 @@ class MainActivity : ComponentActivity() {
                         onSelectMethod = { id ->
                             state = state.copy(calcMethodId = id)
                             settings.calcMethodId = id
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                        },
+                        onToggleDst = {
+                            val wasOn = settings.dstActive()
+                            settings.dstMode = if (wasOn) "off" else "on"
+                            com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+                            state = state.copy(dstOn = settings.dstActive())
                             AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
                         },
                         onToggleAsrMadhab = {
@@ -448,6 +460,18 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) hideSystemBars()
     }
 
+    /** بيتزوّد كل مرة التطبيق يرجع من الخلفية — الشاشة بترجع للرئيسية. */
+    private val homeSignal = androidx.compose.runtime.mutableStateOf(0)
+    private var wasStopped = false
+
+    override fun onStart() {
+        super.onStart()
+        if (wasStopped) {
+            wasStopped = false
+            homeSignal.value = homeSignal.value + 1
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         if (AdhanPlayer.playing) AdhanPlayer.stop(this)
@@ -467,6 +491,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        wasStopped = true
         io.execute { com.almuslim.app.data.Cloud.push(this) }
         AdhanScheduler.rescheduleAsync(this, settings)
     }
