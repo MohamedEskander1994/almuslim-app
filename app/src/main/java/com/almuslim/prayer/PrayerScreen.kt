@@ -850,20 +850,19 @@ private fun RemindRow(checked: Boolean, minutes: Int, onCheckedChange: () -> Uni
             Text(com.almuslim.app.data.Strings.t(title), fontWeight = FontWeight.SemiBold, color = AlColors.ink)
             Text(com.almuslim.app.data.Strings.t(sub), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = AlColors.ink2)
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            val blocked = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
-            if (blocked) {
+            val notifBlocked = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+            val exactBlocked = com.almuslim.app.ui.exactAlarmsBlocked(ctx)
+            if (notifBlocked || exactBlocked) {
                 Text(
-                    com.almuslim.app.data.Strings.t("الإشعارات مقفولة للتطبيق — افتح الإعدادات وفعّلها"),
+                    com.almuslim.app.data.Strings.t(
+                        if (notifBlocked) "الإشعارات مقفولة للتطبيق — افتح الإعدادات وفعّلها"
+                        else "«المنبهات والتذكيرات» مقفولة — التنبيه ممكن يتأخر. اضغط للفتح"
+                    ),
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                     color = AlColors.red,
                     modifier = Modifier.clickable {
-                        runCatching {
-                            ctx.startActivity(
-                                android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
+                        if (notifBlocked) com.almuslim.app.ui.openAppNotificationSettings(ctx)
+                        else com.almuslim.app.ui.openExactAlarmSettings(ctx)
                     }
                 )
             }
