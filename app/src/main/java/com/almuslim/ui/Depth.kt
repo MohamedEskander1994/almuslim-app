@@ -81,3 +81,37 @@ fun Modifier.cardDepth(
             .clip(shape).background(base).border(1.dp, AlColors.line, shape)
     }
 }
+
+/** لوح كريستال: تعبئة زجاجية + حافة ضوء رفيعة + توهج داخلي من فوق. */
+fun Modifier.crystalPanel(
+    shape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    fill: Color = AlColors.card,
+    radiusDp: Dp = 26.dp
+): Modifier {
+    val dark = AlColors.dark
+    val shade = if (dark) Color.Black else Color(0xFF6B5A38)
+    val top = if (dark) tint(fill, Color.White, 0.10f) else tint(fill, Color(0xFFFFFDF4), 0.45f)
+    val bottom = if (dark) tint(fill, Color.Black, 0.18f) else tint(fill, Color(0xFFC9AE7C), 0.10f)
+    val rim = if (dark)
+        Brush.verticalGradient(listOf(Color(0xB3F3E3BC), Color(0x3DE7C179), Color(0x8CE7C179)))
+    else
+        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0x3DC8A24A), Color(0x99B98F3E)))
+    return this
+        .shadow(
+            12.dp, shape, clip = false,
+            ambientColor = shade.copy(alpha = if (dark) 0.50f else 0.32f),
+            spotColor = shade.copy(alpha = if (dark) 0.55f else 0.42f)
+        )
+        .clip(shape)
+        .background(Brush.verticalGradient(listOf(top, fill, bottom)))
+        .border(1.dp, rim, shape)
+        .drawBehind {
+            val inset = 2.dp.toPx()
+            drawRoundRect(
+                color = Color.White.copy(alpha = if (dark) 0.055f else 0.20f),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2, size.height * 0.42f),
+                cornerRadius = CornerRadius(radiusDp.toPx() - inset)
+            )
+        }
+}

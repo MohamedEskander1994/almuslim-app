@@ -127,7 +127,7 @@ fun HomeScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 96.dp)
+                    .padding(top = 16.dp, bottom = 112.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -148,7 +148,7 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                SimpleHero(hijri.third, hijri.second, hijri.first, Modifier.fullBleed(16.dp))
+                SimpleHero(hijri.third, hijri.second, hijri.first, Modifier)
 
                 Spacer(Modifier.height(14.dp))
                 PrayerTimesCard(
@@ -338,11 +338,12 @@ private fun SimpleHero(day: Int, month: String, year: Int, modifier: Modifier = 
     }
     // ذهبي غامق على الكريم للتباين، وذهبي فاتح في الليلي
     val ayahInk = if (AlColors.dark) androidx.compose.ui.graphics.Color(0xFFF7DFA6) else androidx.compose.ui.graphics.Color(0xFF94631A)
+    val dateInk = if (AlColors.dark) androidx.compose.ui.graphics.Color(0xFFE0B457) else androidx.compose.ui.graphics.Color(0xFF9A6B1C)
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-            .padding(top = 18.dp, bottom = 14.dp),
+            .crystalPanel(RoundedCornerShape(26.dp), AlColors.card)
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -361,22 +362,10 @@ private fun SimpleHero(day: Int, month: String, year: Int, modifier: Modifier = 
             arabicDigits("$day") + " " + month + " " + arabicDigits("$year") + " هـ",
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = AlColors.ink2,
+            color = dateInk,
             textAlign = TextAlign.Center,
             style = TextStyle(textDirection = TextDirection.Rtl),
             modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(10.dp))
-        Box(
-            Modifier.fillMaxWidth().height(1.dp).background(
-                Brush.horizontalGradient(
-                    listOf(
-                        AlColors.gold.copy(alpha = 0f),
-                        AlColors.gold.copy(alpha = 0.55f),
-                        AlColors.gold.copy(alpha = 0f)
-                    )
-                )
-            )
         )
     }
 }
@@ -424,67 +413,53 @@ private fun SmallPrayerCard(
 @Composable
 private fun CircleItem(item: Circle, onOpenSection: (String) -> Unit) {
     val dark = AlColors.dark
-    val rimTop = if (dark) androidx.compose.ui.graphics.Color(0xFF7A6636) else androidx.compose.ui.graphics.Color(0xFFFFFDF6)
-    val rimBottom = if (dark) androidx.compose.ui.graphics.Color(0xFF0B1220) else androidx.compose.ui.graphics.Color(0xFFC9B183)
-    val faceTop = if (dark) androidx.compose.ui.graphics.Color(0xFF2E3A56) else androidx.compose.ui.graphics.Color(0xFFFFFDF4)
-    val faceBottom = if (dark) androidx.compose.ui.graphics.Color(0xFF141D30) else androidx.compose.ui.graphics.Color(0xFFEDDCB6)
+    val faceTop = if (dark) androidx.compose.ui.graphics.Color(0x3DFFFFFF) else androidx.compose.ui.graphics.Color(0xCCFFFFFF)
+    val faceBottom = if (dark) androidx.compose.ui.graphics.Color(0x14FFFFFF) else androidx.compose.ui.graphics.Color(0x8CEDDCB6)
+    val rim = androidx.compose.ui.graphics.Brush.verticalGradient(
+        listOf(
+            if (dark) androidx.compose.ui.graphics.Color(0xB3F3E3BC) else androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+            if (dark) androidx.compose.ui.graphics.Color(0x3DE7C179) else androidx.compose.ui.graphics.Color(0x3DC8A24A),
+            if (dark) androidx.compose.ui.graphics.Color(0x8CE7C179) else androidx.compose.ui.graphics.Color(0x99B98F3E)
+        )
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(Brush.verticalGradient(listOf(rimTop, rimBottom)))
-                    .clickable { onOpenSection(item.key) },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(2.4.dp)
-                        .clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(faceTop, faceBottom)))
-                )
-                // حافة داخلية غامقة تحت (عمق) + لمعة فوق
-                androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
-                    drawCircle(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                androidx.compose.ui.graphics.Color(0x00FFFFFF),
-                                androidx.compose.ui.graphics.Color(0x00FFFFFF),
-                                androidx.compose.ui.graphics.Color(0x33A07C3C)
-                            )
+        Box(
+            Modifier
+                .size(62.dp)
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(faceTop, faceBottom)))
+                .border(1.4.dp, rim, CircleShape)
+                .clickable { onOpenSection(item.key) },
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            androidx.compose.ui.graphics.Color(0xCCFFFFFF),
+                            androidx.compose.ui.graphics.Color(0x33FFFFFF),
+                            androidx.compose.ui.graphics.Color(0x00FFFFFF)
                         ),
-                        radius = size.width * 0.47f
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                androidx.compose.ui.graphics.Color(0xCCFFFFFF),
-                                androidx.compose.ui.graphics.Color(0x4DFFFFFF),
-                                androidx.compose.ui.graphics.Color(0x00FFFFFF)
-                            ),
-                            center = androidx.compose.ui.geometry.Offset(size.width * 0.33f, size.height * 0.24f),
-                            radius = size.width * 0.5f
-                        ),
-                        radius = size.width * 0.5f,
-                        center = androidx.compose.ui.geometry.Offset(size.width * 0.33f, size.height * 0.24f)
-                    )
-                }
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(id = objIcon(item.key)),
-                    contentDescription = item.label,
-                    modifier = Modifier.size(OBJ_ICON_SIZE)
+                        center = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.24f),
+                        radius = size.width * 0.55f
+                    ),
+                    radius = size.width * 0.55f,
+                    center = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.24f)
                 )
             }
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = objIcon(item.key)),
+                contentDescription = item.label,
+                modifier = Modifier.size(OBJ_ICON_SIZE)
+            )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(5.dp))
         Text(
             item.label,
             style = MaterialTheme.typography.labelMedium,
             color = AlColors.ink2,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
+            maxLines = 1,
             textAlign = TextAlign.Center,
             lineHeight = 14.sp
         )
@@ -496,67 +471,67 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
     val context = LocalContext.current
     val state = remember(now) { AdhkarState.of(context, now) }
     val evening = state.period == AdhkarState.Period.EVENING
-    Column(
-        Modifier.fillMaxWidth().cardDepth(depth, RoundedCornerShape(22.dp), AlColors.card)
-            .clickable { onClick(if (evening) "evening" else "morning") }.padding(16.dp)
+    Row(
+        Modifier.fillMaxWidth().crystalPanel(RoundedCornerShape(24.dp), AlColors.card)
+            .clickable { onClick(if (evening) "evening" else "morning") }
+            .padding(horizontal = 16.dp, vertical = 19.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"), fontWeight = FontWeight.Bold, color = AlColors.ink)
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // دايرة زجاج فيها أيقونة الأذكار، وعلامة صح لما يخلص أذكار النهارده
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Text(
+                if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"),
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink,
+                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                if (state.done) "تم · " + arCount(state.total) + " ذكرًا"
+                else if (state.started) arCount(state.index) + " من " + arCount(state.total)
+                else arCount(state.total) + " ذكرًا",
+                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3,
+                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        // دايرة زجاج فيها أيقونة الأذكار، وعلامة صح لما يخلص أذكار النهارده
+        Box(
+            Modifier.size(46.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
+                .border(1.2.dp, AlColors.line2, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_adhkar),
+                contentDescription = null,
+                modifier = Modifier.size(38.dp)
+            )
+        }
+        // علامة الصح عنصر مستقل فى آخر الكارت على الشمال، مش على الأيقونة
+        if (state.done) {
+            Spacer(Modifier.width(10.dp))
             Box(
-                Modifier.size(46.dp).clip(CircleShape)
-                    .background(Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x1FFFFFFF))))
-                    .border(1.4.dp, Color(0x99FFFFFF), CircleShape),
+                Modifier.size(26.dp).clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2F8A6E), Color(0xFF1F6E6A))))
+                    .border(1.dp, Color(0x66FFFFFF), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_adhkar),
-                    contentDescription = null,
-                    modifier = Modifier.size(38.dp)
-                )
-                if (state.done) {
-                    Box(
-                        Modifier.matchParentSize().clip(CircleShape)
-                            .background(Color(0xB31F6E6A)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
-                            val w = size.width
-                            val p = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w * 0.12f, w * 0.55f)
-                                lineTo(w * 0.40f, w * 0.82f)
-                                lineTo(w * 0.90f, w * 0.20f)
-                            }
-                            drawPath(
-                                p,
-                                color = Color(0xFFFFF7E6),
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                                    width = w * 0.14f,
-                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                                    join = androidx.compose.ui.graphics.StrokeJoin.Round
-                                )
-                            )
-                        }
+                androidx.compose.foundation.Canvas(Modifier.size(15.dp)) {
+                    val w = size.width
+                    val p = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * 0.10f, w * 0.55f)
+                        lineTo(w * 0.40f, w * 0.84f)
+                        lineTo(w * 0.92f, w * 0.18f)
                     }
+                    drawPath(
+                        p,
+                        color = Color(0xFFFFF7E6),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = w * 0.18f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                            join = androidx.compose.ui.graphics.StrokeJoin.Round
+                        )
+                    )
                 }
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    when {
-                        state.done -> if (evening) com.almuslim.app.data.Strings.t("خلصت أذكار المساء") else com.almuslim.app.data.Strings.t("خلصت أذكار الصباح")
-                        state.started -> if (evening) com.almuslim.app.data.Strings.t("كمّل أذكار المساء") else com.almuslim.app.data.Strings.t("كمّل أذكار الصباح")
-                        else -> if (evening) com.almuslim.app.data.Strings.t("ابدأ أذكار المساء") else com.almuslim.app.data.Strings.t("ابدأ أذكار الصباح")
-                    },
-                    fontWeight = FontWeight.SemiBold, color = AlColors.ink
-                )
-                Text(
-                    if (state.done) "تم · " + arCount(state.total) + " ذكرًا"
-                    else if (state.started) arCount(state.index) + " من " + arCount(state.total)
-                    else arCount(state.total) + " ذكرًا",
-                    style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3
-                )
             }
         }
     }
@@ -566,69 +541,42 @@ private fun arCount(n: Int): String = n.toString().map { c -> if (c in '0'..'9')
 
 @Composable
 private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().cardDepth(depth, RoundedCornerShape(22.dp), AlColors.card)
-            .clickable { onClick() }.padding(16.dp)
+    val rctx = LocalContext.current
+    val rprefs = remember(rctx) { com.almuslim.app.data.Settings(rctx) }
+    val lastPage = rprefs.lastPage
+    val started = lastPage > 1
+    val surahName = remember(lastPage) {
+        val n = runCatching { com.almuslim.app.data.Quran.pageMeta(rctx)[lastPage]?.surah }.getOrNull()
+        com.almuslim.app.data.SURAHS.firstOrNull { it.n == n }?.name
+    }
+    Row(
+        Modifier.fillMaxWidth().crystalPanel(RoundedCornerShape(24.dp), AlColors.card)
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 19.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
-                contentDescription = null,
-                modifier = Modifier.size(46.dp)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Text(
+                if (started) com.almuslim.app.data.Strings.t("أكمل القراءة من المصحف")
+                else com.almuslim.app.data.Strings.t("أقرأ من المصحف"),
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink,
+                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.width(8.dp))
-            val rctx = LocalContext.current
-            val rprefs = remember(rctx) { com.almuslim.app.data.Settings(rctx) }
-            val lastPage = rprefs.lastPage
-            val started = lastPage > 1
-            val surahName = remember(lastPage) {
-                val n = runCatching { com.almuslim.app.data.Quran.pageMeta(rctx)[lastPage]?.surah }.getOrNull()
-                com.almuslim.app.data.SURAHS.firstOrNull { it.n == n }?.name
-            }
-            Column {
-                Text(
-                    if (started) com.almuslim.app.data.Strings.t("أكمل القراءة من المصحف")
-                    else com.almuslim.app.data.Strings.t("أقرأ من المصحف"),
-                    fontWeight = FontWeight.Bold, color = AlColors.ink
-                )
-                Text(
-                    if (started) (surahName ?: com.almuslim.app.data.Strings.t("المصحف")) + " · " +
-                        com.almuslim.app.data.Strings.t("صفحة ") + arCount(lastPage)
-                    else com.almuslim.app.data.Strings.t("ابدأ من أول المصحف"),
-                    style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3
-                )
-            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                if (started) (surahName ?: com.almuslim.app.data.Strings.t("المصحف")) + " · " +
+                    com.almuslim.app.data.Strings.t("صفحة ") + arCount(lastPage)
+                else com.almuslim.app.data.Strings.t("ابدأ من أول المصحف"),
+                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3,
+                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+            )
         }
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(AlColors.raised))
-        Spacer(Modifier.height(12.dp))
-        Box(
-            Modifier.fillMaxWidth()
-                .shadow(7.dp, RoundedCornerShape(14.dp), clip = false, ambientColor = androidx.compose.ui.graphics.Color(0x554A3A22), spotColor = androidx.compose.ui.graphics.Color(0x664A3A22))
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    Brush.verticalGradient(
-                        0f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFFF6DFA6 else 0xFFF8E6B8),
-                        0.42f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFFE0B457 else 0xFFDCA84E),
-                        1f to androidx.compose.ui.graphics.Color(if (AlColors.dark) 0xFFB0822F else 0xFFB47C22)
-                    )
-                )
-                .border(
-                    1.dp,
-                    Brush.verticalGradient(
-                        listOf(
-                            androidx.compose.ui.graphics.Color(0xCCFFFFFF),
-                            androidx.compose.ui.graphics.Color(0x33FFFFFF),
-                            androidx.compose.ui.graphics.Color(0x66855A14)
-                        )
-                    ),
-                    RoundedCornerShape(14.dp)
-                )
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(com.almuslim.app.data.Strings.t("متابعة القراءة"), color = AlColors.goldInk, fontWeight = FontWeight.Bold)
-        }
+        Spacer(Modifier.width(12.dp))
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
+            contentDescription = null,
+            modifier = Modifier.size(42.dp)
+        )
     }
 }
 
@@ -658,121 +606,80 @@ private fun PrayerTimesCard(
         entries.filter { it.key in setOf("fajr", "dhuhr", "asr", "maghrib", "isha") }
     }
     val ctx = LocalContext.current
-    val bgKey = backdrop
-    val backdrop = remember(bgKey) {
+    val dark = AlColors.dark
+    val shape = RoundedCornerShape(26.dp)
+    // سماء الصلاة الجاية: صبغة ناعمة جوه اللوح الزجاج، مش صورة كارت
+    val sky = remember(backdrop) {
         runCatching {
-            ctx.assets.open("prayer-bg/$bgKey.png").use { android.graphics.BitmapFactory.decodeStream(it) }
+            ctx.assets.open("prayer-bg/$backdrop.png").use { android.graphics.BitmapFactory.decodeStream(it) }
         }.getOrNull()
     }
-    val onImage = Color(0xFFFFF7E6)
-    val onImageSoft = Color(0xFFE6DAC2)
     Box(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .border(
-                1.dp,
-                Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x1FFFFFFF))),
-                RoundedCornerShape(22.dp)
-            )
+            .crystalPanel(shape, AlColors.card)
             .clickable { onClick() }
     ) {
-        if (backdrop != null) {
+        if (sky != null) {
             Image(
-                backdrop.asImageBitmap(),
+                sky.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
-                alignment = Alignment.BottomCenter
+                alignment = Alignment.BottomCenter,
+                alpha = if (dark) 0.20f else 0.22f
             )
-        } else {
-            Box(Modifier.matchParentSize().background(AlColors.bg))
-        }
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(listOf(Color(0x12000000), Color(0x47000000)))
-            )
-        )
-        // لمعة زجاج أعلى الكارت
-        Box(
-            Modifier.matchParentSize().background(
-                Brush.verticalGradient(
-                    listOf(Color(0x33FFFFFF), Color(0x00FFFFFF)),
-                    startY = 0f, endY = 260f
-                )
-            )
-        )
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    com.almuslim.app.data.Strings.t("مواقيت الصلاة"),
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = onImage,
-                    modifier = Modifier.weight(1f)
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.Image(
-                        painter = androidx.compose.ui.res.painterResource(com.almuslim.app.R.drawable.ic_pin),
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp)
+            // ستارة لون اللوح: بتخلى الصبغة ناعمة والكلام مقروء
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        if (dark) listOf(Color(0x40101826), Color(0xE6101826))
+                        else listOf(Color(0x33FFFDF4), Color(0xE6FFFDF4))
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text(place, fontSize = 11.5.sp, color = onImageSoft, maxLines = 1)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                )
+            )
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        com.almuslim.app.data.Strings.t("الصلاة القادمة"),
-                        fontSize = 10.5.sp, lineHeight = 14.sp, color = onImageSoft
+                        com.almuslim.app.data.Strings.t("الصلاة القادمة") + " · " + place,
+                        fontSize = 10.5.sp, lineHeight = 14.sp, color = AlColors.ink3, maxLines = 1
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            nextLabel, fontSize = 19.sp, lineHeight = 24.sp,
-                            fontWeight = FontWeight.Bold, color = Color(0xFFFFD98A)
-                        )
-                        Spacer(Modifier.width(7.dp))
-                        Text(nextIn, fontSize = 10.5.sp, lineHeight = 14.sp, color = onImageSoft)
-                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        nextLabel + " · " + nextTime,
+                        fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold,
+                        color = if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E), maxLines = 1
+                    )
                 }
-                Text(
-                    nextTime, fontSize = 26.sp, lineHeight = 32.sp,
-                    fontWeight = FontWeight.Bold, color = Color(0xFFFFFFFF)
-                )
+                Box(
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(if (dark) Color(0x1FFFFFFF) else Color(0x1FC8A24A))
+                        .border(1.dp, AlColors.line2, RoundedCornerShape(50))
+                        .padding(horizontal = 11.dp, vertical = 6.dp)
+                ) {
+                    Text(nextIn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink2, maxLines = 1)
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(11.dp))
+            Row(Modifier.fillMaxWidth()) {
                 five.forEach { e ->
                     val on = e.key == nextKey
                     Column(
-                        Modifier.weight(1f)
-                            .shadow(if (on) 9.dp else 4.dp, RoundedCornerShape(15.dp), clip = false,
-                                ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(
-                                // الصلاة الحالية: مربع زجاج شفاف، مش ذهبي مصمت
-                                if (on) Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x1FFFFFFF)))
-                                else Brush.verticalGradient(listOf(Color(0x2E14120E), Color(0x1F14120E)))
-                            )
-                            .border(
-                                if (on) 1.4.dp else 1.dp,
-                                if (on) Color(0xCCFFFFFF) else Color(0x38FFFFFF),
-                                RoundedCornerShape(15.dp)
-                            )
-                            .clickable { onClick() }
-                            .padding(vertical = 6.dp, horizontal = 2.dp),
+                        Modifier.weight(1f).clickable { onClick() }.padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             e.label, fontSize = 11.sp, lineHeight = 14.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) Color(0xFFFFE9B8) else onImageSoft,
+                            color = if (on) (if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E)) else AlColors.ink2,
                             maxLines = 1
                         )
-                        Spacer(Modifier.height(1.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            formatTime(e.at), fontSize = 12.5.sp, lineHeight = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (on) Color(0xFFFFE9B8) else onImage,
+                            formatTime(e.at), fontSize = 13.sp, lineHeight = 17.sp,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (on) (if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E)) else AlColors.ink,
                             maxLines = 1
                         )
                     }

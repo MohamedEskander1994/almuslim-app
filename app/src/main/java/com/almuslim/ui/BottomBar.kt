@@ -1,9 +1,11 @@
 package com.almuslim.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import com.almuslim.app.radio.RadioPlayback
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,13 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
@@ -53,28 +61,26 @@ fun AlBottomBar(
     val darkPaper = paperColor != null && paperColor.luminance() < 0.35f
     val barColor = when {
         // الشريط زجاجي بس أتقل شوية عشان الكلام اللي وراه ما يبانش من خلاله
-        paperColor == null -> if (AlColors.dark) androidx.compose.ui.graphics.Color(0xF21B2338) else androidx.compose.ui.graphics.Color(0xF7FFFDF4)
-        darkPaper -> androidx.compose.ui.graphics.lerp(paperColor, androidx.compose.ui.graphics.Color.White, 0.08f)
-        else -> androidx.compose.ui.graphics.lerp(paperColor, androidx.compose.ui.graphics.Color.Black, 0.05f)
+        paperColor == null -> if (AlColors.dark) Color(0xF21B2338) else Color(0xF7FFFDF4)
+        darkPaper -> androidx.compose.ui.graphics.lerp(paperColor, Color.White, 0.08f)
+        else -> androidx.compose.ui.graphics.lerp(paperColor, Color.Black, 0.05f)
     }
     val idleTint = when {
         paperColor == null -> AlColors.ink3
-        darkPaper -> androidx.compose.ui.graphics.Color(0xFFB9C2CF)
-        else -> androidx.compose.ui.graphics.Color(0xFF6B6459)
+        darkPaper -> Color(0xFFB9C2CF)
+        else -> Color(0xFF6B6459)
     }
-    Surface(modifier = modifier.fillMaxWidth(), color = barColor, shadowElevation = if (paperColor == null) 12.dp else 0.dp) {
+    val ctxBar = androidx.compose.ui.platform.LocalContext.current
+    val order = androidx.compose.runtime.remember(ctxBar) {
+        com.almuslim.app.data.AppConfig.tabs(ctxBar).mapNotNull { e -> tabFor(e.key) }
+            .ifEmpty { AlTab.entries.toList() }
+    }
+    val row: @Composable () -> Unit = {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(barColor)
-                .padding(vertical = if (compact) 4.dp else 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val ctxBar = androidx.compose.ui.platform.LocalContext.current
-            val order = androidx.compose.runtime.remember(ctxBar) {
-                com.almuslim.app.data.AppConfig.tabs(ctxBar).mapNotNull { e -> tabFor(e.key) }
-                    .ifEmpty { AlTab.entries.toList() }
-            }
             order.forEach { tab ->
                 val isActive = tab == active
                 val live = tab == AlTab.Radio && RadioPlayback.playing
@@ -86,18 +92,46 @@ fun AlBottomBar(
                         painter = painterResource(tab.iconRes),
                         contentDescription = com.almuslim.app.data.Strings.t(tab.label),
                         modifier = Modifier
-                            .size(if (compact) 22.dp else 28.dp)
+                            .size(if (compact) 22.dp else 26.dp)
                             .alpha(if (isActive || live) 1f else 0.5f)
                     )
-                    Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
+                    Spacer(Modifier.height(if (compact) 2.dp else 3.dp))
                     Text(
                         if (live) com.almuslim.app.data.Strings.t("● الإذاعة") else com.almuslim.app.data.Strings.t(tab.label),
                         style = MaterialTheme.typography.labelMedium,
-                        fontSize = if (compact) 9.sp else 12.sp,
-                        color = if (isActive || live) AlColors.gold else idleTint
+                        fontSize = if (compact) 9.sp else 11.sp,
+                        color = if (isActive || live) AlColors.gold else idleTint,
+                        maxLines = 1
                     )
                 }
             }
         }
     }
+    if (paperColor == null) {
+        // شريط عايم: كبسولة زجاج بحافة ضوء، مش ملزوقة في حواف الشاشة
+        val shape = RoundedCornerShape(26.dp)
+        val rim = Brush.verticalGradient(
+            listOf(
+                if (AlColors.dark) Color(0xB3F3E3BC) else Color(0xFFFFFFFF),
+                if (AlColors.dark) Color(0x3DE7C179) else Color(0x3DC8A24A),
+                if (AlColors.dark) Color(0x8CE7C179) else Color(0x99B98F3E)
+            )
+        )
+        Box(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .shadow(16.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
+                    .clip(shape)
+                    .background(barColor)
+                    .border(1.2.dp, rim, shape)
+                    .padding(horizontal = 6.dp, vertical = if (compact) 5.dp else 8.dp)
+            ) { row() }
+        }
+    } else {
+        Surface(modifier = modifier.fillMaxWidth(), color = barColor, shadowElevation = 0.dp) {
+            Box(Modifier.fillMaxWidth().background(barColor).padding(vertical = if (compact) 4.dp else 8.dp)) { row() }
+        }
+    }
 }
+
