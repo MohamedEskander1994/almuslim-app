@@ -785,6 +785,7 @@ function appDefaultsCard(o){
       return '<div class="grow"><label for="kd-' + x[0] + '">ورد ' + x[1] + '</label><input id="kd-' + x[0] + '" type="number" min="0" max="100" value="' + Number(khatma[x[0]] || 0) + '"></div>';
     }).join('') + '</div>';
   h += '<p class="mut">الورد اللي بيظهر في الختمة بيتبع الصلاة الحالية، وبعد «أنتهيت من الورد» بيروح للصلاة اللي بعدها. الأرقام دي هي الافتراضي لأي مستخدم لسه مظبطش ورده بنفسه.</p>';
+  h += appPrefsSection(o);
   var lib = o.library && o.library.sections ? o.library.sections : [];
   if (lib.length) {
     h += '<h3>كتب المكتبة</h3><p class="mut">شيل العلامة من أي كتاب عايز تخفيه من المكتبة في التطبيق.</p>';
@@ -799,6 +800,94 @@ function appDefaultsCard(o){
   h += '<p style="margin-top:12px"><button class="b" data-act="app-defaults-save" type="button">حفظ ونشر للتطبيق</button></p>' +
     '<p class="mut">الحفظ بيحدّث الأذكار في القاعدة وبيزوّد رقم النسخة، فالتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
   return h;
+}
+/* ---------------- افتراضيات المواقيت والتنبيهات والأذكار (app_prefs) ---------------- */
+var PREF_FIELDS = [
+  ['المواقيت', [
+    ['city_name','المدينة الافتراضية','text'],
+    ['country_iso','كود الدولة (ISO2)','text'],
+    ['dst_mode','التوقيت الصيفى','select',['auto','on','off']],
+    ['calc_method','طريقة الحساب','select',['egypt','umm_alqura','mwl','isna','karachi','dubai','kuwait','qatar','turkey','singapore','tehran']],
+    ['asr_hanafi','العصر بالمذهب الحنفى','bool']
+  ]],
+  ['التنبيهات', [
+    ['remind_before','تنبيه «اقتربت صلاة»','bool'],
+    ['remind_minutes','دقايق التنبيه قبل الأذان','number'],
+    ['adhan_on','الأذان','bool'],
+    ['adhan_sound','نوع صوت الأذان','select',['full','short','takbir','silent']],
+    ['adhan_voice','معرّف صوت الأذان (اختيارى)','text']
+  ]],
+  ['الأذكار', [
+    ['morning_on','تذكير أذكار الصباح','bool'],
+    ['morning_h','ساعة أذكار الصباح','number'],
+    ['morning_m','دقيقة أذكار الصباح','number'],
+    ['evening_on','تذكير أذكار المساء','bool'],
+    ['evening_h','ساعة أذكار المساء','number'],
+    ['evening_m','دقيقة أذكار المساء','number'],
+    ['sleep_on','تذكير أذكار النوم','bool'],
+    ['sleep_h','ساعة أذكار النوم','number'],
+    ['sleep_m','دقيقة أذكار النوم','number'],
+    ['kahf_h','ساعة تذكير الكهف','number'],
+    ['kahf_m','دقيقة تذكير الكهف','number'],
+    ['khatma_remind_h','ساعة تذكير ورد الختمة','number'],
+    ['khatma_remind_m','دقيقة تذكير ورد الختمة','number'],
+    ['salawat_on','تذكير الصلاة على النبي','bool'],
+    ['salawat_per_day','عدد مرات الصلاة على النبي فى اليوم','number'],
+    ['salawat_from','من ساعة','number'],
+    ['salawat_to','لحد ساعة','number']
+  ]],
+  ['المصحف والشكل', [
+    ['quran_font_size','حجم خط المصحف','number'],
+    ['hadith_font_size','حجم خط الحديث','number'],
+    ['library_font_size','حجم خط المكتبة','number'],
+    ['mushaf_paper','خلفية صفحة المصحف','text'],
+    ['quran_reciter','القارئ الافتراضى','text'],
+    ['dark_mode','الوضع الليلى افتراضيًا','bool']
+  ]]
+];
+function appPrefsSection(o){
+  var cur = parseJson(appSetting(o,'app_prefs'), {});
+  var enabled = cur.enabled && cur.enabled.length ? cur.enabled : ['fajr','dhuhr','asr','maghrib','isha'];
+  var h = '<h3>افتراضيات المواقيت والتنبيهات</h3>' +
+    '<p class="mut">القيم دى بتتطبق على أى مستخدم لسه ما ظبطش الإعداد ده بنفسه. اللى المستخدم ظبطه بنفسه ما بيتغيّرش. سيب الخانة فاضية لو مش عايز تفرض قيمة.</p>';
+  h += '<label class="row" style="font-weight:400;margin:2px 0"><b style="min-width:120px">الصلوات المفعّلة</b></label><div class="row">';
+  [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].forEach(function(x){
+    h += '<label class="row grow" style="font-weight:400"><input type="checkbox" data-pf="enabled" data-val="' + x[0] + '"' + (enabled.indexOf(x[0]) >= 0 ? ' checked' : '') + '> ' + x[1] + '</label>';
+  });
+  h += '</div>';
+  PREF_FIELDS.forEach(function(group){
+    h += '<p class="mut" style="margin:10px 0 2px"><b>' + group[0] + '</b></p><div class="row">';
+    group[1].forEach(function(f){
+      var key = f[0], label = f[1], type = f[2], opts = f[3];
+      var val = (cur[key] === undefined || cur[key] === null) ? '' : cur[key];
+      if (type === 'bool') {
+        h += '<label class="row grow" style="font-weight:400"><input type="checkbox" data-pf="' + key + '" data-type="bool"' + (val === true ? ' checked' : '') + '> ' + label + '</label>';
+      } else if (type === 'select') {
+        h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><select id="pf-' + key + '" data-pf="' + key + '"><option value="">—</option>' +
+          opts.map(function(op){ return '<option value="' + op + '"' + (String(val) === op ? ' selected' : '') + '>' + op + '</option>'; }).join('') + '</select></div>';
+      } else if (type === 'number') {
+        h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><input id="pf-' + key + '" data-pf="' + key + '" data-type="number" type="number" value="' + (val === '' ? '' : Number(val)) + '"></div>';
+      } else {
+        h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><input id="pf-' + key + '" data-pf="' + key + '" value="' + esc(String(val)) + '"></div>';
+      }
+    });
+    h += '</div>';
+  });
+  return h;
+}
+function collectPrefs(){
+  var out = {}, enabled = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pf]'), function(el){
+    var key = el.getAttribute('data-pf');
+    if (key === 'enabled') { if (el.checked) enabled.push(el.getAttribute('data-val')); return; }
+    if (el.getAttribute('data-type') === 'bool') { out[key] = !!el.checked; return; }
+    var v = String(el.value || '').trim();
+    if (v === '') return;
+    if (el.getAttribute('data-type') === 'number') { var n = parseInt(v, 10); if (!isNaN(n)) out[key] = n; }
+    else out[key] = v;
+  });
+  if (enabled.length) out.enabled = enabled;
+  return out;
 }
 function saveAppDefaults(){
   var o = S.overview || {};
@@ -830,6 +919,7 @@ function saveAppDefaults(){
     { key: 'app_tasbih_items', value: JSON.stringify(list), updated_at: stamp },
     { key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp },
     { key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp },
+    { key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp },
     { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
   ];
   toast('بيتم الحفظ…');
