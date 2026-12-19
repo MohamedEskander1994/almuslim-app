@@ -398,10 +398,12 @@ internal fun MushafPage(
     DisposableEffect(page) { onDispose { QuranAudio.stop() } }
     val lines = pages.getOrNull(page - 1) ?: emptyList()
     val pageMeta = meta[page]
-    val juzPos = remember { runCatching {
+    // موضع الصفحة الحالية جوه الجزء (٦/٢١ مثلاً) — لازم يتحسب للصفحة نفسها مش لأول صفحة فى الجزء
+    val juzPos = remember(page) { runCatching {
         val starts = com.almuslim.app.data.Khatma.juzStartPages(context)
-        (1..30).associateWith { j -> com.almuslim.app.data.Khatma.juzPagePosition(starts, starts[j] ?: 1) }
-    }.getOrDefault(emptyMap()) }
+        com.almuslim.app.data.Khatma.juzOfPage(starts, page) to
+            com.almuslim.app.data.Khatma.juzPagePosition(starts, page)
+    }.getOrNull() }
     val surah = SURAHS.firstOrNull { it.n == (pageMeta?.surah ?: 1) }
     var drag by remember(page) { mutableStateOf(0f) }
     var boxTopPx by remember(page) { mutableStateOf(0f) }
@@ -490,9 +492,10 @@ internal fun MushafPage(
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    pageMeta?.let {
-                        val pos = juzPos[it.juz]?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
-                        "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
+                    pageMeta?.let { pm ->
+                        val pos = juzPos?.takeIf { it.first == pm.juz }?.second
+                            ?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
+                        "الجزء " + ar(pm.juz) + " (" + ar(pm.juzRub) + "/٨)" + pos
                     } ?: "",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1203,10 +1206,11 @@ internal fun MushafImagePage(
     // مش بنكاش الميتا مع الصفحة: بنقراها كل recomposition عشان عدّاد الصفحة/الجزء
     // ما يفضلش على قيم الصفحة القديمة لو الخريطة اتحدّثت بعد أول تحميل
     val meta = Quran.pageMeta(context)[page]
-    val juzPosHead = remember { runCatching {
+    // نفس المعايرة: (رقم الصفحة جوه الجزء / عدد صفحات الجزء) للصفحة الحالية
+    val juzPosHead = remember(page) { runCatching {
         val starts = com.almuslim.app.data.Khatma.juzStartPages(context)
-        (1..30).associateWith { j -> com.almuslim.app.data.Khatma.juzPagePosition(starts, starts[j] ?: 1) }
-    }.getOrDefault(emptyMap()) }
+        com.almuslim.app.data.Khatma.juzPagePosition(starts, page)
+    }.getOrNull() }
     val heads = remember(page) { com.almuslim.app.data.MushafHeads.list(context, page) }
     val words = remember(page) { com.almuslim.app.data.MushafWords.list(context, page) }
     val head = heads.firstOrNull()
@@ -1282,7 +1286,7 @@ internal fun MushafImagePage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (meta?.let {
-                        val pos = juzPosHead[it.juz]?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
+                        val pos = juzPosHead?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
                         "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
                     } ?: ""),
                     color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold

@@ -257,7 +257,7 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
                             .border(1.dp, if (tab == i) AlColors.line2 else AlColors.line, RoundedCornerShape(10.dp))
                             .clickable { tab = i }.padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (tab == i) AlColors.gold2 else AlColors.ink2) }
+                    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (tab == i) AlColors.gold else AlColors.ink2) }
                     Spacer(Modifier.width(8.dp))
                 }
             }
@@ -274,7 +274,7 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
                         ) {
                             Text(ar2(s.n), fontSize = 12.sp, color = AlColors.gold, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
                             Text(s.name, fontSize = 15.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
-                            Text(ar2(starts[s.n] ?: 1), fontSize = 12.sp, color = AlColors.ink3)
+                            Text(ar2(starts[s.n] ?: 1), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink2)
                         }
                     }
                 } else {
@@ -286,7 +286,7 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("الجزء " + ar2(juz), fontSize = 15.sp, color = AlColors.ink, modifier = Modifier.weight(1f))
-                            Text("صفحة " + ar2(page), fontSize = 12.sp, color = AlColors.ink3)
+                            Text("صفحة " + ar2(page), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink2)
                         }
                     }
                 }
@@ -315,7 +315,7 @@ internal fun KhatmaStopBody(
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (stopPage in 1..604 && start != null) {
-            Text(com.almuslim.app.data.Strings.t("وقفت عند"), fontSize = 12.sp, color = AlColors.ink3)
+            Text(com.almuslim.app.data.Strings.t("وقفت عند"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink2)
             Spacer(Modifier.height(6.dp))
             Text("سورة " + surahName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
             Spacer(Modifier.height(2.dp))
