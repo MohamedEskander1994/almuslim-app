@@ -50,6 +50,17 @@ class Settings(context: Context) {
             return Governorates.all.firstOrNull { it.name == cityName } ?: Governorates.default
         }
 
+    /**
+     * تثبيت المكان المختار (محافظة/مدينة) فى الحقول التلاتة مع بعض.
+     * `place` بيقرا city_name الأول، فلو كتبنا governorateName بس الأذان يفضل
+     * محسوب على مكان قديم والشاشة تعرض مكان تانى — وده كان بيفرق دقيقتين فى المواقيت.
+     */
+    fun setPlace(gov: Governorate, countryIso2: String? = "EG") {
+        governorateName = gov.name
+        cityName = gov.name
+        if (countryIso2 != null) countryIso = countryIso2
+    }
+
     /** اسم الدولة/المدينة للعرض، مثال: «مكة المكرمة · السعودية». */
     val placeLabel: String
         get() {

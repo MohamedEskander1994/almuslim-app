@@ -228,9 +228,10 @@ class MainActivity : ComponentActivity() {
                     }
                     when (val res = com.almuslim.app.data.LocationDetector.detect(this@MainActivity)) {
                         is com.almuslim.app.data.LocationDetector.Result.Ok -> {
-                            settings.governorateName = res.gov.name
+                            settings.setPlace(res.gov)
+                            com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
                             state = state.copy(governorate = res.gov, locating = false)
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = res.gov)
                         }
                         is com.almuslim.app.data.LocationDetector.Result.Unsure -> {
                             state = state.copy(locating = false)
@@ -309,44 +310,48 @@ class MainActivity : ComponentActivity() {
                             val enabled = if (key in state.enabled) state.enabled - key else state.enabled + key
                             state = state.copy(enabled = enabled)
                             settings.enabled = enabled
-                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings) }
+                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings, place = state.governorate) }
                         },
                         onToggleRemindBefore = {
                             state = state.copy(remindBefore = !state.remindBefore)
                             settings.remindBefore = state.remindBefore
-                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings) }
+                            io.execute { AdhanScheduler.reschedule(this@MainActivity, settings, place = state.governorate) }
                         },
                         onSelectGovernorate = { gov ->
                             state = state.copy(governorate = gov)
-                            settings.governorateName = gov.name
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            // المكان بيتحفظ فى الحقول التلاتة مع بعض، والأذان بيتجدول على
+                            // نفس المحافظة اللي الشاشة بتعرضها مش على مكان مخزّن قديم
+                            settings.setPlace(gov)
+                            com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = gov)
                         },
                         currentIso = settings.countryIso,
                         placeLabel = settings.placeLabel,
                         onSelectPlace = { iso2, cityName ->
                             settings.countryIso = iso2
                             settings.cityName = cityName
+                            settings.governorateName = cityName
                             com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
                             state = state.copy(governorate = settings.place)
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = settings.place)
                             AdhkarReminder.rescheduleAll(this@MainActivity, settings)
                         },
                         onSelectMethod = { id ->
                             state = state.copy(calcMethodId = id)
                             settings.calcMethodId = id
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = state.governorate)
                         },
                         onToggleDst = {
                             val wasOn = settings.dstActive()
                             settings.dstMode = if (wasOn) "off" else "on"
                             com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
                             state = state.copy(dstOn = settings.dstActive())
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = state.governorate)
                         },
                         onToggleAsrMadhab = {
                             state = state.copy(asrHanafi = !state.asrHanafi)
                             settings.asrHanafi = state.asrHanafi
-                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings)
+                            AdhanScheduler.rescheduleAsync(this@MainActivity, settings, place = state.governorate)
                         },
                         onDetectLocation = {
                             // أول ما يدوس: نطلب الصلاحية من النظام على طول (مش حوار شرح الأول)

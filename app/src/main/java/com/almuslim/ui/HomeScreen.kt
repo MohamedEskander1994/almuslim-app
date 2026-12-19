@@ -623,12 +623,35 @@ private fun PrayerTimesCard(
     val ctx = LocalContext.current
     val dark = AlColors.dark
     val shape = RoundedCornerShape(26.dp)
-    // سماء الصلاة الجاية: صبغة ناعمة جوه اللوح الزجاج، مش صورة كارت
+    // سماء الصلاة الجاية: صورة السما نفسها جوه اللوح، من غير صبغة تغطيها
     val sky = remember(backdrop) {
         runCatching {
             ctx.assets.open("prayer-bg/$backdrop.png").use { android.graphics.BitmapFactory.decodeStream(it) }
         }.getOrNull()
     }
+    // إضاءة السما: على السماوى الفاتح نكتب غامق، وعلى الغامق نكتب فاتح
+    val skyLum = remember(sky) {
+        sky?.let { bmp ->
+            var sum = 0.0
+            var n = 0
+            var y = 0
+            while (y < bmp.height) {
+                var x = 0
+                while (x < bmp.width) {
+                    val c = bmp.getPixel(x, y)
+                    sum += (0.299 * ((c shr 16) and 0xFF) + 0.587 * ((c shr 8) and 0xFF) + 0.114 * (c and 0xFF)) / 255.0
+                    n++
+                    x += 8
+                }
+                y += 8
+            }
+            if (n == 0) 1.0 else sum / n
+        }
+    }
+    val brightSky = (skyLum ?: 1.0) > 0.62
+    val skyInk = if (brightSky) Color(0xFF17202E) else Color(0xFFF8F1DF)
+    val skyInkDim = if (brightSky) Color(0xDD17202E) else Color(0xDDF8F1DF)
+    val skyAccent = if (brightSky) Color(0xFF8A5E12) else Color(0xFFF3D491)
     Box(
         Modifier.fillMaxWidth()
             .crystalPanel(shape, AlColors.card)
@@ -640,15 +663,15 @@ private fun PrayerTimesCard(
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
-                alignment = Alignment.BottomCenter,
-                alpha = if (dark) 0.20f else 0.22f
+                alignment = Alignment.Center,
+                alpha = 1f
             )
-            // ستارة لون اللوح: بتخلى الصبغة ناعمة والكلام مقروء
+            // ظل خفيف تحت بس، عشان صف المواقيت يبان فوق السما من غير ما يغطيها
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
-                        if (dark) listOf(Color(0x40101826), Color(0xE6101826))
-                        else listOf(Color(0x33FFFDF4), Color(0xE6FFFDF4))
+                        0.45f to Color.Transparent,
+                        1f to (if (brightSky) Color(0x1A000000) else Color(0x33000000))
                     )
                 )
             )
@@ -658,13 +681,13 @@ private fun PrayerTimesCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         com.almuslim.app.data.Strings.t("الصلاة القادمة") + " · " + place,
-                        fontSize = 10.5.sp, lineHeight = 14.sp, color = AlColors.ink3, maxLines = 1
+                        fontSize = 10.5.sp, lineHeight = 14.sp, color = skyInkDim, maxLines = 1
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         nextLabel + " · " + nextTime,
                         fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold,
-                        color = if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E), maxLines = 1
+                        color = skyAccent, maxLines = 1
                     )
                 }
                 Box(
@@ -673,7 +696,7 @@ private fun PrayerTimesCard(
                         .border(1.dp, AlColors.line2, RoundedCornerShape(50))
                         .padding(horizontal = 11.dp, vertical = 6.dp)
                 ) {
-                    Text(nextIn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink2, maxLines = 1)
+                    Text(nextIn, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = skyInk, maxLines = 1)
                 }
             }
             Spacer(Modifier.height(11.dp))
@@ -701,14 +724,14 @@ private fun PrayerTimesCard(
                         Text(
                             e.label, fontSize = 11.sp, lineHeight = 14.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) (if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E)) else AlColors.ink2,
+                            color = if (on) skyAccent else skyInkDim,
                             maxLines = 1
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             formatTime(e.at), fontSize = 13.sp, lineHeight = 17.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (on) (if (dark) Color(0xFFF3D491) else Color(0xFFB07C1E)) else AlColors.ink,
+                            color = if (on) skyAccent else skyInk,
                             maxLines = 1
                         )
                     }

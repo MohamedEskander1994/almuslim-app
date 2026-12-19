@@ -89,15 +89,21 @@ fun AlBottomBar(
                     modifier = Modifier.clickable { onSelect(tab) }.padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     if (tab == AlTab.Adhkar) {
-                        Image(
-                            painter = painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
-                            contentDescription = com.almuslim.app.data.Strings.t(tab.label),
-                            modifier = Modifier
-                                // الأيدي مرسومة على قد الفريم كله (95%×100%)، فبنصغرها
-                                // عشان الكتلة البصرية تطلع زي أيقونات الشريط التانية
-                                .size(if (compact) 20.dp else 24.dp)
-                                .alpha(if (isActive) 1f else 0.5f)
-                        )
+                        // الأيدي مرسومة على قد الفريم كله، فبنصغرها جوه فريم بنفس مقاس
+                        // التانيين: كده قاع الرسمة يقف على نفس مستوى باقي الأيقونات،
+                        // وسطر الاسم تحتها ما يتزحش.
+                        Box(
+                            Modifier.size(if (compact) 22.dp else 26.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
+                                contentDescription = com.almuslim.app.data.Strings.t(tab.label),
+                                modifier = Modifier
+                                    .size(if (compact) 20.dp else 24.dp)
+                                    .alpha(if (isActive) 1f else 0.5f)
+                            )
+                        }
                     } else {
                         Image(
                             painter = painterResource(tab.iconRes),

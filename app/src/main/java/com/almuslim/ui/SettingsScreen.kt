@@ -256,8 +256,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable {
                                     governorate = gov
-                                    settings.governorateName = gov.name
-                                    AdhanScheduler.rescheduleAsync(context, settings)
+                                    settings.setPlace(gov)
+                                    AdhanScheduler.rescheduleAsync(context, settings, place = gov)
                                     picking = false
                                 }
                                 .padding(horizontal = 10.dp, vertical = 11.dp),

@@ -40,10 +40,10 @@ object AdhanScheduler {
     private var pendingRun: Runnable? = null
 
     /** جدولة على خيط خلفى مع دمج الطلبات المتتالية (مش على الـmain thread). */
-    fun rescheduleAsync(context: Context, settings: Settings) {
+    fun rescheduleAsync(context: Context, settings: Settings, place: com.almuslim.app.data.Governorate? = null) {
         val app = context.applicationContext
         pendingRun?.let { main.removeCallbacks(it) }
-        val r = Runnable { io.execute { runCatching { reschedule(app, settings) } } }
+        val r = Runnable { io.execute { runCatching { reschedule(app, settings, place = place) } } }
         pendingRun = r
         main.postDelayed(r, 350L)
     }
@@ -58,10 +58,16 @@ object AdhanScheduler {
     }
 
     @Synchronized
-    fun reschedule(context: Context, settings: Settings, now: ZonedDateTime = ZonedDateTime.now(PrayerCalc.ZONE)) {
+    fun reschedule(
+        context: Context,
+        settings: Settings,
+        now: ZonedDateTime = ZonedDateTime.now(PrayerCalc.ZONE),
+        place: com.almuslim.app.data.Governorate? = null
+    ) {
         val used = HashSet<Int>()
-        // نفس المصدر اللي الشاشة بتستخدمه (مكان الجهاز/المدينة) عشان العرض والأذان ما يختلفوش
-        val governorate = settings.place
+        // نفس المكان اللي الشاشة بتعرضه بالظبط: اللي جاي من الواجهة لو موجود،
+        // وإلا المخزّن. ده بيمنع إن الأذان يتجدول على مكان تانى غير اللي مكتوب على الكارت
+        val governorate = place ?: settings.place
         val enabled = settings.enabled
         val method = settings.calcMethod
         val hanafi = settings.asrHanafi
