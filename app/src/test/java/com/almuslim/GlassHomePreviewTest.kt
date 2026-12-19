@@ -74,12 +74,12 @@ class GlassHomePreviewTest {
         File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun render(name: String, dark: Boolean) {
+    private fun render(name: String, dark: Boolean, style: Int = 0) {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         activity.setContent {
             AlMuslimTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    GlassHome(dark)
+                    GlassHome(dark, style)
                 }
             }
         }
@@ -89,6 +89,14 @@ class GlassHomePreviewTest {
     @Test fun glassDay() = render("glass-home-day.png", false)
 
     @Test fun glassNight() = render("glass-home-night.png", true)
+
+    @Test fun luxDay() = render("glass-lux-day.png", false, 1)
+
+    @Test fun luxNight() = render("glass-lux-night.png", true, 1)
+
+    @Test fun crystalDay() = render("glass-crystal-day.png", false, 2)
+
+    @Test fun crystalNight() = render("glass-crystal-night.png", true, 2)
 }
 
 private data class GlassPal(
@@ -122,7 +130,8 @@ private val nightPal = GlassPal(
 )
 
 @Composable
-private fun GlassHome(dark: Boolean) {
+private fun GlassHome(dark: Boolean, style: Int = 0) {
+    fun g(v: Int) = if (style >= 1) (v * 0.55f).dp else v.dp
     val p = if (dark) nightPal else dayPal
     Box(Modifier.fillMaxSize()) {
         // خلفية متدرّجة فيها بقع لون بتشفّ من ورا الزجاج
@@ -158,11 +167,21 @@ private fun GlassHome(dark: Boolean) {
                 .padding(top = 900.dp)
                 .background(Brush.radialGradient(listOf(if (dark) Color(0x33FFFFFF) else Color(0x59FFFFFF), Color.Transparent), radius = 560f))
         )
+        if (style >= 1) {
+            Box(
+                Modifier.fillMaxWidth().height(520.dp).padding(top = 120.dp).background(
+                    Brush.radialGradient(
+                        listOf(if (dark) Color(0x66C8A24A) else Color(0x8CD8AE55), Color.Transparent),
+                        radius = 700f
+                    )
+                )
+            )
+        }
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
-                .padding(top = 18.dp, bottom = 18.dp)
+                .padding(top = g(18), bottom = g(18))
         ) {
             // الترويسة
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -172,9 +191,9 @@ private fun GlassHome(dark: Boolean) {
                 GlassCircle(p, if (dark) AlIcons.sun else AlIcons.moon)
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(g(16)))
             // آية + تاريخ هجري
-            GlassCard(p, radius = 22, pad = 16) {
+            GlassCard(p, radius = 22, pad = 16, style = style) {
                 val ctx0 = androidx.compose.ui.platform.LocalContext.current
                 val naskh = androidx.compose.runtime.remember(ctx0) {
                     androidx.compose.ui.text.font.FontFamily(
@@ -187,19 +206,19 @@ private fun GlassHome(dark: Boolean) {
                         fontSize = 25.sp, lineHeight = 44.sp, color = p.gold, textAlign = TextAlign.Center,
                         fontFamily = naskh, modifier = Modifier.padding(top = 16.dp, bottom = 2.dp)
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(g(6)))
                     Text("٢٩ جمادى الآخرة ١٤٤٧ · السبت", fontSize = 12.sp, color = p.ink2)
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(g(14)))
             // كارت الصلاة
-            GlassCard(p, radius = 24, pad = 16) {
+            GlassCard(p, radius = 24, pad = 16, style = style) {
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("الصلاة القادمة", fontSize = 11.sp, color = p.ink2)
-                            Spacer(Modifier.height(2.dp))
+                            Spacer(Modifier.height(g(2)))
                             Text("العصر · ٣:٤٧ م", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = p.ink)
                         }
                         Box(
@@ -208,12 +227,12 @@ private fun GlassHome(dark: Boolean) {
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) { Text("باقي ١ س ٢٣ د", fontSize = 12.sp, color = p.gold) }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(g(14)))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf("الفجر ٥:١٢", "الظهر ١١:٥٨", "العصر ٣:٤٧", "المغرب ٦:٠٤", "العشاء ٧:٢٦").forEachIndexed { i, t ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(t.substringBefore(' '), fontSize = 11.sp, color = p.ink2)
-                                Spacer(Modifier.height(2.dp))
+                                Spacer(Modifier.height(g(2)))
                                 Text(t.substringAfter(' '), fontSize = 13.sp, fontWeight = if (i == 2) FontWeight.Bold else FontWeight.Medium, color = if (i == 2) p.gold else p.ink)
                             }
                         }
@@ -221,12 +240,12 @@ private fun GlassHome(dark: Boolean) {
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(g(16)))
             // دواير الرئيسية — من نفس مصدر الرئيسية الحقيقية (ترتيب اللوحة/الكود)
             val ctxC = androidx.compose.ui.platform.LocalContext.current
             val circles = androidx.compose.runtime.remember(ctxC) { com.almuslim.app.data.AppConfig.circles(ctxC) }
             circles.chunked(4).forEachIndexed { rowIndex, row ->
-                if (rowIndex > 0) Spacer(Modifier.height(14.dp))
+                if (rowIndex > 0) Spacer(Modifier.height(g(14)))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     row.forEach { e ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp)) {
@@ -241,14 +260,21 @@ private fun GlassHome(dark: Boolean) {
                                         )
                                     )
                                     .border(
-                                        1.4.dp,
+                                        if (style >= 1) 2.dp else 1.4.dp,
                                         Brush.verticalGradient(
                                             listOf(
-                                                if (dark) Color(0x59FFFFFF) else Color(0xFFFFFFFF),
-                                                if (dark) Color(0x14FFFFFF) else Color(0x33FFFFFF)
+                                                if (dark) Color(0x8CFFFFFF) else Color(0xFFFFFFFF),
+                                                if (dark) Color(0x1AFFFFFF) else Color(0x33FFFFFF)
                                             )
                                         ),
                                         CircleShape
+                                    )
+                                    .then(
+                                        if (style >= 1) Modifier.padding(3.dp).border(
+                                            1.dp,
+                                            Brush.verticalGradient(listOf(Color(0x80C8A24A), Color(0x26C8A24A))),
+                                            CircleShape
+                                        ).padding(1.dp) else Modifier
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -258,7 +284,7 @@ private fun GlassHome(dark: Boolean) {
                                     modifier = Modifier.size(46.dp)
                                 )
                             }
-                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.height(g(5)))
                             Text(
                                 com.almuslim.app.data.Strings.t(e.label),
                                 fontSize = 11.sp, color = p.ink, fontWeight = FontWeight.SemiBold,
@@ -269,25 +295,25 @@ private fun GlassHome(dark: Boolean) {
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(g(16)))
             // الأذكار
-            GlassCard(p, radius = 22, pad = 14) {
+            GlassCard(p, radius = 22, pad = 14, style = style) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("أذكار الصباح", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink)
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(g(3)))
                         Text("١٧ ذكر · ابدأ", fontSize = 11.sp, color = p.ink2)
                     }
                     Icon(AlIcons.layers, null, tint = p.gold, modifier = Modifier.size(20.dp))
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(g(10)))
             // القراءة
-            GlassCard(p, radius = 22, pad = 14) {
+            GlassCard(p, radius = 22, pad = 14, style = style) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("اقرأ من المصحف", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = p.ink)
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(g(3)))
                         Text("البقرة · صفحة ١٢", fontSize = 11.sp, color = p.ink2)
                     }
                     Icon(AlIcons.quran, null, tint = p.gold, modifier = Modifier.size(20.dp))
@@ -307,7 +333,7 @@ private fun GlassHome(dark: Boolean) {
                         .forEachIndexed { i, (label, icon) ->
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(icon, null, tint = if (i == 0) p.gold else p.ink2, modifier = Modifier.size(21.dp))
-                                Spacer(Modifier.height(3.dp))
+                                Spacer(Modifier.height(g(3)))
                                 Text(label, fontSize = 10.sp, color = if (i == 0) p.gold else p.ink2)
                             }
                         }
@@ -334,13 +360,14 @@ private fun GlassCard(
     p: GlassPal,
     radius: Int,
     pad: Int,
+    style: Int = 0,
     content: @Composable () -> Unit
 ) {
     val shape = RoundedCornerShape(radius.dp)
     Box(
         Modifier
             .fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = if (p.dark) Color.Black else Color(0x33A98A4E), spotColor = if (p.dark) Color.Black else Color(0x40A98A4E))
+            .shadow(if (style >= 1) 26.dp else 14.dp, shape, ambientColor = if (p.dark) Color.Black else Color(0x33A98A4E), spotColor = if (p.dark) Color.Black else Color(0x40A98A4E))
             .clip(shape)
             .background(
                 Brush.verticalGradient(
@@ -350,17 +377,38 @@ private fun GlassCard(
                 )
             )
             .border(
-                1.4.dp,
+                if (style >= 1) 2.dp else 1.4.dp,
                 Brush.verticalGradient(
                     listOf(
-                        if (p.dark) Color(0x59FFFFFF) else Color(0xFFFFFFFF),
-                        if (p.dark) Color(0x14FFFFFF) else Color(0x33FFFFFF)
+                        if (p.dark) Color(0x80FFFFFF) else Color(0xFFFFFFFF),
+                        if (p.dark) Color(0x1AFFFFFF) else Color(0x33FFFFFF)
                     )
                 ),
                 shape
             )
+            .then(
+                if (style >= 1) Modifier
+                    .padding(3.dp)
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(listOf(Color(0x99C8A24A), Color(0x33C8A24A))),
+                        RoundedCornerShape((radius - 3).dp)
+                    )
+                    .padding(3.dp)
+                else Modifier
+            )
             .padding(pad.dp)
     ) {
+        if (style >= 2) {
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.radialGradient(
+                        listOf(if (p.dark) Color(0x1FFFFFFF) else Color(0x40FFFFFF), Color.Transparent),
+                        radius = 420f
+                    )
+                )
+            )
+        }
         content()
     }
 }

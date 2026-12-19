@@ -72,7 +72,9 @@ class BatchShots3Test {
         podcastShowsOverride = listOf(
             PodcastShow("alaa_seerah", "السيرة النبوية · الشيخ علاء حامد", "س", "https://anchor.fm/s/1022903e4/podcast/rss", "السيرة النبوية"),
             PodcastShow("fahem", "فاهم · هلال السيد", "ف", "https://feeds.simplecast.com/flyig0Ev", "", true),
-            PodcastShow("mukhtasar", "المختصر في تفسير القرآن الكريم", "م", "https://anchor.fm/s/fbad4c00/podcast/rss")
+            PodcastShow("mukhtasar", "المختصر في تفسير القرآن الكريم", "م", "https://anchor.fm/s/fbad4c00/podcast/rss"),
+            PodcastShow("amjad", "الشيخ أمجد سمير", "أ", "https://anchor.fm/s/105b13b94/podcast/rss", "", true),
+            PodcastShow("samir", "الشيخ سمير مصطفى", "س", "https://storage.googleapis.com/cvsender/cv/podcast_feed.xml", "", true)
         )
         PodcastFeed.loader = { feed ->
             if (feed.contains("flyig0Ev")) listOf(

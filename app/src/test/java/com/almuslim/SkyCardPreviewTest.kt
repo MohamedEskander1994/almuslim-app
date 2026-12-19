@@ -101,11 +101,11 @@ private data class Sky(
     val highlight: Int
 )
 
-private val fajrSky = Sky("الفجر · ٥:١٢", "باقي ١ س ٢٣ د", "١٠", Color(0xFF1B2450), Color(0xFF6E5A8C), Color(0xFFE8A97E), Color(0xFFFFD9A8), 0.86f, 0.5f, 0.55f, false, 0)
-private val dhuhrSky = Sky("الظهر · ١١:٥٨", "باقي ٣ س ٤ د", "١٢", Color(0xFF2E7BC4), Color(0xFF6FAEDC), Color(0xFFD9ECF7), Color(0xFFFFFFFF), 0.12f, 0.72f, 0.75f, false, 1)
-private val asrSky = Sky("العصر · ٣:٤٧", "باقي ٢ س ١٧ د", "٢", Color(0xFF3E6E9E), Color(0xFFB98A5A), Color(0xFFF0C98A), Color(0xFFFFE1A6), 0.30f, 0.28f, 0.7f, false, 2)
-private val maghribSky = Sky("المغرب · ٦:٠٤", "باقي ٣٦ د", "٣", Color(0xFF3A2352), Color(0xFFB4532F), Color(0xFFF3A15A), Color(0xFFFFC46B), 0.74f, 0.5f, 0.85f, false, 3)
-private val ishaSky = Sky("العشاء · ٧:٢٦", "باقي ١ س ٢٢ د", "٤", Color(0xFF070B1C), Color(0xFF122040), Color(0xFF22315C), Color(0xFFDCE6FF), 0.22f, 0.8f, 0.35f, true, 4)
+private val fajrSky = Sky("الفجر · ٥:١٢", "الفجر", "باقي ١ س ٢٣ د", Color(0xFF1B2450), Color(0xFF6E5A8C), Color(0xFFE8A97E), Color(0xFFFFD9A8), 0.86f, 0.5f, 0.55f, false, 0)
+private val dhuhrSky = Sky("الظهر · ١١:٥٨", "الظهر", "باقي ٣ س ٤ د", Color(0xFF2E7BC4), Color(0xFF6FAEDC), Color(0xFFD9ECF7), Color(0xFFFFFFFF), 0.12f, 0.72f, 0.75f, false, 1)
+private val asrSky = Sky("العصر · ٣:٤٧", "العصر", "باقي ٢ س ١٧ د", Color(0xFF3E6E9E), Color(0xFFB98A5A), Color(0xFFF0C98A), Color(0xFFFFE1A6), 0.30f, 0.28f, 0.7f, false, 2)
+private val maghribSky = Sky("المغرب · ٦:٠٤", "المغرب", "باقي ٣٦ د", Color(0xFF3A2352), Color(0xFFB4532F), Color(0xFFF3A15A), Color(0xFFFFC46B), 0.74f, 0.5f, 0.85f, false, 3)
+private val ishaSky = Sky("العشاء · ٧:٢٦", "العشاء", "باقي ١ س ٢٢ د", Color(0xFF070B1C), Color(0xFF122040), Color(0xFF22315C), Color(0xFFDCE6FF), 0.22f, 0.8f, 0.35f, true, 4)
 
 @Composable
 private fun SkyPrayerCard(sky: Sky) {
@@ -113,23 +113,23 @@ private fun SkyPrayerCard(sky: Sky) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .height(176.dp)
             .clip(shape)
             .border(1.4.dp, Color(0x66FFFFFF), shape)
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(listOf(sky.top, sky.mid, sky.bottom)))
             // شمس/قمر
-            val cx = size.width * sky.sunX
-            val cy = size.height * sky.sunY
+            val cx = size.width * 0.14f
+            val cy = size.height * 0.54f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(sky.sun.copy(alpha = sky.sunAlpha), sky.sun.copy(alpha = sky.sunAlpha * 0.35f), Color.Transparent),
-                    center = Offset(cx, cy), radius = size.width * 0.42f
+                    listOf(sky.sun.copy(alpha = sky.sunAlpha * 0.55f), sky.sun.copy(alpha = sky.sunAlpha * 0.18f), Color.Transparent),
+                    center = Offset(cx, cy), radius = size.width * 0.30f
                 ),
-                radius = size.width * 0.42f, center = Offset(cx, cy)
+                radius = size.width * 0.30f, center = Offset(cx, cy)
             )
-            drawCircle(color = sky.sun.copy(alpha = sky.sunAlpha), radius = size.width * 0.055f, center = Offset(cx, cy))
+            drawCircle(color = sky.sun.copy(alpha = sky.sunAlpha * 0.8f), radius = size.width * 0.038f, center = Offset(cx, cy))
             if (sky.stars) {
                 val pts = listOf(0.12f to 0.22f, 0.26f to 0.5f, 0.42f to 0.16f, 0.6f to 0.38f, 0.74f to 0.14f, 0.88f to 0.44f, 0.5f to 0.62f, 0.18f to 0.7f)
                 pts.forEach { (fx, fy) ->
@@ -149,8 +149,8 @@ private fun SkyPrayerCard(sky: Sky) {
             )
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Column {
                     Text("الصلاة القادمة", fontSize = 11.sp, color = Color(0xCCFFFFFF))
                     Spacer(Modifier.height(2.dp))
                     Text(sky.label, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFE9B8))
@@ -160,7 +160,12 @@ private fun SkyPrayerCard(sky: Sky) {
                         .background(Color(0x33FFFFFF))
                         .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) { Text(sky.left, fontSize = 12.sp, color = Color(0xFFFFE9B8)) }
+                ) {
+                    Text(
+                        sky.left, fontSize = 12.sp, color = Color(0xFFFFE9B8),
+                        maxLines = 1, softWrap = false
+                    )
+                }
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
