@@ -30,6 +30,10 @@ android {
             storePassword = System.getenv("KEYSTORE_PASS")
             keyAlias = "almuslim"
             keyPassword = System.getenv("KEYSTORE_PASS")
+            // توقيع بكل الطرق (v1 + v2 + v3): بعض أجهزة التليفون بترفض APK بتوقيع v2 لوحده
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
