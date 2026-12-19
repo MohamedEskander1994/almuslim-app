@@ -914,6 +914,7 @@ function cfgNormalize(doc){
     hadith: cfgHadith(doc),
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
+    podcasts: cfgPodcasts(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     announce: String(doc.announce || ''),
     defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {}
@@ -987,6 +988,27 @@ function cfgStations(doc){
   if (!out.length) {
     CFG_STATIONS.forEach(function(s){ out.push({ id: s[0], name: s[1], group: s[2], badge: s[3], urls: [] }); });
   }
+  return out;
+}
+
+function cfgPodcasts(doc){
+  var out = [];
+  var src = Array.isArray(doc.podcasts) ? doc.podcasts : [];
+  src.forEach(function(e){
+    if (!e || !e.feed) return;
+    var feed = String(e.feed).trim();
+    if (!feed) return;
+    out.push({
+      id: String(e.id || ('p' + out.length)),
+      name: String(e.name || feed),
+      badge: String(e.badge || ''),
+      feed: feed,
+      filter: String(e.filter || ''),
+      series: e.series === true,
+      seriesOrder: String(e.seriesOrder || ''),
+      on: e.on !== false
+    });
+  });
   return out;
 }
 
@@ -1090,6 +1112,7 @@ function cfgDefaultsCard(){
     '<p class="mut" style="margin:10px 0 2px"><b>خلفيات الورق</b></p>' + cfgRows('paper') +
     '<p class="mut" style="margin:10px 0 2px"><b>كتب الحديث</b></p>' + cfgRows('hadith') + '</div>';
   h += cfgStationsCard();
+  h += cfgPodcastsCard();
   h += cfgSurahsCard();
   return h;
 }
@@ -1118,8 +1141,8 @@ function cfgSurahsCard(){
 
 function cfgStationsCard(){
   var list = S.cfg.doc.stations || [];
-  var h = '<div class="card"><h3>الإذاعة</h3>' +
-    '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). شيل العلامة عشان تخفي المحطة من التطبيق.</p>';
+  var h = '<div class="card"><h3>الإذاعة · المحطات والتلاوات</h3>' +
+    '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). شيل «ظاهرة» عشان تخفي المحطة من غير ما تتمسح، و▲▼ للترتيب زي ما هيطلع في التطبيق، و«حذف» بتشيلها خالص.</p>';
   list.forEach(function(s, i){
     h += '<div class="card" style="padding:10px" data-st="' + i + '">' +
       '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (s.on === false ? '' : ' checked') + '> ظاهرة</label>' +
@@ -1127,9 +1150,57 @@ function cfgStationsCard(){
       '<select data-f="group" style="width:auto"><option value="idhaat"' + (s.group === 'idhaat' ? ' selected' : '') + '>إذاعة</option>' +
       '<option value="tilawat"' + (s.group === 'tilawat' ? ' selected' : '') + '>تلاوة</option>' +
       '<option value="qanawat"' + (s.group === 'qanawat' ? ' selected' : '') + '>قناة</option></select></div>' +
+      '<div class="row"><div class="grow"><label>المعرّف (إنجليزي، ما يتغيّرش بعد كده)</label><input data-f="id" dir="ltr" value="' + esc(s.id) + '"></div>' +
+      '<div class="grow" style="max-width:90px"><label>الحرف</label><input data-f="badge" value="' + esc(s.badge) + '"></div></div>' +
       '<label>روابط البث</label><textarea data-f="urls" style="min-height:64px" dir="ltr">' + esc((s.urls || []).join('\n')) + '</textarea>' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="b sec sm" type="button" data-act="st-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲ فوق</button>' +
+      '<button class="b sec sm" type="button" data-act="st-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼ تحت</button>' +
+      '<span class="grow"></span>' +
+      '<button class="b bad sm" type="button" data-act="st-del" data-i="' + i + '">حذف</button></div>' +
       '</div>';
   });
+  h += '<div class="card" style="padding:10px"><h3 style="margin-top:0">+ محطة جديدة</h3>' +
+    '<div class="row"><div class="grow"><label>الاسم</label><input id="st-new-name"></div>' +
+    '<div class="grow"><label>المعرّف</label><input id="st-new-id" dir="ltr" placeholder="radio_x"></div>' +
+    '<div class="grow" style="max-width:110px"><label>النوع</label><select id="st-new-group"><option value="idhaat">إذاعة</option><option value="tilawat">تلاوة</option><option value="qanawat">قناة</option></select></div>' +
+    '<div class="grow" style="max-width:80px"><label>الحرف</label><input id="st-new-badge" value="ق"></div></div>' +
+    '<label>روابط البث</label><textarea id="st-new-urls" style="min-height:56px" dir="ltr"></textarea>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="st-add">إضافة المحطة</button></p></div>';
+  h += '</div>';
+  return h;
+}
+
+function cfgPodcastsCard(){
+  var list = S.cfg.doc.podcasts || [];
+  var h = '<div class="card"><h3>البودكاست</h3>' +
+    '<p class="mut">كل بودكاست: اسمه وحرفه ورابط RSS بتاعه. «تصفية» بتخلي البودكاست يعرض الحلقات اللي عنوانها فيه بس (زي «السيرة النبوية»). «سلاسل» بتجمّع الحلقات تحت اسم السلسلة. الترتيب بـ▲▼ هو ترتيب الظهور في التطبيق.</p>';
+  list.forEach(function(pd, i){
+    h += '<div class="card" style="padding:10px" data-pd="' + i + '">' +
+      '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (pd.on === false ? '' : ' checked') + '> ظاهر</label>' +
+      '<div class="grow"><input data-f="name" value="' + esc(pd.name) + '"></div>' +
+      '<div class="grow" style="max-width:80px"><label>الحرف</label><input data-f="badge" value="' + esc(pd.badge) + '"></div></div>' +
+      '<div class="row"><div class="grow"><label>المعرّف</label><input data-f="id" dir="ltr" value="' + esc(pd.id) + '"></div>' +
+      '<div class="grow"><label>تصفية العنوان</label><input data-f="filter" value="' + esc(pd.filter) + '"></div></div>' +
+      '<label>رابط RSS</label><input data-f="feed" dir="ltr" value="' + esc(pd.feed) + '">' +
+      '<label class="row" style="font-weight:400"><input type="checkbox" data-f="series"' + (pd.series ? ' checked' : '') + '> الحلقات متجمّعة في سلاسل</label>' +
+      '<label>ترتيب السلاسل (أسماء السلاسل بالترتيب، بينهم فاصلة — اللي مش مكتوب بييجي بعدهم)</label><input data-f="seriesOrder" value="' + esc(pd.seriesOrder || '') + '">' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="b sec sm" type="button" data-act="pd-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲ فوق</button>' +
+      '<button class="b sec sm" type="button" data-act="pd-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼ تحت</button>' +
+      '<span class="grow"></span>' +
+      '<button class="b bad sm" type="button" data-act="pd-del" data-i="' + i + '">حذف</button></div>' +
+      '</div>';
+  });
+  h += '<div class="card" style="padding:10px"><h3 style="margin-top:0">+ بودكاست جديد</h3>' +
+    '<div class="row"><div class="grow"><label>الاسم</label><input id="pd-new-name"></div>' +
+    '<div class="grow"><label>المعرّف</label><input id="pd-new-id" dir="ltr" placeholder="podcast_x"></div>' +
+    '<div class="grow" style="max-width:80px"><label>الحرف</label><input id="pd-new-badge" value="ب"></div></div>' +
+    '<label>رابط RSS</label><input id="pd-new-feed" dir="ltr">' +
+    '<div class="row"><div class="grow"><label>تصفية العنوان (اختياري)</label><input id="pd-new-filter"></div>' +
+    '<label class="row" style="font-weight:400;margin-top:22px"><input id="pd-new-series" type="checkbox"> متجمّع في سلاسل</label></div>' +
+    '<label>ترتيب السلاسل (اختياري، بينهم فاصلة)</label><input id="pd-new-seriesorder">' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="pd-add">إضافة البودكاست</button></p></div>';
   h += '</div>';
   return h;
 }
@@ -1232,11 +1303,31 @@ function cfgCollect(){
     var on = box.querySelector('[data-f=on]').checked;
     var name = box.querySelector('[data-f=name]').value.trim() || src.name;
     var group = box.querySelector('[data-f=group]').value;
+    var id = (box.querySelector('[data-f=id]').value || src.id).trim() || src.id;
+    var badge = (box.querySelector('[data-f=badge]').value || src.badge || 'ق').trim();
     var urls = box.querySelector('[data-f=urls]').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
-    if (!on) return;
-    st.push({ id: src.id, name: name, group: group, badge: src.badge || 'ق', urls: urls });
+    st.push({ id: id, name: name, group: group, badge: badge, urls: urls, on: on });
   });
-  if (st.length) S.cfg.doc.stations = st;
+  S.cfg.doc.stations = st;
+  var pd = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pd]'), function(box){
+    var i = Number(box.getAttribute('data-pd'));
+    var src = (S.cfg.doc.podcasts || [])[i];
+    if (!src) return;
+    var feed = box.querySelector('[data-f=feed]').value.trim();
+    if (!feed) return;
+    pd.push({
+      id: (box.querySelector('[data-f=id]').value || src.id).trim() || src.id,
+      name: box.querySelector('[data-f=name]').value.trim() || src.name,
+      badge: box.querySelector('[data-f=badge]').value.trim(),
+      feed: feed,
+      filter: box.querySelector('[data-f=filter]').value.trim(),
+      series: box.querySelector('[data-f=series]').checked,
+      seriesOrder: box.querySelector('[data-f=seriesOrder]').value.trim(),
+      on: box.querySelector('[data-f=on]').checked
+    });
+  });
+  S.cfg.doc.podcasts = pd;
   var strings = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
     var key = el.getAttribute('data-str'), v = el.value.trim();
@@ -1518,6 +1609,68 @@ document.addEventListener('click', function(ev){
     var arr = cfgListOf(kind2), j2 = idx + step;
     if (j2 < 0 || j2 >= arr.length) return;
     var tmp = arr[idx]; arr[idx] = arr[j2]; arr[j2] = tmp;
+    return renderConfig();
+  }
+  if (a === 'st-up' || a === 'st-down' || a === 'st-del') {
+    try { cfgCollect(); } catch (e) {}
+    var si = Number(t.dataset.i), sl = S.cfg.doc.stations || [];
+    if (a === 'st-del') {
+      if (!window.confirm('حذف المحطة؟')) return;
+      sl.splice(si, 1);
+    } else {
+      var sj = si + (a === 'st-up' ? -1 : 1);
+      if (sj < 0 || sj >= sl.length) return;
+      var stmp = sl[si]; sl[si] = sl[sj]; sl[sj] = stmp;
+    }
+    S.cfg.doc.stations = sl;
+    return renderConfig();
+  }
+  if (a === 'st-add') {
+    try { cfgCollect(); } catch (e) {}
+    var sn = document.getElementById('st-new-name').value.trim();
+    var sid = document.getElementById('st-new-id').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    var surls = document.getElementById('st-new-urls').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
+    if (!sn || !sid) { toast('الاسم والمعرّف مطلوبين', true); return; }
+    if (!surls.length) { toast('حط رابط بث واحد على الأقل', true); return; }
+    var sl2 = S.cfg.doc.stations || [];
+    if (sl2.some(function(x){ return x.id === sid; })) { toast('المعرّف ده مستخدم قبل كده', true); return; }
+    sl2.push({ id: sid, name: sn, group: document.getElementById('st-new-group').value, badge: (document.getElementById('st-new-badge').value || 'ق').trim(), urls: surls, on: true });
+    S.cfg.doc.stations = sl2;
+    return renderConfig();
+  }
+  if (a === 'pd-up' || a === 'pd-down' || a === 'pd-del') {
+    try { cfgCollect(); } catch (e) {}
+    var pi = Number(t.dataset.i), pl = S.cfg.doc.podcasts || [];
+    if (a === 'pd-del') {
+      if (!window.confirm('حذف البودكاست؟')) return;
+      pl.splice(pi, 1);
+    } else {
+      var pj = pi + (a === 'pd-up' ? -1 : 1);
+      if (pj < 0 || pj >= pl.length) return;
+      var ptmp = pl[pi]; pl[pi] = pl[pj]; pl[pj] = ptmp;
+    }
+    S.cfg.doc.podcasts = pl;
+    return renderConfig();
+  }
+  if (a === 'pd-add') {
+    try { cfgCollect(); } catch (e) {}
+    var pn = document.getElementById('pd-new-name').value.trim();
+    var pid = document.getElementById('pd-new-id').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    var pfeed = document.getElementById('pd-new-feed').value.trim();
+    if (!pn || !pid || !pfeed) { toast('الاسم والمعرّف ورابط RSS مطلوبين', true); return; }
+    if (!/^https?:\/\//.test(pfeed)) { toast('رابط RSS لازم يبدأ بـ https://', true); return; }
+    var pl2 = S.cfg.doc.podcasts || [];
+    if (pl2.some(function(x){ return x.id === pid; })) { toast('المعرّف ده مستخدم قبل كده', true); return; }
+    pl2.push({
+      id: pid, name: pn,
+      badge: (document.getElementById('pd-new-badge').value || pn.charAt(0)).trim(),
+      feed: pfeed,
+      filter: document.getElementById('pd-new-filter').value.trim(),
+      series: document.getElementById('pd-new-series').checked,
+      seriesOrder: document.getElementById('pd-new-seriesorder').value.trim(),
+      on: true
+    });
+    S.cfg.doc.podcasts = pl2;
     return renderConfig();
   }
   if (a === 'content-group') { S.content.group = id; return renderContent(); }
