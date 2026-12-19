@@ -235,11 +235,6 @@ internal fun KhatmaStopBody(settings: Settings) {
             )
         } else {
             Text(com.almuslim.app.data.Strings.t("لسه ما بدأتش الختمة"), fontSize = 15.sp, color = AlColors.ink)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                com.almuslim.app.data.Strings.t("اختار وردك من «إعداد الورد» وابدأ من الصفحة الأولى"),
-                fontSize = 12.5.sp, color = AlColors.ink3
-            )
         }
     }
 }
@@ -308,7 +303,6 @@ internal fun KhatmaBody(
     val juzStarts = remember { Khatma.juzStartPages(context) }
     val pages = if (mode == "juz") Khatma.pagesForJuzs(juzStarts, 1, amount) else amount
     val days = Khatma.daysFor(pages)
-    val total = Khatma.TOTAL
 
     Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState(scrollStart))) {
         // اختيار الطريقة
@@ -360,7 +354,7 @@ internal fun KhatmaBody(
                     fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
                 )
                 Text(
-                    if (mode == "juz") "يعني " + ar2(pages) + " صفحة في اليوم" else "في اليوم",
+                    "في اليوم",
                     fontSize = 12.sp, color = AlColors.ink3
                 )
             }
@@ -387,17 +381,7 @@ internal fun KhatmaBody(
                 ar2(days) + " " + (if (days == 1) "يوم" else if (days == 2) "يومين" else if (days <= 10) "أيام" else "يوم"),
                 fontSize = 30.sp, fontWeight = FontWeight.Bold, color = AlColors.gold
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                ar2(pages) + " صفحة كل يوم من " + ar2(total),
-                fontSize = 11.5.sp, color = AlColors.ink3
-            )
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            com.almuslim.app.data.Strings.t("عدد صفحات الجزء حسب المصحف (٢١ أو ٢٠ أو ٢٣). تقدر تغيّر وردك في أي وقت."),
-            fontSize = 11.5.sp, color = AlColors.ink3
-        )
     }
 }
 
