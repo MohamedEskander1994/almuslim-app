@@ -89,10 +89,13 @@ fun AlBottomBar(
                     modifier = Modifier.clickable { onSelect(tab) }.padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
                     if (tab == AlTab.Adhkar) {
-                        Box(
-                            Modifier.size(if (compact) 24.dp else 30.dp).alpha(if (isActive) 1f else 0.62f),
-                            contentAlignment = Alignment.Center
-                        ) { AdhkarMark(if (compact) 24.dp else 30.dp) }
+                        Image(
+                            painter = painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
+                            contentDescription = com.almuslim.app.data.Strings.t(tab.label),
+                            modifier = Modifier
+                                .size(if (compact) 22.dp else 26.dp)
+                                .alpha(if (isActive) 1f else 0.5f)
+                        )
                     } else {
                         Image(
                             painter = painterResource(tab.iconRes),
