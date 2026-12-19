@@ -61,7 +61,7 @@ fun AlBottomBar(
     val darkPaper = paperColor != null && paperColor.luminance() < 0.35f
     val barColor = when {
         // الشريط زجاجي بس أتقل شوية عشان الكلام اللي وراه ما يبانش من خلاله
-        paperColor == null -> if (AlColors.dark) Color(0xF21B2338) else Color(0xF7FFFDF4)
+        paperColor == null -> if (AlColors.dark) Color(0xFA1B2338) else Color(0xFAFFFDF4)
         darkPaper -> androidx.compose.ui.graphics.lerp(paperColor, Color.White, 0.08f)
         else -> androidx.compose.ui.graphics.lerp(paperColor, Color.Black, 0.05f)
     }
@@ -88,13 +88,20 @@ fun AlBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable { onSelect(tab) }.padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
-                    Image(
-                        painter = painterResource(tab.iconRes),
-                        contentDescription = com.almuslim.app.data.Strings.t(tab.label),
-                        modifier = Modifier
-                            .size(if (compact) 22.dp else 26.dp)
-                            .alpha(if (isActive || live) 1f else 0.5f)
-                    )
+                    if (tab == AlTab.Adhkar) {
+                        Box(
+                            Modifier.size(if (compact) 22.dp else 26.dp).alpha(if (isActive) 1f else 0.55f),
+                            contentAlignment = Alignment.Center
+                        ) { AdhkarMark(if (compact) 22.dp else 26.dp) }
+                    } else {
+                        Image(
+                            painter = painterResource(tab.iconRes),
+                            contentDescription = com.almuslim.app.data.Strings.t(tab.label),
+                            modifier = Modifier
+                                .size(if (compact) 22.dp else 26.dp)
+                                .alpha(if (isActive || live) 1f else 0.5f)
+                        )
+                    }
                     Spacer(Modifier.height(if (compact) 2.dp else 3.dp))
                     Text(
                         if (live) com.almuslim.app.data.Strings.t("● الإذاعة") else com.almuslim.app.data.Strings.t(tab.label),
@@ -121,7 +128,6 @@ fun AlBottomBar(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .shadow(16.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
                     .clip(shape)
                     .background(barColor)
                     .border(1.2.dp, rim, shape)

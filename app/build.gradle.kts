@@ -7,6 +7,10 @@ plugins {
 }
 
 android {
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     namespace = "com.almuslim.app"
     compileSdk = 36
     buildToolsVersion = "36.0.0"

@@ -475,25 +475,10 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
         Modifier.fillMaxWidth().crystalPanel(RoundedCornerShape(24.dp), AlColors.card)
             .clickable { onClick(if (evening) "evening" else "morning") }
             .padding(horizontal = 16.dp, vertical = 19.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            Text(
-                if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"),
-                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink,
-                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                if (state.done) "تم · " + arCount(state.total) + " ذكرًا"
-                else if (state.started) arCount(state.index) + " من " + arCount(state.total)
-                else arCount(state.total) + " ذكرًا",
-                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3,
-                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        // دايرة زجاج فيها أيقونة الأذكار، وعلامة صح لما يخلص أذكار النهارده
+        // علامة الأذكار على اليمين جوه دايرتها
         Box(
             Modifier.size(46.dp).clip(CircleShape)
                 .background(Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
@@ -506,9 +491,23 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
                 modifier = Modifier.size(38.dp)
             )
         }
-        // علامة الصح عنصر مستقل فى آخر الكارت على الشمال، مش على الأيقونة
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"),
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink, textAlign = TextAlign.End
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                if (state.done) "تم · " + arCount(state.total) + " ذكرًا"
+                else if (state.started) arCount(state.index) + " من " + arCount(state.total)
+                else arCount(state.total) + " ذكرًا",
+                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3, textAlign = TextAlign.End
+            )
+        }
+        // علامة الصح عنصر مستقل فى آخر المحتوى على الشمال
         if (state.done) {
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Box(
                 Modifier.size(26.dp).clip(CircleShape)
                     .background(Brush.verticalGradient(listOf(Color(0xFF2F8A6E), Color(0xFF1F6E6A))))
@@ -553,30 +552,29 @@ private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit
         Modifier.fillMaxWidth().crystalPanel(RoundedCornerShape(24.dp), AlColors.card)
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 19.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
+            contentDescription = null,
+            modifier = Modifier.size(42.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
             Text(
                 if (started) com.almuslim.app.data.Strings.t("أكمل القراءة من المصحف")
                 else com.almuslim.app.data.Strings.t("أقرأ من المصحف"),
-                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink,
-                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+                fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AlColors.ink, textAlign = TextAlign.End
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 if (started) (surahName ?: com.almuslim.app.data.Strings.t("المصحف")) + " · " +
                     com.almuslim.app.data.Strings.t("صفحة ") + arCount(lastPage)
                 else com.almuslim.app.data.Strings.t("ابدأ من أول المصحف"),
-                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3,
-                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+                style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3, textAlign = TextAlign.End
             )
         }
-        Spacer(Modifier.width(12.dp))
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
-            contentDescription = null,
-            modifier = Modifier.size(42.dp)
-        )
     }
 }
 
@@ -666,7 +664,21 @@ private fun PrayerTimesCard(
                 five.forEach { e ->
                     val on = e.key == nextKey
                     Column(
-                        Modifier.weight(1f).clickable { onClick() }.padding(vertical = 2.dp),
+                        Modifier.weight(1f)
+                            .padding(horizontal = 1.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (on) Brush.verticalGradient(
+                                    listOf(Color(0x33FFFFFF), Color(0x14FFFFFF))
+                                ) else Brush.verticalGradient(listOf(Color(0x00000000), Color(0x00000000)))
+                            )
+                            .border(
+                                if (on) 1.dp else 0.dp,
+                                if (on) (if (dark) Color(0x99F3E3BC) else Color(0x99FFFFFF)) else Color(0x00000000),
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable { onClick() }
+                            .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
