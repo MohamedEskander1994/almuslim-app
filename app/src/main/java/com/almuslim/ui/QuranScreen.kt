@@ -979,17 +979,18 @@ internal fun MushafPage(
                                             if (g != null) {
                                                 val box = layout.getPathForRange(r.start, r.end).getBounds()
                                                 if (g == tasmee.pos) {
-                                                    val hh = box.height * 0.78f
-                                                    val tl = Offset(box.left - 3f, box.top + (box.height - hh) / 2f)
-                                                    val sz = androidx.compose.ui.geometry.Size(box.width + 6f, hh)
-                                                    val cr = androidx.compose.ui.geometry.CornerRadius(hh * 0.26f)
-                                                    drawRoundRect(AlColors.gold.copy(alpha = 0.13f), tl, sz, cr)
-                                                    drawRoundRect(AlColors.gold.copy(alpha = 0.9f), tl, sz, cr, style = Stroke(2.5f))
+                                                    // الكلمة الحالية: خط تحت دهبى، مفيش صندوق حوالينها
+                                                    drawRect(
+                                                        AlColors.gold.copy(alpha = 0.9f),
+                                                        Offset(box.left + 2f, box.bottom - 8f),
+                                                        androidx.compose.ui.geometry.Size(box.width - 4f, 3.5f)
+                                                    )
                                                 } else if (g > tasmee.pos) {
                                                     drawRect(AlColors.ink3.copy(alpha = 0.35f), Offset(box.left + 2f, box.bottom - 10f), androidx.compose.ui.geometry.Size(box.width - 4f, 3f))
                                                 }
                                             }
                                         }
+                                        // المستخدم طلب ما يظهرش أى صندوق حوالين الكلمة: بنحط خط تحت بس
                                         refs.forEach { r ->
                                             val sel = selected
                                             if (sel != null && sel.first == r.surah && sel.second == r.ayah && r.end > r.start) {
@@ -997,9 +998,9 @@ internal fun MushafPage(
                                                 val tw = tappedWord
                                                 val strong = tw != null && tw.first == r.surah && tw.second == r.ayah && tw.third == r.word
                                                 drawRect(
-                                                    color = AlColors.gold.copy(alpha = if (strong) 0.42f else 0.16f),
-                                                    topLeft = Offset(box.left - 1f, box.top),
-                                                    size = androidx.compose.ui.geometry.Size(box.width + 2f, box.height)
+                                                    color = AlColors.gold.copy(alpha = if (strong) 0.85f else 0.45f),
+                                                    topLeft = Offset(box.left + 2f, box.bottom - 8f),
+                                                    size = androidx.compose.ui.geometry.Size(box.width - 4f, if (strong) 4f else 3f)
                                                 )
                                             }
                                         }
@@ -1225,9 +1226,19 @@ internal fun MushafImagePage(
         androidx.compose.ui.graphics.Color(0xFFE9E9E9) else inkGreen
     val goldDeep = Color(0xFF9C7B22)
     val paper = com.almuslim.app.data.MushafPaper.color()
-    val paperDark = (paper.red + paper.green + paper.blue) / 3f < 0.45f
+    // لون ورق الصفحة نفسه: بناخده من ركن الصورة عشان شريط الهيدر يبقى بنفس الدرجة
+    // بالظبط من غير أى فرق أو خط فاصل
+    val pagePaper = remember(page, bmp) {
+        bmp?.let { b ->
+            runCatching {
+                val px = b.getPixel(2, 2)
+                androidx.compose.ui.graphics.Color(px)
+            }.getOrNull()
+        } ?: paper
+    }
+    val paperDark = (pagePaper.red + pagePaper.green + pagePaper.blue) / 3f < 0.45f
     // خلفية الصفحة كلها بلون الورق المختار (مش حوالين النص بس)
-    Column(modifier.fillMaxSize().background(paper).padding(horizontal = 2.dp).padding(bottom = bottomPad)) {
+    Column(modifier.fillMaxSize().background(pagePaper).padding(horizontal = 2.dp).padding(bottom = bottomPad)) {
         // الترويسة: يمين اسم السورة وعدد آياتها، وسط رقم الصفحة، شمال الجزء
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
