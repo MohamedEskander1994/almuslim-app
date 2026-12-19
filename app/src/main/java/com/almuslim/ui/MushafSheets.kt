@@ -203,7 +203,7 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
 
 /** محتوى «الختمة» لوحده (بيستخدمه الحوار، وبيترسم فى الاختبارات كمان). */
 @Composable
-internal fun KhatmaStopBody(settings: Settings) {
+internal fun KhatmaStopBody(settings: Settings, onStart: (() -> Unit)? = null) {
     val context = LocalContext.current
     val stopPage = settings.khatmaPage
     val start = remember(stopPage) { if (stopPage in 1..604) Quran.pageStartAyah(context, stopPage) else null }
@@ -235,6 +235,20 @@ internal fun KhatmaStopBody(settings: Settings) {
             )
         } else {
             Text(com.almuslim.app.data.Strings.t("لسه ما بدأتش الختمة"), fontSize = 15.sp, color = AlColors.ink)
+            onStart?.let { start ->
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.gold)
+                        .clickable { start() }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("ابدأ من أول المصحف"),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlColors.goldInk
+                    )
+                }
+            }
         }
     }
 }
@@ -269,7 +283,7 @@ internal fun KhatmaStopDialog(
             }
         },
         title = { Text(com.almuslim.app.data.Strings.t("الختمة"), color = AlColors.ink) },
-        text = { KhatmaStopBody(settings) }
+        text = { KhatmaStopBody(settings, onStart = { onContinue(); onClose() }) }
     )
 }
 

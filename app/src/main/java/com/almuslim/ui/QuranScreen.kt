@@ -142,6 +142,8 @@ fun QuranScreen(
                 "khatma" -> KhatmaStopDialog(
                     prefs,
                     onContinue = {
+                        // البداية من أول المصحف، وبعد كده كل يوم يكمّل من آخر صفحة وقف عندها
+                        if (prefs.khatmaPage !in 1..604) prefs.khatmaPage = 1
                         khatmaMode = true
                         page = prefs.khatmaPage.takeIf { it in 1..604 } ?: 1
                     },

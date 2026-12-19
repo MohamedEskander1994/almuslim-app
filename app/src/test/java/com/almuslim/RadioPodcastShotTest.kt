@@ -57,15 +57,17 @@ class RadioPodcastShotTest {
     fun podcastEpisodes() {
         PodcastFeed.loader = { _ ->
             listOf(
-                PodcastEpisode("حلقة ١ — كيف نقرأ السيرة", "https://example.invalid/a.mp3"),
-                PodcastEpisode("حلقة ٢ — مكة قبل البعثة", "https://example.invalid/b.mp3"),
-                PodcastEpisode("حلقة ٣ — أول الوحي", "https://example.invalid/c.mp3"),
-                PodcastEpisode("حلقة ٤ — الدعوة السرّية", "https://example.invalid/d.mp3")
+                PodcastEpisode("20 سبب لدراسة السيرة النبوية السيرة النبوية (1)", "https://example.invalid/a.mp3"),
+                PodcastEpisode("البداية الإبراهيمية ( السيرة النبوية 2)", "https://example.invalid/b.mp3"),
+                PodcastEpisode("مكة قبل البعثة _ السيرة النبوية ( 3 )", "https://example.invalid/c.mp3"),
+                PodcastEpisode("أول الوحي 😢 السيرة النبوية (4)", "https://example.invalid/d.mp3"),
+                PodcastEpisode("كونوا أنصار الله _ مدرسة قد سمع ( 9 )", "https://example.invalid/e.mp3")
             )
         }
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         val show = podcastShows.first()
+        PodcastFeed.episodesFor(show)
         activity.setContent { AlMuslimTheme { PodcastBody(show, onPlay = {}) } }
         shot(activity, "podcast-episodes.png", 1.0)
         PodcastFeed.loader = { feed -> PodcastFeed.parse("") }

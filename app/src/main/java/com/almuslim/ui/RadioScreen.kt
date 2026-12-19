@@ -251,10 +251,11 @@ private fun arNum(n: Int): String =
 /** حلقات السلسلة: بتتنزّل من ملف RSS لما تفتح. */
 @Composable
 internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, scrollStart: Int = 0) {
-    var episodes by remember(show.id) { mutableStateOf<List<PodcastEpisode>?>(null) }
+    var episodes by remember(show.id) { mutableStateOf(PodcastFeed.cached(show)) }
     LaunchedEffect(show.id) {
-        episodes = null
-        episodes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PodcastFeed.episodes(show.feed) }
+        if (episodes == null) {
+            episodes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PodcastFeed.episodesFor(show) }
+        }
     }
     val list = episodes
     Column(
@@ -293,7 +294,7 @@ internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, sc
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        arNum(index + 1),
+                        arNum(episode.number ?: (index + 1)),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = AlColors.gold2

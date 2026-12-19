@@ -8,21 +8,26 @@ internal data class PodcastShow(
     val id: String,
     val name: String,
     val badge: String,
-    val feed: String
+    val feed: String,
+    /** لو مش فاضي، بنعرض الحلقات اللي عنوانها فيه بس (سلسلة جوه فيد فيه أكتر من سلسلة). */
+    val filter: String = ""
 )
 
 /** حلقة واحدة جوه السلسلة. */
 internal data class PodcastEpisode(
     val title: String,
-    val url: String
+    val url: String,
+    val number: Int? = null
 )
 
 internal val podcastShows = listOf(
-    PodcastShow("seerah", com.almuslim.app.data.Strings.t("عيش السيرة"), com.almuslim.app.data.Strings.t("س"), "https://anchor.fm/s/be463ea8/podcast/rss"),
-    PodcastShow("khalid", com.almuslim.app.data.Strings.t("حسنة · سيرة خالد بن الوليد"), com.almuslim.app.data.Strings.t("ح"), "https://anchor.fm/s/f8c025f8/podcast/rss"),
-    PodcastShow("badr", com.almuslim.app.data.Strings.t("تفسير آيات · الشيخ عبد الرزاق البدر"), com.almuslim.app.data.Strings.t("ت"), "https://anchor.fm/s/11b1ac6f8/podcast/rss"),
-    PodcastShow("emadi", com.almuslim.app.data.Strings.t("القرآن الكريم · الشيخ أنس العمادي"), com.almuslim.app.data.Strings.t("ق"), "https://feeds.simplecast.com/98HM_SvO"),
-    PodcastShow("basit_pod", com.almuslim.app.data.Strings.t("القرآن الكريم · عبد الباسط عبد الصمد"), com.almuslim.app.data.Strings.t("ع"), "https://feeds.redcircle.com/e2da2026-7649-4754-9b48-0f67f718fabb")
+    PodcastShow(
+        id = "alaa_seerah",
+        name = com.almuslim.app.data.Strings.t("السيرة النبوية · الشيخ علاء حامد"),
+        badge = com.almuslim.app.data.Strings.t("س"),
+        feed = "https://anchor.fm/s/1022903e4/podcast/rss",
+        filter = "السيرة النبوية"
+    )
 )
 
 /**
@@ -33,7 +38,35 @@ internal object PodcastFeed {
 
     var loader: (String) -> List<PodcastEpisode> = { fetch(it) }
 
+    /** حلقات اتقرت قبل كده: بتظهر على طول من غير ما نستنى النت. */
+    private val cache = mutableMapOf<String, List<PodcastEpisode>>()
+
+    fun cached(show: PodcastShow): List<PodcastEpisode>? = cache[show.id]
+
     fun episodes(feed: String): List<PodcastEpisode> = runCatching { loader(feed) }.getOrDefault(emptyList())
+
+    /** حلقات سلسلة معيّنة: مفلترة ومترتبة ورقّامها مستخرجة من العنوان. */
+    fun episodesFor(show: PodcastShow): List<PodcastEpisode> {
+        val all = episodes(show.feed)
+        val result = if (show.filter.isBlank()) all
+        else all.filter { it.title.contains(show.filter) }
+            .map { tidy(it) }
+            .sortedWith(compareBy({ it.number ?: Int.MAX_VALUE }, { it.title }))
+        cache[show.id] = result
+        return result
+    }
+
+    /** بينضّف العنوان: يشيل وسم السلسلة والرموز، ويطلع رقم الحلقة. */
+    fun tidy(episode: PodcastEpisode): PodcastEpisode {
+        val tag = Regex("السيرة النبوية\\s*\\(?\\s*(\\d+)")
+        val number = tag.find(episode.title)?.groupValues?.get(1)?.toIntOrNull() ?: episode.number
+        var text = episode.title.replace(Regex("\\s*[_–-]*\\s*\\(?\\s*السيرة النبوية\\s*\\(?\\s*\\d+\\s*\\)?\\s*\\)?\\s*$"), " ")
+        text = text.filter { it.isLetterOrDigit() || it == ' ' || it in "،؟!:.-" }
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (text.isEmpty()) text = episode.title
+        return episode.copy(title = text, number = number)
+    }
 
     private fun fetch(feedUrl: String): List<PodcastEpisode> {
         val conn = (URL(feedUrl).openConnection() as HttpURLConnection).apply {

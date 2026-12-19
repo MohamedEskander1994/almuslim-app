@@ -70,7 +70,7 @@ class KhatmaStopShotTest {
         rule.setContent {
             AlMuslimTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) { KhatmaStopBody(s) }
+                    Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) { KhatmaStopBody(s, onStart = {}) }
                 }
             }
         }
