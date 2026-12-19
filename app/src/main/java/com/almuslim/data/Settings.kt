@@ -315,7 +315,10 @@ class Settings(context: Context) {
             prefs.edit {
                 putInt("wird_amount", n)
                 // الورد بالصفحات محفوظ كمان عشان باقي الحسابات (التقدم/الباقي) تفضل مظبوطة
-                putInt("khatma_daily", if (wirdMode == "juz") n * 20 else n)
+                putInt(
+                    "khatma_daily",
+                    if (wirdMode == "juz") Khatma.pagesForJuzs(Khatma.juzStartPages(appContext), 1, n) else n
+                )
             }
         }
 

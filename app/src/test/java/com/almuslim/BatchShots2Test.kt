@@ -87,6 +87,23 @@ class BatchShots2Test {
         capture("new-wird-juz.png")
     }
 
+    /** جزء واحد = ٢١ صفحة فعليًا (الجزء الأول)، فالأيام ٢٩ مش ٣١. */
+    @Test fun wirdJuz21() {
+        ctx().getSharedPreferences("almuslim", 0).edit().clear().commit()
+        Settings(ctx()).wirdMode = "juz"
+        Settings(ctx()).wirdAmount = 1
+        rule.setContent {
+            AlMuslimTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                        KhatmaBody(Settings(ctx()), 1, {}, {}, {})
+                    }
+                }
+            }
+        }
+        capture("new-wird-juz.png")
+    }
+
     @Test fun wirdPages() {
         ctx().getSharedPreferences("almuslim", 0).edit().clear().commit()
         Settings(ctx()).wirdMode = "pages"

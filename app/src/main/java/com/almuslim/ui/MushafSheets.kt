@@ -210,7 +210,8 @@ internal fun KhatmaStopBody(settings: Settings) {
     val surahName = remember(start) { start?.let { p -> SURAHS.firstOrNull { it.n == p.first }?.name ?: "" } ?: "" }
     val daily = remember(stopPage) {
         settings.khatmaDaily.takeIf { it > 0 }
-            ?: (if (settings.wirdMode == "juz") settings.wirdAmount * Khatma.PAGES_PER_JUZ else settings.wirdAmount)
+            ?: (if (settings.wirdMode == "juz")
+                Khatma.pagesForJuzs(Khatma.juzStartPages(context), 1, settings.wirdAmount) else settings.wirdAmount)
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (stopPage in 1..604 && start != null) {
@@ -302,7 +303,10 @@ internal fun KhatmaBody(
     var revision by remember { mutableStateOf(0) }
     val mode = remember(revision) { settings.wirdMode }
     val amount = remember(revision) { settings.wirdAmount }
-    val pages = if (mode == "juz") amount * Khatma.PAGES_PER_JUZ else amount
+    // عدد صفحات الأجزاء من المصحف نفسه: مش كل جزء ٢٠ صفحة (فيه ٢١ و٢٣)
+    val context = LocalContext.current
+    val juzStarts = remember { Khatma.juzStartPages(context) }
+    val pages = if (mode == "juz") Khatma.pagesForJuzs(juzStarts, 1, amount) else amount
     val days = Khatma.daysFor(pages)
     val total = Khatma.TOTAL
 
@@ -391,7 +395,7 @@ internal fun KhatmaBody(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            com.almuslim.app.data.Strings.t("الجزء = ٢٠ صفحة. تقدر تغيّر وردك في أي وقت."),
+            com.almuslim.app.data.Strings.t("عدد صفحات الجزء حسب المصحف (٢١ أو ٢٠ أو ٢٣). تقدر تغيّر وردك في أي وقت."),
             fontSize = 11.5.sp, color = AlColors.ink3
         )
     }
