@@ -612,6 +612,26 @@ private fun adhkarArTime(hour24: Int, minute: Int): String {
 internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = "إعدادات الأذكار") {
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember { com.almuslim.app.data.Settings(context) }
+    // حالة الإشعارات والمنبهات الدقيقة: لو مقفولة التذكير بيضيع من غير ما المستخدم يعرف
+    var notifBlocked by remember { mutableStateOf(!com.almuslim.app.notify.AdhkarReminder.notificationsAllowed(context)) }
+    var exactBlocked by remember { mutableStateOf(exactAlarmsBlocked(context)) }
+    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) {
+        notifBlocked = !com.almuslim.app.notify.AdhkarReminder.notificationsAllowed(context)
+        exactBlocked = exactAlarmsBlocked(context)
+        com.almuslim.app.notify.AdhkarReminder.rescheduleAll(context)
+    }
+    val askPermissions: () -> Unit = {
+        val needPerm = android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needPerm) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        else {
+            notifBlocked = !com.almuslim.app.notify.AdhkarReminder.notificationsAllowed(context)
+            exactBlocked = exactAlarmsBlocked(context)
+        }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
@@ -654,6 +674,7 @@ internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = 
                                     settings.setAdhkarTime(kind.key, h, m)
                                     if (!on) { on = true; settings.setAdhkarOn(kind.key, true) }
                                     com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
+                                    askPermissions()
                                 }, time.first, time.second, false).show()
                             }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -665,9 +686,29 @@ internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = 
                             on = it
                             settings.setAdhkarOn(kind.key, it)
                             com.almuslim.app.notify.AdhkarReminder.schedule(context, settings, kind)
+                            if (it) askPermissions()
                         }
                     )
                 }
+            }
+        }
+        if (notifBlocked || exactBlocked) {
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AlColors.goldWash)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(16.dp))
+                    .clickable {
+                        if (notifBlocked) openAppNotificationSettings(context) else openExactAlarmSettings(context)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    if (notifBlocked)
+                        "الإشعارات مقفولة لتطبيق المسلم — التذكيرات مش هتوصلك. اضغط هنا لفتح الإعدادات"
+                    else
+                        "«المنبهات والتذكيرات» مقفولة — التذكير ممكن يتأخر. اضغط هنا لفتح الإعدادات",
+                    fontSize = 13.sp, color = AlColors.ink
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -770,5 +811,35 @@ internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = 
             }
             GlossySwitch(checked = vib, onCheckedChange = { vib = it; settings.adhkarVibrate = it })
         }
+    }
+}
+
+/* ---------- حالة الإشعارات والمنبهات الدقيقة (تذكيرات الأذكار) ---------- */
+
+internal fun exactAlarmsBlocked(context: android.content.Context): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < 31) return false
+    val am = context.getSystemService(android.content.Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return false
+    return !am.canScheduleExactAlarms()
+}
+
+internal fun openAppNotificationSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+internal fun openExactAlarmSettings(context: android.content.Context) {
+    if (android.os.Build.VERSION.SDK_INT < 31) return
+    runCatching {
+        context.startActivity(
+            android.content.Intent(
+                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:" + context.packageName)
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 }

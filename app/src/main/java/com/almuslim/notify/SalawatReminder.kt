@@ -24,7 +24,7 @@ import java.time.ZonedDateTime
 object SalawatReminder {
     const val BASE_CODE = 3100
     const val MAX_PER_DAY = 20
-    const val CHANNEL = AdhkarReminder.CHANNEL
+    const val CHANNEL = Reminders.CH_SALAWAT
     const val EXTRA_OPEN = "salawat"
 
     /** مواعيد اليوم (ساعة، دقيقة) موزّعة بالتساوى بين من/إلى. */
@@ -45,14 +45,10 @@ object SalawatReminder {
         for (i in 0 until MAX_PER_DAY) alarm.cancel(pending(context, i))
         if (!settings.salawatOn) return
         val times = slots(settings.salawatFromHour, settings.salawatToHour, settings.salawatPerDay)
-        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()
         times.forEachIndexed { i, (h, m) ->
             var at = now.withHour(h).withMinute(m).withSecond(0).withNano(0)
             if (!at.isAfter(now)) at = at.plusDays(1)
-            val ms = at.toInstant().toEpochMilli()
-            val p = pending(context, i)
-            if (exact) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, p)
-            else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, p)
+            Reminders.arm(context, at.toInstant().toEpochMilli(), pending(context, i))
         }
     }
 
@@ -81,7 +77,12 @@ class SalawatReminderReceiver : BroadcastReceiver() {
             SalawatReminder.reschedule(context, settings)
             return
         }
-        AdhkarReminder.ensureChannel(context)
+        Reminders.ensureChannel(
+            context, SalawatReminder.CHANNEL,
+            com.almuslim.app.data.Strings.t("الصلاة على النبي ﷺ"),
+            com.almuslim.app.data.Strings.t("تنبيهات الصلاة على النبي ﷺ"),
+            android.app.NotificationManager.IMPORTANCE_DEFAULT
+        )
         val open = PendingIntent.getActivity(
             context, SalawatReminder.BASE_CODE,
             Intent(context, MainActivity::class.java).apply {
@@ -94,6 +95,8 @@ class SalawatReminderReceiver : BroadcastReceiver() {
             .setSmallIcon(R.drawable.ic_stat_adhan)
             .setContentTitle(com.almuslim.app.data.Strings.t("الصلاة على النبي ﷺ"))
             .setContentText(com.almuslim.app.data.Strings.t("صلِّ على محمد ﷺ"))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()

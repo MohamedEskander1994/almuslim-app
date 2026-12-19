@@ -89,4 +89,4 @@ dependencies {
 }
 
 // مؤقت: إعادة تشغيل الاختبارات دائمًا وقت الفحص البصري
-tasks.withType<Test>().configureEach { outputs.upToDateWhen { false } }
+tasks.withType<Test>().configureEach { outputs.upToDateWhen { false }; maxHeapSize = "448m" }

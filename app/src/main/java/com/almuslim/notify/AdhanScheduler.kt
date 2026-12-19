@@ -143,14 +143,8 @@ object AdhanScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val triggerAt = at.toInstant().toEpochMilli()
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
-        runCatching {
-            if (canExact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-            }
-        }
+        // أقوى طريقة متاحة: منبه حقيقى بيعدّى وضع النوم وتوفير البطارية
+        Reminders.arm(context, triggerAt, pending)
     }
 
     /** يلغي الأكواد القديمة اللي مش من ضمن الجدول الجديد، ومعاهم كنْس واحد للنطاق القديم. */

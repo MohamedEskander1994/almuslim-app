@@ -40,9 +40,12 @@ class AdhanNotificationTest {
         println("ALARM_TIMES $times")
         // الجدولة بقت ٧ أيام: النهاردة الضهر بس (الفجر عدّى) + ٦ أيام كاملة فجر وضهر = ١٣
         assertEquals(13, alarms.size)
-        val firstLocal = java.time.Instant.ofEpochMilli(times.first()).atZone(PrayerCalc.ZONE)
-        assertEquals(11, firstLocal.hour)
-        assertEquals(55, firstLocal.minute)
+        // الوقت المتوقع من نفس حساب المواقيت اللى التطبيق بيستخدمه (مش رقم ثابت)
+        val dhuhr = PrayerCalc.timesFor(
+            now.toLocalDate(), settings.place.lat, settings.place.lng,
+            settings.calcMethod, settings.asrHanafi, settings.zone
+        ).first { it.key == "dhuhr" }.at
+        assertEquals(dhuhr.toInstant().toEpochMilli(), times.first())
     }
 
     @Test
@@ -57,9 +60,11 @@ class AdhanNotificationTest {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val times = shadowOf(alarmManager).scheduledAlarms.map { it.triggerAtTime }.sorted()
         println("REMINDER_TIMES $times")
-        val first = java.time.Instant.ofEpochMilli(times.first()).atZone(PrayerCalc.ZONE)
-        assertEquals(11, first.hour)
-        assertEquals(45, first.minute)
+        val dhuhr = PrayerCalc.timesFor(
+            now.toLocalDate(), settings.place.lat, settings.place.lng,
+            settings.calcMethod, settings.asrHanafi, settings.zone
+        ).first { it.key == "dhuhr" }.at
+        assertEquals(dhuhr.minusMinutes(10).toInstant().toEpochMilli(), times.first())
     }
 
     @Test

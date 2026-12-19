@@ -202,6 +202,10 @@ class Settings(context: Context) {
         prefs.getInt("adhkar_${key}_h", defHour) to prefs.getInt("adhkar_${key}_m", defMin)
     fun setAdhkarTime(key: String, hour: Int, minute: Int) = prefs.edit { putInt("adhkar_${key}_h", hour); putInt("adhkar_${key}_m", minute) }
 
+    /** آخر يوم اتنشر فيه تذكير الذكر (رقم اليوم) — عشان مايتكررش لو التطبيق اتفتح تانى. */
+    fun adhkarFiredDay(key: String): Int = prefs.getInt("adhkar_${key}_fired_day", -1)
+    fun setAdhkarFiredDay(key: String, day: Int) = prefs.edit { putInt("adhkar_${key}_fired_day", day) }
+
     /** تذكير سورة الكهف يوم الجمعة: -1 معناها مقفول. */
     val kahfOn: Boolean get() = prefs.getInt("kahf_h", -1) >= 0
     fun kahfTime(): Pair<Int, Int> = prefs.getInt("kahf_h", -1) to prefs.getInt("kahf_m", 0)

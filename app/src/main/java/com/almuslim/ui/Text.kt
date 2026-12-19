@@ -13,6 +13,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.withStyle
 
 fun String.toArabicDigits(): String {
     // بره العربي بنسيب الأرقام لاتينية (7:11 PM مش ٧:١١)
@@ -21,7 +23,23 @@ fun String.toArabicDigits(): String {
     return map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")
 }
 
-/** كل نص فى التطبيق يمر من هنا لتوحيد الأرقام على الأرقام العربية (٠-٩). */
+private const val SALAWAT = '\uFDFA'
+
+/**
+ * علامة ﷺ بترسم طويلة وبتطلع فوق السطر وبتلمس اللى فوقها،
+ * فبنصغّرها جوّه النص (٧٠٪ من حجم الخط) من غير ما نغيّر الكلام.
+ */
+fun salawatAnnotated(text: String, scale: Float = 0.7f): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        // withStyle عضو فى الـBuilder
+        for (c in text) {
+            if (c == SALAWAT) {
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = scale.em)) { append(c) }
+            } else append(c)
+        }
+    }
+
+/** كل نص فى التطبيق يمر من هنا لتوحيد الأرقام على الأرقام العربية (٠-٩) وتصغير علامة ﷺ. */
 @Composable
 fun Text(
     text: String,
@@ -42,8 +60,18 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current
 ) {
-    androidx.compose.material3.Text(
-        com.almuslim.app.data.Strings.t(text).toArabicDigits(), modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing,
-        textDecoration, textAlign, lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style
-    )
+    val shown = com.almuslim.app.data.Strings.t(text).toArabicDigits()
+    if (shown.indexOf(SALAWAT) >= 0) {
+        androidx.compose.material3.Text(
+            text = salawatAnnotated(shown), modifier = modifier, color = color, fontSize = fontSize,
+            fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing,
+            textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+            softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style
+        )
+    } else {
+        androidx.compose.material3.Text(
+            shown, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing,
+            textDecoration, textAlign, lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style
+        )
+    }
 }

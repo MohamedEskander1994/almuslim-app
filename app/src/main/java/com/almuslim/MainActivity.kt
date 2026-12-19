@@ -131,14 +131,14 @@ class MainActivity : ComponentActivity() {
         pendingAdhkar = intent.getStringExtra("openAdhkar")
         if (intent.getBooleanExtra(com.almuslim.app.notify.KahfReminder.EXTRA_OPEN, false)) kahfRequest++
         if (intent.getBooleanExtra(com.almuslim.app.notify.KhatmaReminder.EXTRA_OPEN, false)) khatmaRequest++
+        // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت
+        com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
         AdhkarReminder.rescheduleAll(this, settings)
         com.almuslim.app.notify.KahfReminder.reschedule(this, settings)
         com.almuslim.app.notify.KhatmaReminder.reschedule(this, settings)
         com.almuslim.app.notify.SalawatReminder.reschedule(this, settings)
         com.almuslim.app.ui.AlColors.dark = settings.darkMode
         AdhanReceiver.ensureChannel(this)
-        // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت
-        com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
         // إعدادات اللوحة: نقرا آخر نسخة محفوظة فورًا، وبنجيب الأحدث في الخلفية
         com.almuslim.app.data.AppConfig.load(this)
         com.almuslim.app.data.AppConfig.refresh(this)
