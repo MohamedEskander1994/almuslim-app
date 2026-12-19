@@ -183,6 +183,11 @@ internal object RadioPlayback {
             else -> com.almuslim.app.data.Strings.t("متوقفة")
         }
 
+    /** إيقاف نهائى (مش toggle): بيستخدمه إغلاق شيت البودكاست. */
+    fun stop(context: Context) {
+        if (playing || loading) context.stopService(Intent(context, RadioService::class.java))
+    }
+
     fun toggle(context: Context) {
         if (playing || loading) context.stopService(Intent(context, RadioService::class.java))
         else start(context)

@@ -100,7 +100,7 @@ internal fun MushafMoreSheet(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
         title = { Text(com.almuslim.app.data.Strings.t("إعدادات المصحف"), color = AlColors.ink, fontSize = 17.sp) },
@@ -245,7 +245,7 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
         title = {
@@ -405,7 +405,7 @@ internal fun KhatmaStopDialog(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {
             TextButton(onClick = { onContinue(); onClose() }) {
                 Text(
@@ -433,7 +433,7 @@ internal fun KhatmaStopDialog(
 internal fun KhatmaDialog(settings: Settings, currentPage: Int, onGo: (Int) -> Unit, onAdvance: (Int) -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
         title = { Text(com.almuslim.app.data.Strings.t("الورد اليومي"), color = AlColors.ink) },
@@ -565,7 +565,7 @@ internal fun MushafBookmarksDialog(settings: Settings, currentPage: Int, onGo: (
 
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
         title = { Text(com.almuslim.app.data.Strings.t("العلامات المرجعية"), color = AlColors.ink, fontSize = 17.sp) },
@@ -608,7 +608,7 @@ internal fun ReciterDialog(onClose: () -> Unit) {
     val current = remember(tick) { QuranAudio.reciterId }
     AlertDialog(
         onDismissRequest = onClose,
-        containerColor = AlColors.card,
+        containerColor = AlColors.sheet,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold) } },
         title = { Text(com.almuslim.app.data.Strings.t("القارئ"), color = AlColors.ink, fontSize = 17.sp) },

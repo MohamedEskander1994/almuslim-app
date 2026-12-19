@@ -102,11 +102,11 @@ fun PodcastScreen(onBack: () -> Unit, onSelectTab: ((AlTab) -> Unit)? = null) {
             }
             openShow?.let { show ->
                 AlertDialog(
-                    onDismissRequest = { openShow = null },
-                    containerColor = AlColors.card,
+                    onDismissRequest = { RadioPlayback.stop(context); openShow = null },
+                    containerColor = AlColors.sheet,
                     confirmButton = {},
                     dismissButton = {
-                        TextButton(onClick = { openShow = null }) {
+                        TextButton(onClick = { RadioPlayback.stop(context); openShow = null }) {
                             Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
                         }
                     },
@@ -134,6 +134,9 @@ internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, sc
         }
     }
     val list = episodes
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun isPlaying(e: PodcastEpisode): Boolean =
+        RadioPlayback.playing && RadioPlayback.station.urls.firstOrNull() == e.url
     Column(
         Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState(scrollStart)),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -142,7 +145,7 @@ internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, sc
             list == null -> {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    com.almuslim.app.data.Strings.t("بيجيب الحلقات…"),
+                    com.almuslim.app.data.Strings.t("جارى التحميل"),
                     style = MaterialTheme.typography.labelMedium,
                     color = AlColors.ink3
                 )
@@ -177,36 +180,52 @@ internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, sc
                     }
                     eps.forEach { episode ->
                         n += 1
-                        EpisodeRow(episode, n) { onPlay(episode) }
+                        EpisodeRow(episode, n, isPlaying(episode)) {
+                            if (isPlaying(episode)) RadioPlayback.stop(context) else onPlay(episode)
+                        }
                     }
                 }
             }
             else -> list.forEachIndexed { index, episode ->
-                EpisodeRow(episode, episode.number ?: (index + 1)) { onPlay(episode) }
+                EpisodeRow(episode, episode.number ?: (index + 1), isPlaying(episode)) {
+                    if (isPlaying(episode)) RadioPlayback.stop(context) else onPlay(episode)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EpisodeRow(episode: PodcastEpisode, number: Int, onPlay: () -> Unit) {
+private fun EpisodeRow(episode: PodcastEpisode, number: Int, playing: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (episode.url == RadioPlayback.station.urls.firstOrNull() && RadioPlayback.station.id.startsWith("ep:"))
-                    AlColors.goldWash else AlColors.card
-            )
-            .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-            .clickable { onPlay() }
+            .background(if (playing) AlColors.goldWash else AlColors.card)
+            .border(if (playing) 1.5.dp else 1.dp, if (playing) AlColors.gold else AlColors.line, RoundedCornerShape(12.dp))
+            .clickable { onToggle() }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(arNum(number), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2)
         Spacer(Modifier.width(10.dp))
-        Text(episode.title, fontSize = 13.5.sp, color = AlColors.ink, modifier = Modifier.weight(1f), maxLines = 2)
-        Icon(AlIcons.play, contentDescription = null, tint = AlColors.ink3, modifier = Modifier.size(16.dp))
+        Text(
+            episode.title, fontSize = 13.5.sp, modifier = Modifier.weight(1f), maxLines = 2,
+            color = AlColors.ink, fontWeight = if (playing) FontWeight.Bold else FontWeight.Normal
+        )
+        if (playing) {
+            Text(
+                com.almuslim.app.data.Strings.t("شغّالة"),
+                fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = AlColors.gold
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Icon(
+            if (playing) AlIcons.pause else AlIcons.play,
+            contentDescription = if (playing) com.almuslim.app.data.Strings.t("إيقاف") else com.almuslim.app.data.Strings.t("تشغيل"),
+            tint = if (playing) AlColors.gold else AlColors.ink3,
+            modifier = Modifier.size(18.dp)
+        )
     }
     Spacer(Modifier.height(6.dp))
 }

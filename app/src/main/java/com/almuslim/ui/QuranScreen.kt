@@ -1200,7 +1200,9 @@ internal fun MushafImagePage(
     val cropX0 = crop?.second ?: 0
     val cropY0 = crop?.third ?: 0
     val lines by produceState(initialValue = emptyList<String>(), page) { value = Quran.pageLines(context).getOrNull(page - 1) ?: emptyList() }
-    val meta = remember(page) { Quran.pageMeta(context)[page] }
+    // مش بنكاش الميتا مع الصفحة: بنقراها كل recomposition عشان عدّاد الصفحة/الجزء
+    // ما يفضلش على قيم الصفحة القديمة لو الخريطة اتحدّثت بعد أول تحميل
+    val meta = Quran.pageMeta(context)[page]
     val juzPosHead = remember { runCatching {
         val starts = com.almuslim.app.data.Khatma.juzStartPages(context)
         (1..30).associateWith { j -> com.almuslim.app.data.Khatma.juzPagePosition(starts, starts[j] ?: 1) }
@@ -1235,6 +1237,8 @@ internal fun MushafImagePage(
             )
             // رقم الصفحه، وجنبه علامة صغيرة لو الصفحه محفوظة — مفيش أى حاجه على الصفحه نفسها
             val marks = remember(page, bookmarkRevision) { mutableStateOf(prefs.bookmarks) }
+            // الهيدر بيتبنى من جديد مع كل صفحة (مفتاح صريح) عشان الأرقام تتحرك مع التقليب
+            androidx.compose.runtime.key(page) {
             val pageMarked = page in marks.value
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("صفحة " + ar(page), color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
@@ -1283,6 +1287,7 @@ internal fun MushafImagePage(
                     } ?: ""),
                     color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold
                 )
+            }
             }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {

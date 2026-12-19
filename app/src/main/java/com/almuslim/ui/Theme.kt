@@ -53,6 +53,10 @@ object AlColors {
     val card get() = palette?.card ?: pick(0xB3FFFFFF, 0x24FFFFFF)
     val card2 get() = palette?.card2 ?: pick(0x8CFFFFFF, 0x1AFFFFFF)
     val raised get() = palette?.raised ?: pick(0x59FFFFFF, 0x14FFFFFF)
+    // خلفية شيتات المصحف: معتمة تقريبًا (ورق كريمى نهارًا، كحلى ليلًا) عشان نص المصحف
+    // ما يبانش من ورا الكلام؛ الشفافية تبقى فى الحرف والحواف بس.
+    val sheet get() = pick(0xFFFBF3E0, 0xFF0D1524)
+    val sheetLine get() = pick(0x66C8A24A, 0x73E7C179)
     // كريستال: حبر ذهبي رفيع حوالين كل لوح
     val line get() = palette?.line ?: pick(0x80C8A24A, 0x73E7C179)
     val line2 get() = palette?.line2 ?: pick(0x99C8A24A, 0x8CE7C179)

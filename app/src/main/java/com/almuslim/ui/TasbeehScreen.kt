@@ -185,17 +185,25 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             if (blackout) {
-                // شاشة سودا: أي لمسة بتعدّ، والضغط المطوّل (أو الزرار الخافت) بيرجّع الشاشة
-                Box(
-                    Modifier.fillMaxSize().zIndex(1f)
-                        .background(androidx.compose.ui.graphics.Color.Black)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = { tap() },
-                                onLongPress = { blackout = false }
-                            )
-                        }
+                // شاشة سودا: أي لمسة بتعدّ، والضغط المطوّل بيرجّع الشاشة.
+                // حوار على قد الويندو كله (decorFitsSystemWindows=false) عشان السواد
+                // يغطى شريط الحالة كمان، ما يفضلش شريط كريمى فوق.
+                androidx.compose.ui.window.Dialog(
+                    onDismissRequest = { },
+                    properties = androidx.compose.ui.window.DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false
+                    )
                 ) {
+                    Box(
+                        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = { tap() },
+                                    onLongPress = { blackout = false }
+                                )
+                            }
+                    )
                 }
             }
             Column(

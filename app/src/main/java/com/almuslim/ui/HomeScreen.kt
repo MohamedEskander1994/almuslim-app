@@ -524,7 +524,13 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
         Box(
             Modifier.size(26.dp).clip(CircleShape)
                 .background(
-                    if (state.done) Brush.verticalGradient(listOf(Color(0xFF2F8A6E), Color(0xFF1F6E6A)))
+                    // نفس أخضر التطبيق (لون الهيرو) مش أخضر مزرقّ، والعلامة البيضا تفضل باينة
+                    if (state.done) Brush.verticalGradient(
+                        listOf(
+                            AlColors.heroA,
+                            androidx.compose.ui.graphics.lerp(AlColors.heroA, Color.Black, 0.16f)
+                        )
+                    )
                     else Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0DFFFFFF)))
                 )
                 .border(1.2.dp, if (state.done) Color(0x66FFFFFF) else AlColors.line2, CircleShape),
