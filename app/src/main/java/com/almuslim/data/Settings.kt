@@ -63,25 +63,35 @@ class Settings(context: Context) {
         get() = prefs.getString("dst_mode", "auto") ?: "auto"
         set(value) = prefs.edit { putString("dst_mode", value) }
 
-    /** المنطقة الزمنية المستخدمة فى حساب المواقيت (بتحترم اختيار التوقيت الصيفي). */
-    val zone: java.time.ZoneId
+    /** المنطقة الزمنية الطبيعية للمكان (بقواعدها الكاملة، بما فيها التوقيت الصيفي). */
+    private val baseZone: java.time.ZoneId
         get() {
             val base = if (useDeviceZone) java.time.ZoneId.systemDefault()
             else {
                 val tz = Places.city(appContext, countryIso, cityName)?.tz
                 runCatching { java.time.ZoneId.of(tz ?: "Africa/Cairo") }.getOrElse { java.time.ZoneId.of("Africa/Cairo") }
             }
-            val standard = base.rules.getStandardOffset(java.time.Instant.now()).totalSeconds
+            return base
+        }
+
+    /** المنطقة الزمنية المستخدمة فى حساب المواقيت (بتحترم اختيار التوقيت الصيفي). */
+    val zone: java.time.ZoneId
+        get() {
+            val standard = baseZone.rules.getStandardOffset(java.time.Instant.now()).totalSeconds
             return when (dstMode) {
                 "on" -> java.time.ZoneOffset.ofTotalSeconds(standard + 3600)
                 "off" -> java.time.ZoneOffset.ofTotalSeconds(standard)
-                else -> base
+                else -> baseZone
             }
         }
 
-    /** هل التوقيت الصيفي مطبّق دلوقتي فعليًا؟ */
-    fun dstActive(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): Boolean =
-        zone.rules.getOffset(now.toInstant()).totalSeconds > zone.rules.getStandardOffset(now.toInstant()).totalSeconds
+    /** هل التوقيت الصيفي مطبّق دلوقتي فعليًا؟ «auto» بيتبع تاريخ اليوم، والباقى اختيار صريح. */
+    fun dstActive(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): Boolean = when (dstMode) {
+        "on" -> true
+        "off" -> false
+        else -> baseZone.rules.getOffset(now.toInstant()).totalSeconds >
+            baseZone.rules.getStandardOffset(now.toInstant()).totalSeconds
+    }
 
     /** طريقة الحساب: اختيار المستخدم لو موجود، وإلا الافتراضى حسب الدولة. */
     var calcMethodOverride: String

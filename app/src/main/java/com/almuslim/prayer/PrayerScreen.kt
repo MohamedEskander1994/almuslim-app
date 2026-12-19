@@ -189,10 +189,10 @@ fun PrayerScreen(
         val method = remember(state.calcMethodId) { CalcMethods.byId(state.calcMethodId) }
         val lat = state.governorate.lat
         val lng = state.governorate.lng
-        val entries = remember(now.toLocalDate(), lat, lng, method, state.asrHanafi) {
+        val entries = remember(now.toLocalDate(), lat, lng, method, state.asrHanafi, PrayerCalc.ZONE, state.dstOn) {
             PrayerCalc.timesFor(now.toLocalDate(), lat, lng, method, state.asrHanafi)
         }
-        val (current, next) = remember(now, lat, lng, method, state.asrHanafi) {
+        val (current, next) = remember(now, lat, lng, method, state.asrHanafi, PrayerCalc.ZONE, state.dstOn) {
             PrayerCalc.currentAndNext(now, lat, lng, method, state.asrHanafi)
         }
         val minutesSinceCurrent = ChronoUnit.MINUTES.between(current.at, now)
