@@ -53,5 +53,9 @@ class AdhkarIconBoardTest {
     @Test fun candMasa() = card("cand-masa.png", R.drawable.ic_adhkar_masa, false)
     @Test fun candNawm() = card("cand-nawm.png", R.drawable.ic_adhkar_nawm, false)
     @Test fun candBook() = card("cand-book.png", R.drawable.ic_obj_adhkar, false)
+    @Test fun candHandsA() = card("cand-hands-a.png", R.drawable.ic_hands_a, false)
+    @Test fun candHandsB() = card("cand-hands-b.png", R.drawable.ic_hands_b, false)
+    @Test fun candHandsC() = card("cand-hands-c.png", R.drawable.ic_hands_c, false)
+    @Test fun candHandsBNight() = card("cand-hands-b-night.png", R.drawable.ic_hands_b, true)
     @Test fun candSabahNight() = card("cand-sabah-night.png", R.drawable.ic_adhkar_sabah, true)
 }

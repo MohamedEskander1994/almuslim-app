@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
@@ -99,6 +100,9 @@ private fun circlesFromConfig(context: android.content.Context): List<Circle> =
         Circle(e.key, com.almuslim.app.data.Strings.t(e.label), icon)
     }
 
+/** ارتفاع الشريط العايم + هوامشه، محجوز أسفل منطقة المحتوى. */
+private val BAR_RESERVED = 94.dp
+
 @Composable
 fun HomeScreen(
     governorate: Governorate,
@@ -122,12 +126,18 @@ fun HomeScreen(
         val hijri = remember(now.toLocalDate()) { Hijri.of(now.toLocalDate()) }
 
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
+            // منطقة المحتوى بتقف فوق الشريط العايم: مساحة محجوزة + قص، فمفيش حاجة تترسم وراه
+            Box(
+                Modifier.fillMaxSize()
+                    .padding(bottom = BAR_RESERVED)
+                    .clipToBounds()
+            ) {
             Column(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 150.dp)
+                    .padding(top = 16.dp, bottom = 20.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -183,17 +193,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(20.dp))
                 DailyCards(now)
             }
-            // تلاشى لون الصفحة تحت الشريط العايم: المحتوى يذوب قبل الكبسولة
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp).background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.34f to Color.Transparent,
-                        0.72f to (if (AlColors.dark) Color(0xFF05090F) else Color(0xFFD3B985)).copy(alpha = 0.80f),
-                        1f to (if (AlColors.dark) Color(0xFF05090F) else Color(0xFFD3B985))
-                    )
-                )
-            )
+            }
             AlBottomBar(active = AlTab.Home, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }

@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.VolumeProvider
 import android.media.session.MediaSession
 import androidx.core.content.ContextCompat
 
@@ -43,6 +44,14 @@ object AdhanStopKeys {
                 override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
                     onStop()
                     return true
+                }
+            })
+            // أزرار الصوت بتروح للجلسة وقت الأذان: أى ضغطة فوق أو تحت توقف
+            s.setPlaybackToRemote(object : VolumeProvider(
+                VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50
+            ) {
+                override fun onAdjustVolume(direction: Int) {
+                    onStop()
                 }
             })
             s.isActive = true
