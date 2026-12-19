@@ -598,6 +598,9 @@ private fun GroupsScreen(onBack: () -> Unit, onOpenGroup: (com.almuslim.app.data
     }
 }
 
+private fun arText(n: Int): String =
+    n.toString().map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")
+
 @Composable
 private fun adhkarArTime(hour24: Int, minute: Int): String {
     val h = if (hour24 % 12 == 0) 12 else hour24 % 12
@@ -666,6 +669,65 @@ internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = 
                     )
                 }
             }
+        }
+        Spacer(Modifier.height(14.dp))
+        // الصلاة على النبي ﷺ: مفتاح + عدد مرات فى اليوم، والتنبيهات موزّعة على اليوم
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AlColors.card)
+                .border(1.dp, AlColors.line2, RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            var salawatOn by remember { mutableStateOf(settings.salawatOn) }
+            var perDay by remember { mutableStateOf(settings.salawatPerDay) }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    com.almuslim.app.data.Strings.t("الصلاة على النبي ﷺ"),
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink
+                )
+                Text(
+                    if (salawatOn) arText(perDay) + " " + com.almuslim.app.data.Strings.t("مرات في اليوم")
+                    else com.almuslim.app.data.Strings.t("متوقف"),
+                    style = MaterialTheme.typography.labelMedium, color = AlColors.ink3
+                )
+            }
+            if (salawatOn) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(9.dp))
+                            .clickable {
+                                perDay = (perDay - 1).coerceAtLeast(1)
+                                settings.salawatPerDay = perDay
+                                com.almuslim.app.notify.SalawatReminder.reschedule(context, settings)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { Text("−", fontSize = 16.sp, color = AlColors.gold, fontWeight = FontWeight.Bold) }
+                    Text(
+                        arText(perDay), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.ink,
+                        modifier = Modifier.padding(horizontal = 10.dp)
+                    )
+                    Box(
+                        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(AlColors.goldWash)
+                            .border(1.dp, AlColors.line2, RoundedCornerShape(9.dp))
+                            .clickable {
+                                perDay = (perDay + 1).coerceAtMost(20)
+                                settings.salawatPerDay = perDay
+                                com.almuslim.app.notify.SalawatReminder.reschedule(context, settings)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) { Text("+", fontSize = 16.sp, color = AlColors.gold, fontWeight = FontWeight.Bold) }
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            GlossySwitch(
+                checked = salawatOn,
+                onCheckedChange = {
+                    salawatOn = it
+                    settings.salawatOn = it
+                    com.almuslim.app.notify.SalawatReminder.reschedule(context, settings)
+                }
+            )
         }
         Spacer(Modifier.height(14.dp))
         Row(

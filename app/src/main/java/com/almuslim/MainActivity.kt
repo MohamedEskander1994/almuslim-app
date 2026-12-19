@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
         AdhkarReminder.rescheduleAll(this, settings)
         com.almuslim.app.notify.KahfReminder.reschedule(this, settings)
         com.almuslim.app.notify.KhatmaReminder.reschedule(this, settings)
+        com.almuslim.app.notify.SalawatReminder.reschedule(this, settings)
         com.almuslim.app.ui.AlColors.dark = settings.darkMode
         AdhanReceiver.ensureChannel(this)
         // المنطقة الزمنية من المدينة المختارة قبل أى جدولة أو حساب مواقيت

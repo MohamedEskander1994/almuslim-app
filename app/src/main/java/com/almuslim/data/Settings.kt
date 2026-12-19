@@ -216,6 +216,16 @@ class Settings(context: Context) {
         prefs.edit { putInt("khatma_remind_h", hour); putInt("khatma_remind_m", minute) }
     fun clearKhatmaRemind() = prefs.edit { putInt("khatma_remind_h", -1) }
 
+    /** تنبيه الصلاة على النبي ﷺ: مقفول افتراضيًا، وعدد مرات فى اليوم بين ١ و٢٠. */
+    var salawatOn: Boolean
+        get() = prefs.getBoolean("salawat_on", false)
+        set(value) = prefs.edit { putBoolean("salawat_on", value) }
+    var salawatPerDay: Int
+        get() = prefs.getInt("salawat_per_day", 3).coerceIn(1, 20)
+        set(value) = prefs.edit { putInt("salawat_per_day", value.coerceIn(1, 20)) }
+    val salawatFromHour: Int get() = prefs.getInt("salawat_from", 8)
+    val salawatToHour: Int get() = prefs.getInt("salawat_to", 22)
+
     /** صوت ضغطة عند عدّ الذكر: "auto" = حسب أصوات اللمس في التليفون، "on" / "off" = اختيار المستخدم. */
     /** ملف صوتى من جهاز المستخدم يشتغل أذان (content:// URI). */
     var adhanCustomUri: String

@@ -40,6 +40,7 @@
         <receiver android:name=".notify.AdhkarReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.KahfReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.KhatmaReminderReceiver" android:exported="false" />
+        <receiver android:name=".notify.SalawatReminderReceiver" android:exported="false" />
         <receiver android:name=".notify.AdhanStopReceiver" android:exported="false" />
         <receiver
             android:name=".notify.BootReceiver"
