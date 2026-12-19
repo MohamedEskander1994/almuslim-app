@@ -142,48 +142,6 @@ internal fun MushafMoreSheet(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
                         .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
                 ) {
-                    Text(com.almuslim.app.data.Strings.t("تذكير سورة الكهف"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-                    Spacer(Modifier.height(6.dp))
-                    val on = remember(revision) { settings.kahfOn }
-                    val hm = remember(revision) { settings.kahfTime() }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (on) com.almuslim.app.data.Strings.t("كل جمعة · ") + clockAr(hm.first, hm.second)
-                            else com.almuslim.app.data.Strings.t("مقفول — اختر وقتًا للتنبيه كل جمعة"),
-                            fontSize = 11.5.sp,
-                            color = if (on) AlColors.ink else AlColors.ink3,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            if (on) com.almuslim.app.data.Strings.t("تغيير") else com.almuslim.app.data.Strings.t("اختيار الوقت"),
-                            fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold,
-                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
-                                val start = if (on) hm else (8 to 0)
-                                android.app.TimePickerDialog(context, { _, hh, mm ->
-                                    settings.setKahfTime(hh, mm)
-                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
-                                    revision++
-                                }, start.first, start.second, false).show()
-                            }.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                        if (on) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                com.almuslim.app.data.Strings.t("إيقاف"), fontSize = 11.5.sp, color = AlColors.ink2,
-                                modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
-                                    settings.clearKahfTime()
-                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
-                                    revision++
-                                }.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
-                ) {
                     Text(
                         com.almuslim.app.data.Strings.t("تذكير ورد الختمة"),
                         fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink
@@ -223,7 +181,49 @@ internal fun MushafMoreSheet(
                             )
                         }
                     }
+                }                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
+                ) {
+                    Text(com.almuslim.app.data.Strings.t("تذكير سورة الكهف"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
+                    Spacer(Modifier.height(6.dp))
+                    val on = remember(revision) { settings.kahfOn }
+                    val hm = remember(revision) { settings.kahfTime() }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (on) com.almuslim.app.data.Strings.t("كل جمعة · ") + clockAr(hm.first, hm.second)
+                            else com.almuslim.app.data.Strings.t("مقفول — اختر وقتًا للتنبيه كل جمعة"),
+                            fontSize = 11.5.sp,
+                            color = if (on) AlColors.ink else AlColors.ink3,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (on) com.almuslim.app.data.Strings.t("تغيير") else com.almuslim.app.data.Strings.t("اختيار الوقت"),
+                            fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold,
+                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                val start = if (on) hm else (8 to 0)
+                                android.app.TimePickerDialog(context, { _, hh, mm ->
+                                    settings.setKahfTime(hh, mm)
+                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
+                                    revision++
+                                }, start.first, start.second, false).show()
+                            }.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                        if (on) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                com.almuslim.app.data.Strings.t("إيقاف"), fontSize = 11.5.sp, color = AlColors.ink2,
+                                modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                    settings.clearKahfTime()
+                                    com.almuslim.app.notify.KahfReminder.reschedule(context, settings)
+                                    revision++
+                                }.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                 }
+
             }
         }
     )
