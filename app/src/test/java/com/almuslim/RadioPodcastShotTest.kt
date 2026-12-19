@@ -7,7 +7,7 @@ import android.view.View
 import androidx.activity.compose.setContent
 import com.almuslim.app.radio.PodcastEpisode
 import com.almuslim.app.radio.PodcastFeed
-import com.almuslim.app.radio.podcastShows
+import com.almuslim.app.radio.builtinPodcastShows
 import com.almuslim.app.ui.AlMuslimTheme
 import com.almuslim.app.ui.PodcastBody
 import com.almuslim.app.ui.RadioScreen
@@ -67,7 +67,7 @@ class RadioPodcastShotTest {
         }
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
-        val show = podcastShows.first()
+        val show = com.almuslim.app.radio.builtinPodcastShows.first()
         PodcastFeed.episodesFor(show)
         activity.setContent { AlMuslimTheme { PodcastBody(show, onPlay = {}) } }
         shot(activity, "podcast-episodes.png", 1.0)

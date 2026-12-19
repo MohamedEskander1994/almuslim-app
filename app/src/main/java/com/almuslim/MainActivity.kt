@@ -266,7 +266,9 @@ class MainActivity : ComponentActivity() {
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) false
                     else !(getSystemService(android.app.AlarmManager::class.java)?.canScheduleExactAlarms() ?: true)
                 }
-                if (section == "tasbeeh") {
+                if (section == "podcast") {
+                    com.almuslim.app.ui.PodcastScreen(onBack = { section = null })
+                } else if (section == "tasbeeh") {
                     TasbeehScreen(onBack = { section = null })
                 } else if (section == "qibla") {
                     QiblaScreen(
@@ -374,7 +376,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 key == "prayer" -> tab = AlTab.Prayer
                                 key == "radio" -> tab = AlTab.Radio
-                                key == "podcast" -> tab = AlTab.Radio
+                                key == "podcast" -> section = "podcast"
                                 else -> section = key
                             }
                         }

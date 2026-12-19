@@ -127,6 +127,22 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
     var tab by remember { mutableStateOf(if (initialManage) 1 else if (initialMore) 2 else 0) }
     // وضع التعتيم: الشاشة تبقى سودا والعد شغال باللمس، والضغط المطوّل يرجّعها
     var blackout by remember { mutableStateOf(initialBlackout) }
+    // في التعتيم الشاشة كلها تبقى سودا: نخفي أشرطة النظام والستارة تاخد الويندو كله
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.LaunchedEffect(blackout) {
+        val window = (rootView.context as? android.app.Activity)?.window
+        if (window != null) {
+            val controller = androidx.core.view.WindowCompat.getInsetsController(window, rootView)
+            if (blackout) {
+                controller.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                window.statusBarColor = android.graphics.Color.BLACK
+                window.navigationBarColor = android.graphics.Color.BLACK
+            } else {
+                controller.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
     // زرارين منفصلين: الهزاز والتكة، كل واحد بيتفتح ويتقفل لوحده والاختيار محفوظ
     var haptic by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }

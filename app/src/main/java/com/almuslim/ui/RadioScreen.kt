@@ -40,19 +40,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.almuslim.app.radio.PodcastEpisode
-import com.almuslim.app.radio.PodcastFeed
-import com.almuslim.app.radio.PodcastShow
 import com.almuslim.app.radio.RadioGroup
 import com.almuslim.app.radio.RadioPlayback
-import com.almuslim.app.radio.podcastShows
 import com.almuslim.app.radio.radioStations
 
 @Composable
 fun RadioScreen(onBack: () -> Unit, onSelectTab: ((AlTab) -> Unit)? = null) {
     val controller = RadioPlayback
     val context = LocalContext.current
-    var openShow by remember { mutableStateOf<PodcastShow?>(null) }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             Column(
@@ -148,42 +143,11 @@ fun RadioScreen(onBack: () -> Unit, onSelectTab: ((AlTab) -> Unit)? = null) {
                     }
                 }
                 val stations = remember { com.almuslim.app.radio.radioStationsFor(context) }
-                RadioGroup.entries.forEach { group ->
+                // البودكاست بقى شاشة لوحده، والإذاعة فيها الإذاعة والقنوات والتلاوات بس
+                RadioGroup.entries.filter { it != RadioGroup.Podcast }.forEach { group ->
                     Spacer(Modifier.height(18.dp))
                     Text(group.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlColors.gold)
                     Spacer(Modifier.height(8.dp))
-                    if (group == RadioGroup.Podcast) {
-                        podcastShows.forEach { show ->
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(AlColors.card)
-                                    .border(1.dp, AlColors.line, RoundedCornerShape(14.dp))
-                                    .clickable { openShow = show }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.size(38.dp).clip(CircleShape).background(AlColors.goldWash),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(show.badge, fontWeight = FontWeight.Bold, color = AlColors.gold2)
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(show.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink)
-                                    Text(
-                                        com.almuslim.app.data.Strings.t("حلقات صوتية"),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = AlColors.ink3
-                                    )
-                                }
-                                Icon(AlIcons.play, contentDescription = null, tint = AlColors.gold2, modifier = Modifier.size(18.dp))
-                            }
-                            Spacer(Modifier.height(8.dp))
-                        }
-                    }
                     stations.filter { it.group == group }.forEach { station ->
                         val selected = station.id == controller.station.id
                         Row(
@@ -221,96 +185,7 @@ fun RadioScreen(onBack: () -> Unit, onSelectTab: ((AlTab) -> Unit)? = null) {
                     }
                 }
             }
-            openShow?.let { show ->
-                AlertDialog(
-                    onDismissRequest = { openShow = null },
-                    containerColor = AlColors.card,
-                    confirmButton = {},
-                    dismissButton = {
-                        TextButton(onClick = { openShow = null }) {
-                            Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.gold)
-                        }
-                    },
-                    title = { Text(show.name, color = AlColors.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
-                    text = {
-                        PodcastBody(show, onPlay = { episode ->
-                            RadioPlayback.playEpisode(context, show, episode)
-                            openShow = null
-                        })
-                    }
-                )
-            }
             if (onSelectTab != null) AlBottomBar(AlTab.Radio, onSelectTab, Modifier.align(Alignment.BottomCenter))
-        }
-    }
-}
-
-private fun arNum(n: Int): String =
-    n.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString("")
-
-/** حلقات السلسلة: بتتنزّل من ملف RSS لما تفتح. */
-@Composable
-internal fun PodcastBody(show: PodcastShow, onPlay: (PodcastEpisode) -> Unit, scrollStart: Int = 0) {
-    var episodes by remember(show.id) { mutableStateOf(PodcastFeed.cached(show)) }
-    LaunchedEffect(show.id) {
-        if (episodes == null) {
-            episodes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PodcastFeed.episodesFor(show) }
-        }
-    }
-    val list = episodes
-    Column(
-        Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState(scrollStart)),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        when {
-            list == null -> {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    com.almuslim.app.data.Strings.t("بيجيب الحلقات…"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AlColors.ink3
-                )
-                Spacer(Modifier.height(10.dp))
-            }
-            list.isEmpty() -> {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    com.almuslim.app.data.Strings.t("مش قادر أجيب الحلقات دلوقتي. جرّب تاني."),
-                    fontSize = 13.sp,
-                    color = AlColors.ink3,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(10.dp))
-            }
-            else -> list.forEachIndexed { index, episode ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (episode.url == RadioPlayback.station.urls.firstOrNull() && RadioPlayback.station.id.startsWith("ep:")) AlColors.goldWash else AlColors.card)
-                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp))
-                        .clickable { onPlay(episode) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        arNum(episode.number ?: (index + 1)),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AlColors.gold2
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        episode.title,
-                        fontSize = 13.5.sp,
-                        color = AlColors.ink,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 2
-                    )
-                    Icon(AlIcons.play, contentDescription = null, tint = AlColors.ink3, modifier = Modifier.size(16.dp))
-                }
-                Spacer(Modifier.height(6.dp))
-            }
         }
     }
 }

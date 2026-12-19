@@ -132,6 +132,14 @@ internal val radioStations = listOf(
     RadioStation("makkah", com.almuslim.app.data.Strings.t("قناة القرآن الكريم · الحرم المكي"), com.almuslim.app.data.Strings.t("ك"), RadioGroup.Qanawat, listOf(
         "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8"
     )),
+    RadioStation("tarateel", com.almuslim.app.data.Strings.t("إذاعة الترتيل المتواصل"), com.almuslim.app.data.Strings.t("ت"), RadioGroup.Qanawat, listOf(
+        "https://qurango.net/radio/tarateel",
+        "https://backup.qurango.net/radio/tarateel"
+    )),
+    RadioStation("tafseer", com.almuslim.app.data.Strings.t("إذاعة التفسير"), com.almuslim.app.data.Strings.t("ف"), RadioGroup.Qanawat, listOf(
+        "https://qurango.net/radio/tafseer",
+        "https://backup.qurango.net/radio/tafseer"
+    )),
     RadioStation("sunnah", com.almuslim.app.data.Strings.t("قناة السنة النبوية"), com.almuslim.app.data.Strings.t("س"), RadioGroup.Qanawat, listOf(
         "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8"
     ))

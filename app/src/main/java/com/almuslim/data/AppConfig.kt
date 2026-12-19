@@ -50,6 +50,7 @@ object AppConfig {
         val papers: List<Entry>,
         val hadith: List<Entry>,
         val stations: List<Station>,
+        val podcasts: List<Podcast>,
         val adhkarVersion: Int,
         val announcementsVersion: Int,
         val surahs: List<Entry>
@@ -57,6 +58,9 @@ object AppConfig {
 
     /** إعلان ظاهر فوق الرئيسية. */
     data class Announce(val title: String, val body: String, val level: String, val startsAt: Long, val endsAt: Long)
+
+    /** سلسلة بودكاست زي ما بتيجي من اللوحة: اسم + رابط RSS. */
+    data class Podcast(val id: String, val name: String, val badge: String, val feed: String, val filter: String)
 
     /** محطة إذاعة زي ما بتيجي من اللوحة. */
     data class Station(
@@ -114,6 +118,7 @@ object AppConfig {
         papers = DEFAULT_PAPERS,
         hadith = emptyList(),
         stations = emptyList(),
+        podcasts = emptyList(),
         adhkarVersion = 0,
         announcementsVersion = 0,
         surahs = emptyList()
@@ -180,6 +185,8 @@ object AppConfig {
 
     /** محطات الإذاعة من اللوحة (فاضية = المحطات المضمّنة). */
     fun stations(context: Context?): List<Station> = snapshot(context).stations
+
+    fun podcasts(context: Context?): List<Podcast> = snapshot(context).podcasts
 
     fun announce(context: Context?): String = snapshot(context).announce
 
@@ -272,6 +279,27 @@ object AppConfig {
         return out
     }
 
+    private fun podcastEntries(root: JSONObject): List<Podcast> {
+        val arr = root.optJSONArray("podcasts") ?: return emptyList()
+        val out = ArrayList<Podcast>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val feed = o.optString("feed").trim()
+            if (feed.isEmpty()) continue
+            val name = o.optString("name").trim().ifBlank { feed }
+            out.add(
+                Podcast(
+                    id = o.optString("id").trim().ifBlank { "p" + i },
+                    name = name,
+                    badge = o.optString("badge").trim().ifBlank { name.take(1) },
+                    feed = feed,
+                    filter = o.optString("filter").trim()
+                )
+            )
+        }
+        return out
+    }
+
     private fun stationEntries(root: JSONObject): List<Station> {
         val arr = root.optJSONArray("stations") ?: return emptyList()
         val out = ArrayList<Station>()
@@ -322,6 +350,7 @@ object AppConfig {
             papers = entries(root, "papers", DEFAULT_PAPERS),
             hadith = hadithEntries(root),
             stations = stationEntries(root),
+            podcasts = podcastEntries(root),
             adhkarVersion = root.optInt("adhkarVersion", 0),
             announcementsVersion = root.optInt("announcementsVersion", 0),
             surahs = surahEntries(root)

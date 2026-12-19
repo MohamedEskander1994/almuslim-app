@@ -488,7 +488,7 @@ internal fun MushafPage(
                 Spacer(Modifier.weight(1f))
                 Text(
                     pageMeta?.let {
-                        val pos = juzPos[it.juz]?.let { (p, t) -> " · " + ar(p) + "/" + ar(t) } ?: ""
+                        val pos = juzPos[it.juz]?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
                         "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
                     } ?: "",
                     fontSize = 13.sp,
@@ -1273,7 +1273,7 @@ internal fun MushafImagePage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     (meta?.let {
-                        val pos = juzPosHead[it.juz]?.let { (p, t) -> " · " + ar(p) + "/" + ar(t) } ?: ""
+                        val pos = juzPosHead[it.juz]?.let { (p, t) -> " - " + ar(p) + "/" + ar(t) } ?: ""
                         "الجزء " + ar(it.juz) + " (" + ar(it.juzRub) + "/٨)" + pos
                     } ?: ""),
                     color = headInk, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold

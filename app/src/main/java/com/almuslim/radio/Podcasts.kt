@@ -10,7 +10,9 @@ internal data class PodcastShow(
     val badge: String,
     val feed: String,
     /** لو مش فاضي، بنعرض الحلقات اللي عنوانها فيه بس (سلسلة جوه فيد فيه أكتر من سلسلة). */
-    val filter: String = ""
+    val filter: String = "",
+    /** الحلقات متجمّعة في سلاسل (زي «سلسلة رحلة الخلود»). */
+    val series: Boolean = false
 )
 
 /** حلقة واحدة جوه السلسلة. */
@@ -20,15 +22,33 @@ internal data class PodcastEpisode(
     val number: Int? = null
 )
 
-internal val podcastShows = listOf(
+/** السلاسل المضمّنة (تظهر لو اللوحة ما فيهاش بودكاست). */
+internal val builtinPodcastShows = listOf(
     PodcastShow(
         id = "alaa_seerah",
         name = com.almuslim.app.data.Strings.t("السيرة النبوية · الشيخ علاء حامد"),
         badge = com.almuslim.app.data.Strings.t("س"),
         feed = "https://anchor.fm/s/1022903e4/podcast/rss",
         filter = "السيرة النبوية"
+    ),
+    PodcastShow(
+        id = "fahem",
+        name = com.almuslim.app.data.Strings.t("فاهم · هلال السيد"),
+        badge = com.almuslim.app.data.Strings.t("ف"),
+        feed = "https://feeds.simplecast.com/flyig0Ev",
+        series = true
     )
 )
+
+/** بودكاست الشاشة: من اللوحة لو فيه، وإلا المضمّن. */
+internal var podcastShowsOverride: List<PodcastShow>? = null
+
+internal fun podcastShows(context: android.content.Context): List<PodcastShow> {
+    podcastShowsOverride?.let { return it }
+    val cfg = com.almuslim.app.data.AppConfig.podcasts(context)
+    if (cfg.isEmpty()) return builtinPodcastShows
+    return cfg.map { PodcastShow(it.id, it.name, it.badge, it.feed, it.filter) }
+}
 
 /**
  * قراءة حلقات البودكاست من ملف RSS.
@@ -54,6 +74,28 @@ internal object PodcastFeed {
             .sortedWith(compareBy({ it.number ?: Int.MAX_VALUE }, { it.title }))
         cache[show.id] = result
         return result
+    }
+
+    /** اسم السلسلة من عنوان الحلقة، أو "" لو الحلقة مش جوه سلسلة. */
+    fun seriesOf(title: String): String {
+        val m = Regex("سلسلة\\s*\\(?\\s*([^\\)\\-|]+)").find(title) ?: return ""
+        return m.groupValues[1].trim().trim('(', ')', '-', '|', ' ')
+    }
+
+    /** الحلقات مجمّعة بالسلاسل: (اسم السلسلة، حلقاتها). الحلقات المتفرقة بتبقى في الاخر. */
+    fun grouped(episodes: List<PodcastEpisode>): List<Pair<String, List<PodcastEpisode>>> {
+        val order = LinkedHashMap<String, MutableList<PodcastEpisode>>()
+        episodes.forEach { ep ->
+            val name = seriesOf(ep.title)
+            order.getOrPut(name) { ArrayList() }.add(ep)
+        }
+        val out = ArrayList<Pair<String, List<PodcastEpisode>>>()
+        order.filterKeys { it.isNotEmpty() }
+            .toList()
+            .sortedByDescending { (_, list) -> list.size }
+            .forEach { (k, v) -> out.add(k to v.sortedBy { it.number ?: Int.MAX_VALUE }) }
+        order[""]?.let { if (it.isNotEmpty()) out.add("" to it) }
+        return out
     }
 
     /** بينضّف العنوان: يشيل وسم السلسلة والرموز، ويطلع رقم الحلقة. */
