@@ -189,7 +189,8 @@ fun TasbeehScreen(onBack: () -> Unit, initialMore: Boolean = false, initialManag
                 // حوار على قد الويندو كله (decorFitsSystemWindows=false) عشان السواد
                 // يغطى شريط الحالة كمان، ما يفضلش شريط كريمى فوق.
                 androidx.compose.ui.window.Dialog(
-                    onDismissRequest = { },
+                    // زرار الرجوع بيخرج من التعتيم بدل ما يعلّق المستخدم جواه
+                    onDismissRequest = { blackout = false },
                     properties = androidx.compose.ui.window.DialogProperties(
                         usePlatformDefaultWidth = false,
                         decorFitsSystemWindows = false
