@@ -223,11 +223,6 @@ internal fun MushafMoreSheet(
                             )
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        com.almuslim.app.data.Strings.t("الضغط على الإشعار بيفتح المصحف على صفحة الختمة"),
-                        fontSize = 10.5.sp, color = AlColors.ink3
-                    )
                 }
             }
         }
