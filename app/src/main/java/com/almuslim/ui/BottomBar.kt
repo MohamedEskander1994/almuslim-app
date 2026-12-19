@@ -52,7 +52,8 @@ fun AlBottomBar(
     // لو الشريط فوق ورق المصحف: لونه مشتق من نفس لوحة الورق عشان ما يبانش جسم غريب
     val darkPaper = paperColor != null && paperColor.luminance() < 0.35f
     val barColor = when {
-        paperColor == null -> AlColors.card
+        // الشريط زجاجي بس أتقل شوية عشان الكلام اللي وراه ما يبانش من خلاله
+        paperColor == null -> if (AlColors.dark) androidx.compose.ui.graphics.Color(0xF21B2338) else androidx.compose.ui.graphics.Color(0xF7FFFDF4)
         darkPaper -> androidx.compose.ui.graphics.lerp(paperColor, androidx.compose.ui.graphics.Color.White, 0.08f)
         else -> androidx.compose.ui.graphics.lerp(paperColor, androidx.compose.ui.graphics.Color.Black, 0.05f)
     }

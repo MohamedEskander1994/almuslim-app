@@ -13,6 +13,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 
 data class AlPalette(
     val bg: Color,
@@ -42,13 +47,15 @@ object AlColors {
     var dark by mutableStateOf(false)
     var palette: AlPalette? by mutableStateOf(null)
     private fun pick(light: Long, night: Long) = Color(if (dark) night else light)
-    val bg get() = palette?.bg ?: pick(0xFFF4EDDD, 0xFF0E1626)
-    val bg2 get() = palette?.bg2 ?: pick(0xFFEDE2CB, 0xFF162036)
-    val card get() = palette?.card ?: pick(0xFFFFFCEF, 0xFF1B2338)
-    val card2 get() = palette?.card2 ?: pick(0xFFFBF3E0, 0xFF202A42)
-    val raised get() = palette?.raised ?: pick(0xFFF2E7CD, 0xFF26324C)
-    val line get() = palette?.line ?: pick(0x33A98A4E, 0x33E3C98F)
-    val line2 get() = palette?.line2 ?: pick(0x55A98A4E, 0x59E3C98F)
+    // خامات الزجاج: ألوان شبه شفافة عشان اللي وراها يبان منها
+    val bg get() = palette?.bg ?: pick(0x66F7EFDD, 0x660B1424)
+    val bg2 get() = palette?.bg2 ?: pick(0x4DEDE2CB, 0x4D162036)
+    val card get() = palette?.card ?: pick(0xB3FFFFFF, 0x24FFFFFF)
+    val card2 get() = palette?.card2 ?: pick(0x8CFFFFFF, 0x1AFFFFFF)
+    val raised get() = palette?.raised ?: pick(0x59FFFFFF, 0x14FFFFFF)
+    // كريستال: حبر ذهبي رفيع حوالين كل لوح
+    val line get() = palette?.line ?: pick(0x80C8A24A, 0x73E7C179)
+    val line2 get() = palette?.line2 ?: pick(0x99C8A24A, 0x8CE7C179)
     val ink get() = palette?.ink ?: pick(0xFF17332F, 0xFFF3EAD7)
     val ink2 get() = palette?.ink2 ?: pick(0xFF3E5A54, 0xFFD2C7B2)
     val ink3 get() = palette?.ink3 ?: pick(0xFF6E5F3E, 0xFFBFC8D8)
@@ -91,4 +98,37 @@ private fun alScheme() = (if (AlColors.dark) darkColorScheme(
 @Composable
 fun AlMuslimTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = alScheme(), typography = AlTypography, content = content)
+}
+
+
+/** خلفية الزجاج: تدرّج + بقع لون بتشف من ورا الألواح. */
+@Composable
+fun GlassBackdrop(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {
+    val dark = AlColors.dark
+    androidx.compose.foundation.layout.Box(modifier) {
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    if (dark) listOf(Color(0xFF101B30), Color(0xFF04070F))
+                    else listOf(Color(0xFFFDF6E6), Color(0xFFD3B985))
+                )
+            )
+        )
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxWidth().height(360.dp).background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(if (dark) Color(0x73E7C179) else Color(0x99C89A2E), Color.Transparent),
+                    radius = 820f
+                )
+            )
+        )
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxWidth().height(420.dp).align(androidx.compose.ui.Alignment.BottomCenter).background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(if (dark) Color(0x66407A62) else Color(0x8C5E9E7C), Color.Transparent),
+                    radius = 980f
+                )
+            )
+        )
+    }
 }

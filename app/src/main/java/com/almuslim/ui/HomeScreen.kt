@@ -503,17 +503,43 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
         Text(if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"), fontWeight = FontWeight.Bold, color = AlColors.ink)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // دايرة زجاج فيها أيقونة الأذكار، وعلامة صح لما يخلص أذكار النهارده
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
-                    .background(Brush.verticalGradient(listOf(AlColors.card2, AlColors.raised)))
-                    .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp)),
+                Modifier.size(46.dp).clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x1FFFFFFF))))
+                    .border(1.4.dp, Color(0x99FFFFFF), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_adhkar),
                     contentDescription = null,
-                    modifier = Modifier.size(46.dp)
+                    modifier = Modifier.size(38.dp)
                 )
+                if (state.done) {
+                    Box(
+                        Modifier.matchParentSize().clip(CircleShape)
+                            .background(Color(0xB31F6E6A)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                            val w = size.width
+                            val p = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(w * 0.12f, w * 0.55f)
+                                lineTo(w * 0.40f, w * 0.82f)
+                                lineTo(w * 0.90f, w * 0.20f)
+                            }
+                            drawPath(
+                                p,
+                                color = Color(0xFFFFF7E6),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                    width = w * 0.14f,
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    join = androidx.compose.ui.graphics.StrokeJoin.Round
+                                )
+                            )
+                        }
+                    }
+                }
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -532,15 +558,9 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
                     style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3
                 )
             }
-            // دايرة فاضية / قوس تقدم / علامة صح
-            Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            // قوس تقدم لحد ما يخلص — بعد كده علامة الصح بتبقى جوه دايرة الأيقونة نفسها
+            if (!state.done) Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                 when {
-                    state.done -> Box(
-                        Modifier.size(26.dp).clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFFE8BE63), AlColors.gold)))
-                            .border(1.2.dp, AlColors.gold2.copy(alpha = 0.55f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) { Text("\u2713", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color(0xFFFFFDF4)) }
                     state.started && state.total > 0 -> {
                         Canvas(Modifier.size(26.dp)) {
                             val w = 2.6.dp.toPx()
@@ -574,9 +594,26 @@ private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit
                 modifier = Modifier.size(46.dp)
             )
             Spacer(Modifier.width(8.dp))
+            val rctx = LocalContext.current
+            val rprefs = remember(rctx) { com.almuslim.app.data.Settings(rctx) }
+            val lastPage = rprefs.lastPage
+            val started = lastPage > 1
+            val surahName = remember(lastPage) {
+                val n = runCatching { com.almuslim.app.data.Quran.pageMeta(rctx)[lastPage]?.surah }.getOrNull()
+                com.almuslim.app.data.SURAHS.firstOrNull { it.n == n }?.name
+            }
             Column {
-                Text(com.almuslim.app.data.Strings.t("أكمل القراءة"), fontWeight = FontWeight.Bold, color = AlColors.ink)
-                Text(com.almuslim.app.data.Strings.t("سورة الفاتحة · صفحة ١"), style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3)
+                Text(
+                    if (started) com.almuslim.app.data.Strings.t("أكمل القراءة من المصحف")
+                    else com.almuslim.app.data.Strings.t("أقرأ من المصحف"),
+                    fontWeight = FontWeight.Bold, color = AlColors.ink
+                )
+                Text(
+                    if (started) (surahName ?: com.almuslim.app.data.Strings.t("المصحف")) + " · " +
+                        com.almuslim.app.data.Strings.t("صفحة ") + arCount(lastPage)
+                    else com.almuslim.app.data.Strings.t("ابدأ من أول المصحف"),
+                    style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3
+                )
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -725,16 +762,17 @@ private fun PrayerTimesCard(
                     val on = e.key == nextKey
                     Column(
                         Modifier.weight(1f)
-                            .shadow(if (on) 7.dp else 4.dp, RoundedCornerShape(15.dp), clip = false,
+                            .shadow(if (on) 9.dp else 4.dp, RoundedCornerShape(15.dp), clip = false,
                                 ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
                             .clip(RoundedCornerShape(15.dp))
                             .background(
-                                if (on) Brush.verticalGradient(listOf(Color(0xFFEFCB7C), Color(0xFFC0882A)))
-                                else Brush.verticalGradient(listOf(Color(0x8F14120E), Color(0x6B14120E)))
+                                // الصلاة الحالية: مربع زجاج شفاف، مش ذهبي مصمت
+                                if (on) Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x1FFFFFFF)))
+                                else Brush.verticalGradient(listOf(Color(0x2E14120E), Color(0x1F14120E)))
                             )
                             .border(
-                                1.dp,
-                                if (on) Color(0x80FFF0C8) else Color(0x38FFFFFF),
+                                if (on) 1.4.dp else 1.dp,
+                                if (on) Color(0xCCFFFFFF) else Color(0x38FFFFFF),
                                 RoundedCornerShape(15.dp)
                             )
                             .clickable { onClick() }
@@ -744,14 +782,14 @@ private fun PrayerTimesCard(
                         Text(
                             e.label, fontSize = 11.sp, lineHeight = 14.sp,
                             fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) Color(0xFF2A1E08) else onImageSoft,
+                            color = if (on) Color(0xFFFFE9B8) else onImageSoft,
                             maxLines = 1
                         )
                         Spacer(Modifier.height(1.dp))
                         Text(
                             formatTime(e.at), fontSize = 12.5.sp, lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (on) Color(0xFF2A1E08) else onImage,
+                            color = if (on) Color(0xFFFFE9B8) else onImage,
                             maxLines = 1
                         )
                     }

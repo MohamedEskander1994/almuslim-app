@@ -172,9 +172,9 @@ class MainActivity : ComponentActivity() {
               }
               androidx.compose.foundation.layout.Box(
                   androidx.compose.ui.Modifier.fillMaxSize()
-                      .background(com.almuslim.app.ui.AlColors.bg)
                       .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.displayCutout)
               ) {
+                com.almuslim.app.ui.GlassBackdrop(androidx.compose.ui.Modifier.fillMaxSize())
                 var state by remember {
                     mutableStateOf(
                         PrayerUiState(
