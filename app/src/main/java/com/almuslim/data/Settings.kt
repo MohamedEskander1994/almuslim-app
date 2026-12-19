@@ -216,6 +216,59 @@ class Settings(context: Context) {
         prefs.edit { putInt("khatma_remind_h", hour); putInt("khatma_remind_m", minute) }
     fun clearKhatmaRemind() = prefs.edit { putInt("khatma_remind_h", -1) }
 
+    /**
+     * افتراضيات لوحة التحكم (app_prefs): بتتطبّق بس على المفاتيح اللى المستخدم
+     * ما ظبطهاش بنفسه. أى مفتاح موجود بالفعل فى التخزين بيتساب زى ما هو.
+     */
+    fun applyPanelDefaults(j: org.json.JSONObject) {
+        fun putStr(key: String, field: String) {
+            if (!prefs.contains(key)) j.optString(field, "").takeIf { it.isNotBlank() }?.let { v -> prefs.edit { putString(key, v) } }
+        }
+        fun putBool(key: String, field: String) {
+            if (!prefs.contains(key) && j.has(field)) prefs.edit { putBoolean(key, j.optBoolean(field)) }
+        }
+        fun putInt(key: String, field: String, min: Int = 0, max: Int = 100000) {
+            if (!prefs.contains(key) && j.has(field)) prefs.edit { putInt(key, j.optInt(field).coerceIn(min, max)) }
+        }
+        putStr("country_iso", "country_iso")
+        putStr("city_name", "city_name")
+        putStr("dst_mode", "dst_mode")
+        putStr("calc_method", "calc_method")
+        putBool("asr_hanafi", "asr_hanafi")
+        if (!prefs.contains("enabled") && j.has("enabled")) {
+            val arr = j.optJSONArray("enabled")
+            if (arr != null) {
+                val set = HashSet<String>()
+                for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotBlank() }?.let { set.add(it) }
+                if (set.isNotEmpty()) prefs.edit { putStringSet("enabled", set) }
+            }
+        }
+        putBool("remind_before", "remind_before")
+        putInt("remind_minutes", "remind_minutes", 0, 60)
+        putBool("adhan_on", "adhan_on")
+        putStr("adhan_sound", "adhan_sound")
+        putStr("adhan_voice", "adhan_voice")
+        for (k in listOf("morning", "evening", "sleep")) {
+            putBool("adhkar_${k}_on", "${k}_on")
+            putInt("adhkar_${k}_h", "${k}_h", 0, 23)
+            putInt("adhkar_${k}_m", "${k}_m", 0, 59)
+        }
+        putInt("kahf_h", "kahf_h", 0, 23)
+        putInt("kahf_m", "kahf_m", 0, 59)
+        putInt("khatma_remind_h", "khatma_remind_h", 0, 23)
+        putInt("khatma_remind_m", "khatma_remind_m", 0, 59)
+        putBool("salawat_on", "salawat_on")
+        putInt("salawat_per_day", "salawat_per_day", 1, 20)
+        putInt("salawat_from", "salawat_from", 0, 23)
+        putInt("salawat_to", "salawat_to", 0, 23)
+        putInt("quran_font_size", "quran_font_size", 12, 40)
+        putInt("hadith_font_size", "hadith_font_size", 12, 40)
+        putInt("library_font_size", "library_font_size", 12, 40)
+        putStr("mushaf_paper", "mushaf_paper")
+        putStr("quran_reciter", "quran_reciter")
+        putBool("dark_mode", "dark_mode")
+    }
+
     /** تنبيه الصلاة على النبي ﷺ: مقفول افتراضيًا، وعدد مرات فى اليوم بين ١ و٢٠. */
     var salawatOn: Boolean
         get() = prefs.getBoolean("salawat_on", false)

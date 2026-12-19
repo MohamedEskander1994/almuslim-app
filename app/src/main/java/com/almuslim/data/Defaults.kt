@@ -27,7 +27,8 @@ object Defaults {
         val tasbih: List<Item>,
         val khatmaDaily: Int,
         val wirds: Map<String, Int>,
-        val hiddenBooks: Set<Int>
+        val hiddenBooks: Set<Int>,
+        val prefs: JSONObject? = null
     )
 
     @Volatile
@@ -111,12 +112,16 @@ object Defaults {
                 for (i in 0 until arr.length()) hidden.add(arr.optInt(i))
             }
         }
+        val prefsJson = root.optString("app_prefs").takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { JSONObject(raw) }.getOrNull()
+        }
         return Snapshot(
             version = root.optString("app_defaults_version").toIntOrNull() ?: 1,
             tasbih = tasbih,
             khatmaDaily = daily,
             wirds = wirds,
-            hiddenBooks = hidden
+            hiddenBooks = hidden,
+            prefs = prefsJson
         )
     }
 
@@ -132,6 +137,17 @@ object Defaults {
         }
         if (snap.khatmaDaily > 0 && settings.khatmaDaily <= 0 && !settings.khatmaPlanCustom) {
             settings.khatmaDaily = snap.khatmaDaily
+        }
+        // افتراضيات المواقيت والتنبيهات والأذكار من اللوحة — بس للمفاتيح اللى المستخدم ما ظبطهاش
+        snap.prefs?.let {
+            runCatching {
+                settings.applyPanelDefaults(it)
+                // الافتراضيات ممكن تغيّر مكان أو مواقيت أو تنبيهات — نعيد الجدولة
+                com.almuslim.app.prayer.PrayerCalc.ZONE = settings.zone
+                com.almuslim.app.notify.AdhanScheduler.rescheduleAsync(context, settings)
+                com.almuslim.app.notify.SalawatReminder.reschedule(context, settings)
+                com.almuslim.app.notify.AdhkarReminder.rescheduleAll(context, settings)
+            }
         }
     }
 }
