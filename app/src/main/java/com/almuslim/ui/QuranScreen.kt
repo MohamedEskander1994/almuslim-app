@@ -90,6 +90,7 @@ fun QuranScreen(
     onSelectTab: (AlTab) -> Unit,
     initialSurah: Surah? = null,
     initialPage: Int = 1,
+    initialKhatmaMode: Boolean = false,
     previewSelect: Pair<Int, Int>? = null,
     previewSheet: String? = null,
     showSurahBand: Boolean = true,
@@ -104,7 +105,7 @@ fun QuranScreen(
         ?: if (initialPage > 1) initialPage else prefs.lastPage) }
     var markVersion by remember { mutableStateOf(0) }
     // وضع الختمة: تقليب الصفحات بيحدّث صفحة الختمة، مش صفحة القراءة
-    var khatmaMode by remember { mutableStateOf(false) }
+    var khatmaMode by remember { mutableStateOf(initialKhatmaMode) }
     var query by remember { mutableStateOf("") }
     var sheet by remember { mutableStateOf(previewSheet) }
     val bookmarked = remember(page, sheet, markVersion) { page in prefs.bookmarks }

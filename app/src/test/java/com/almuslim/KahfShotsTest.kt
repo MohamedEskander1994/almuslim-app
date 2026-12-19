@@ -96,6 +96,31 @@ class KahfShotsTest {
         println("SHOT $name")
     }
 
+    /** شيت إعدادات المصحف بسطر تذكير ورد الختمة: مقفول، ومضبوط على ٩ مساءً. */
+    @Test
+    fun khatmaRowUnset() {
+        com.almuslim.app.data.Settings(org.robolectric.RuntimeEnvironment.getApplication()).clearKhatmaRemind()
+        sheet("khatma-unset-day.png", false, 8)
+    }
+
+    @Test
+    fun khatmaRowSet() {
+        com.almuslim.app.data.Settings(org.robolectric.RuntimeEnvironment.getApplication()).setKhatmaRemindTime(21, 0)
+        sheet("khatma-set-day.png", false, 8)
+    }
+
+    @Test
+    fun khatmaNotification() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        com.almuslim.app.data.Settings(ctx).apply { setKhatmaRemindTime(21, 0); khatmaPage = 123 }
+        com.almuslim.app.notify.KhatmaReminderReceiver().onReceive(ctx, android.content.Intent())
+        val mgr = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val posted: Notification = shadowOf(mgr).allNotifications.last()
+        println("KHATMA title=" + posted.extras.getCharSequence(Notification.EXTRA_TITLE) +
+                " text=" + posted.extras.getCharSequence(Notification.EXTRA_TEXT) +
+                " channel=" + posted.channelId)
+    }
+
     @Test fun sheetUnsetDay() = sheet("kahf-unset-day.png", false, -1)
     @Test fun sheetSetDay() = sheet("kahf-set-day.png", false, 8)
     @Test fun sheetUnsetNight() = sheet("kahf-unset-night.png", true, -1)

@@ -208,6 +208,14 @@ class Settings(context: Context) {
     fun setKahfTime(hour: Int, minute: Int) = prefs.edit { putInt("kahf_h", hour); putInt("kahf_m", minute) }
     fun clearKahfTime() = prefs.edit { putInt("kahf_h", -1) }
 
+    /** تذكير ورد الختمة اليومى: -1 معناها مقفول لحد ما المستخدم يختار وقت. */
+    val khatmaRemindOn: Boolean get() = prefs.getInt("khatma_remind_h", -1) >= 0
+    fun khatmaRemindTime(): Pair<Int, Int> =
+        prefs.getInt("khatma_remind_h", -1) to prefs.getInt("khatma_remind_m", 0)
+    fun setKhatmaRemindTime(hour: Int, minute: Int) =
+        prefs.edit { putInt("khatma_remind_h", hour); putInt("khatma_remind_m", minute) }
+    fun clearKhatmaRemind() = prefs.edit { putInt("khatma_remind_h", -1) }
+
     /** صوت ضغطة عند عدّ الذكر: "auto" = حسب أصوات اللمس في التليفون، "on" / "off" = اختيار المستخدم. */
     /** ملف صوتى من جهاز المستخدم يشتغل أذان (content:// URI). */
     var adhanCustomUri: String

@@ -179,6 +179,56 @@ internal fun MushafMoreSheet(
                         }
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AlColors.card)
+                        .border(1.dp, AlColors.line, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        com.almuslim.app.data.Strings.t("تذكير ورد الختمة"),
+                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AlColors.ink
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val kOn = remember(revision) { settings.khatmaRemindOn }
+                    val kHm = remember(revision) { settings.khatmaRemindTime() }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (kOn) com.almuslim.app.data.Strings.t("كل يوم · ") + clockAr(kHm.first, kHm.second)
+                            else com.almuslim.app.data.Strings.t("مقفول — اختر وقتًا لتنبيه ورد الختمة"),
+                            fontSize = 11.5.sp,
+                            color = if (kOn) AlColors.ink else AlColors.ink3,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (kOn) com.almuslim.app.data.Strings.t("تغيير") else com.almuslim.app.data.Strings.t("اختيار الوقت"),
+                            fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold,
+                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                val start = if (kOn) kHm else (20 to 0)
+                                android.app.TimePickerDialog(context, { _, hh, mm ->
+                                    settings.setKhatmaRemindTime(hh, mm)
+                                    com.almuslim.app.notify.KhatmaReminder.reschedule(context, settings)
+                                    revision++
+                                }, start.first, start.second, false).show()
+                            }.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                        if (kOn) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                com.almuslim.app.data.Strings.t("إيقاف"), fontSize = 11.5.sp, color = AlColors.ink2,
+                                modifier = Modifier.clip(RoundedCornerShape(9.dp)).clickable {
+                                    settings.clearKhatmaRemind()
+                                    com.almuslim.app.notify.KhatmaReminder.reschedule(context, settings)
+                                    revision++
+                                }.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        com.almuslim.app.data.Strings.t("الضغط على الإشعار بيفتح المصحف على صفحة الختمة"),
+                        fontSize = 10.5.sp, color = AlColors.ink3
+                    )
+                }
             }
         }
     )
