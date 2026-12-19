@@ -146,6 +146,10 @@ object Quran {
         return null
     }
 
+    /** أول آية فى الصفحة: (رقم السورة، رقم الآية) — دى نقطة الاستكمال فى الختمة. */
+    fun pageStartAyah(context: Context, page: Int): Pair<Int, Int>? =
+        com.almuslim.app.data.MushafWords.list(context, page).firstOrNull()?.let { it.surah to it.ayah }
+
     data class PageMeta(val juz: Int, val hizb: Int, val surah: Int, val rub: Int = 1, val juzRub: Int = 1)
 
     private var metaCache: Map<Int, PageMeta>? = null

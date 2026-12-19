@@ -101,15 +101,19 @@ fun QuranScreen(
     var page by remember { mutableStateOf(initialSurah?.let { Quran.surahStartPage(context)[it.n] }
         ?: if (initialPage > 1) initialPage else prefs.lastPage) }
     var markVersion by remember { mutableStateOf(0) }
+    // وضع الختمة: تقليب الصفحات بيحدّث صفحة الختمة، مش صفحة القراءة
+    var khatmaMode by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var sheet by remember { mutableStateOf(previewSheet) }
     val bookmarked = remember(page, sheet, markVersion) { page in prefs.bookmarks }
-    androidx.compose.runtime.LaunchedEffect(page) { prefs.lastPage = page }
+    androidx.compose.runtime.LaunchedEffect(page, khatmaMode) {
+        if (khatmaMode) prefs.khatmaPage = page else prefs.lastPage = page
+    }
     CompositionLocalProvider(LocalLayoutDirection provides com.almuslim.app.data.Strings.layoutDirection) {
         Box(Modifier.fillMaxSize().background(AlColors.bg)) {
             if (showList) {
                 QuranList(query = query, onQuery = { query = it }, onOpen = { surah ->
-                    Quran.surahStartPage(context)[surah.n]?.let { page = it; showList = false }
+                    Quran.surahStartPage(context)[surah.n]?.let { page = it; showList = false; khatmaMode = false }
                 })
             } else {
                 MushafImagePage(
@@ -121,6 +125,7 @@ fun QuranScreen(
                 )
                 MushafActionBar(
                     bookmarked = bookmarked,
+                    khatmaActive = khatmaMode,
                     onHome = { onSelectTab(AlTab.Home) },
                     onKhatma = { sheet = "khatma" },
                     onIndex = { sheet = "index" },
@@ -133,11 +138,20 @@ fun QuranScreen(
                 AlBottomBar(active = AlTab.Quran, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter), compact = true, paperColor = com.almuslim.app.data.MushafPaper.color())
             }
             when (sheet) {
-                "index" -> MushafIndexDialog(onClose = { sheet = null }, onGo = { page = it })
-                "khatma" -> KhatmaDialog(
+                "index" -> MushafIndexDialog(onClose = { sheet = null }, onGo = { page = it; khatmaMode = false })
+                "khatma" -> KhatmaStopDialog(
+                    prefs,
+                    onContinue = {
+                        khatmaMode = true
+                        page = prefs.khatmaPage.takeIf { it in 1..604 } ?: 1
+                    },
+                    onSetup = { sheet = "wird" },
+                    onClose = { sheet = null }
+                )
+                "wird" -> KhatmaDialog(
                     prefs, page,
                     onGo = { page = it },
-                    onAdvance = { reached -> prefs.lastPage = reached; page = reached },
+                    onAdvance = { reached -> prefs.khatmaPage = reached; page = reached; khatmaMode = true },
                     onClose = { sheet = null }
                 )
                 "marks" -> MushafBookmarksDialog(prefs, page, onGo = { page = it }, onClose = { sheet = null })

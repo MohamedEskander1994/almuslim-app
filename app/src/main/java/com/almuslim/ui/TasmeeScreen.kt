@@ -155,6 +155,13 @@ fun TasmeeScreen(
         controller.start(object : VoiceCallback {
             override fun onText(text: String, isFinal: Boolean) {
                 said = text
+                // التقدّم بيتحفظ فى pos على طول، فلو التعرّف أعاد التشغيل بعد سكتة الكلام اللى فات ما يضيعش
+                if (isFinal) {
+                    val cursor = runCatching {
+                        TasmeeMatch.alignFrom(refWords, ArabicText.words(text), pos)?.cursor ?: 0
+                    }.getOrDefault(0)
+                    if (cursor > pos) pos = cursor
+                }
             }
 
             override fun onError(message: String) {
@@ -163,7 +170,8 @@ fun TasmeeScreen(
                 if (listening) {
                     controller.stop()
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        if (listening) controller.start(this)
+                        // keepText = true: السكتة بتوقف التعرّف بس، مش بتلغي اللى اتسمع
+                        if (listening) controller.start(this, keepText = true)
                     }, 500)
                 }
             }
@@ -534,10 +542,11 @@ private fun TasmeeWordsPage(
                         pushStyle(
                             androidx.compose.ui.text.SpanStyle(
                                 color = if (reveal || i < pos) rosette else androidx.compose.ui.graphics.Color.Transparent,
-                                fontSize = 17.sp
+                                fontSize = 15.sp,
+                                // رقم الآية لوحده من غير أى علامة أو وردة حواليه
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif
                             )
                         )
-                        append("\u06DD")
                         append(num.toString().map { c -> if (c in '0'..'9') '\u0660' + (c - '0') else c }.joinToString(""))
                         pop()
                     }

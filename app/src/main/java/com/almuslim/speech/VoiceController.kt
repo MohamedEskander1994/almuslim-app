@@ -35,10 +35,11 @@ class VoiceController(private val context: Context) {
 
     val offline: Boolean get() = OfflineModel.isReady(context)
 
-    fun start(cb: VoiceCallback) {
+    /** [keepText] = true عشان إعادة التشغيل بعد سكتة ما تمسحش اللى اتسمع قبلها. */
+    fun start(cb: VoiceCallback, keepText: Boolean = false) {
         callback = cb
         running = true
-        accumulated = StringBuilder()
+        if (!keepText) accumulated = StringBuilder()
         if (OfflineModel.isReady(context)) startWhisper() else startSystem()
     }
 

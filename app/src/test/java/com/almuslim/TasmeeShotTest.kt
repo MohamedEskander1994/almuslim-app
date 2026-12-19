@@ -2,37 +2,51 @@ package com.almuslim.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
-import android.view.View
-import androidx.activity.compose.setContent
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.almuslim.app.speech.OfflineModel
 import com.almuslim.app.ui.AlMuslimTheme
 import com.almuslim.app.ui.TasmeeScreen
+import java.io.File
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class TasmeeShotTest {
-    @Test
-    fun partialReveal() {
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        val activity = controller.get()
-        activity.setContent { AlMuslimTheme { TasmeeScreen(onBack = {}, initialPage = 1, previewPos = 4) } }
-        shadowOf(Looper.getMainLooper()).idle()
-        val decor: View = activity.window.decorView
-        decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        decor.layout(0, 0, 1080, 2400)
-        shadowOf(Looper.getMainLooper()).idle()
-        val bmp = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
-        decor.draw(Canvas(bmp))
+
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun capture(name: String) {
+        rule.waitForIdle(); Thread.sleep(300); rule.waitForIdle()
+        lateinit var bmp: Bitmap
+        rule.runOnIdle {
+            val decor = rule.activity.window.decorView
+            bmp = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+            decor.draw(Canvas(bmp))
+        }
         File("/tmp/native/shots").mkdirs()
-        File("/tmp/native/shots/tasmee-partial.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File("/tmp/native/shots/$name").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** الفاتحة بعد ما اتسمع ١٠ كلمات، والوقوف محفوظ بعد سكتة. */
+    @Test fun heldAfterPause() {
+        rule.setContent {
+            AlMuslimTheme {
+                TasmeeScreen(
+                    onBack = {},
+                    initialPage = 1,
+                    previewPos = 10,
+                    previewStarted = true,
+                    previewModel = OfflineModel.State.Ready
+                )
+            }
+        }
+        capture("new-tasmee-held.png")
     }
 }

@@ -47,6 +47,7 @@ private fun ar2(n: Int): String = n.toString().map { c -> if (c in '0'..'9') '\u
 @Composable
 internal fun MushafActionBar(
     bookmarked: Boolean,
+    khatmaActive: Boolean = false,
     onHome: () -> Unit,
     onKhatma: () -> Unit,
     onIndex: () -> Unit,
@@ -62,7 +63,7 @@ internal fun MushafActionBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BarItem(com.almuslim.app.data.Strings.t("الرئيسية"), AlIcons.home, AlColors.ink2, onHome)
-        BarItem(com.almuslim.app.data.Strings.t("الورد اليومي"), AlIcons.quran, AlColors.ink2, onKhatma)
+        BarItem(com.almuslim.app.data.Strings.t("الختمة"), AlIcons.quran, if (khatmaActive) AlColors.gold else AlColors.ink2, onKhatma)
         BarItem(com.almuslim.app.data.Strings.t("الفهرس"), AlIcons.bookopen, AlColors.ink2, onIndex)
         BarItem(if (bookmarked) com.almuslim.app.data.Strings.t("علامة ✓") else com.almuslim.app.data.Strings.t("العلامات"), AlIcons.mark, if (bookmarked) AlColors.gold else AlColors.ink2, onMarks)
         BarItem(com.almuslim.app.data.Strings.t("المزيد"), AlIcons.layers, AlColors.ink2, onMore)
@@ -200,6 +201,82 @@ internal fun MushafIndexDialog(onClose: () -> Unit, onGo: (Int) -> Unit) {
     )
 }
 
+/** محتوى «الختمة» لوحده (بيستخدمه الحوار، وبيترسم فى الاختبارات كمان). */
+@Composable
+internal fun KhatmaStopBody(settings: Settings) {
+    val context = LocalContext.current
+    val stopPage = settings.khatmaPage
+    val start = remember(stopPage) { if (stopPage in 1..604) Quran.pageStartAyah(context, stopPage) else null }
+    val surahName = remember(start) { start?.let { p -> SURAHS.firstOrNull { it.n == p.first }?.name ?: "" } ?: "" }
+    val daily = remember(stopPage) {
+        settings.khatmaDaily.takeIf { it > 0 }
+            ?: (if (settings.wirdMode == "juz") settings.wirdAmount * Khatma.PAGES_PER_JUZ else settings.wirdAmount)
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (stopPage in 1..604 && start != null) {
+            Text(com.almuslim.app.data.Strings.t("وقفت عند"), fontSize = 12.sp, color = AlColors.ink3)
+            Spacer(Modifier.height(6.dp))
+            Text("سورة " + surahName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
+            Spacer(Modifier.height(2.dp))
+            Text("آية " + ar2(start.second), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AlColors.gold)
+            Spacer(Modifier.height(12.dp))
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AlColors.goldWash)
+                    .border(1.dp, AlColors.line2, RoundedCornerShape(14.dp)).padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("صفحة " + ar2(stopPage) + " من " + ar2(Khatma.TOTAL), fontSize = 14.sp, color = AlColors.ink)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "فاضل " + ar2((Khatma.TOTAL - stopPage).coerceAtLeast(0)) + " صفحة",
+                fontSize = 12.sp, color = AlColors.ink3
+            )
+        } else {
+            Text(com.almuslim.app.data.Strings.t("لسه ما بدأتش الختمة"), fontSize = 15.sp, color = AlColors.ink)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                com.almuslim.app.data.Strings.t("اختار وردك من «إعداد الورد» وابدأ من الصفحة الأولى"),
+                fontSize = 12.5.sp, color = AlColors.ink3
+            )
+        }
+    }
+}
+
+/** حوار «الختمة»: بيقول وقفت فين فى الورد (سورة وآية) ويكمّل من هناك. */
+@Composable
+internal fun KhatmaStopDialog(
+    settings: Settings,
+    onContinue: () -> Unit,
+    onSetup: () -> Unit,
+    onClose: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = AlColors.card,
+        confirmButton = {
+            TextButton(onClick = { onContinue(); onClose() }) {
+                Text(
+                    com.almuslim.app.data.Strings.t(if (settings.khatmaPage in 1..604) "أكمل من هنا" else "ابدأ الختمة"),
+                    color = AlColors.gold, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onSetup(); onClose() }) {
+                    Text(com.almuslim.app.data.Strings.t("إعداد الورد"), color = AlColors.ink2)
+                }
+                TextButton(onClick = onClose) {
+                    Text(com.almuslim.app.data.Strings.t("إغلاق"), color = AlColors.ink3)
+                }
+            }
+        },
+        title = { Text(com.almuslim.app.data.Strings.t("الختمة"), color = AlColors.ink) },
+        text = { KhatmaStopBody(settings) }
+    )
+}
+
 @Composable
 internal fun KhatmaDialog(settings: Settings, currentPage: Int, onGo: (Int) -> Unit, onAdvance: (Int) -> Unit, onClose: () -> Unit) {
     AlertDialog(
@@ -304,7 +381,7 @@ internal fun KhatmaBody(
             Spacer(Modifier.height(2.dp))
             Text(
                 ar2(days) + " " + (if (days == 1) "يوم" else if (days == 2) "يومين" else if (days <= 10) "أيام" else "يوم"),
-                fontSize = 30.sp, fontWeight = FontWeight.Bold, color = AlColors.gold2
+                fontSize = 30.sp, fontWeight = FontWeight.Bold, color = AlColors.gold
             )
             Spacer(Modifier.height(2.dp))
             Text(

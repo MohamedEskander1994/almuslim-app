@@ -239,6 +239,11 @@ class Settings(context: Context) {
         get() = prefs.getInt("last_page", 1)
         set(value) = prefs.edit { putInt("last_page", value) }
 
+    /** صفحة الوقوف فى الختمة — منفصلة تمامًا عن صفحة القراءة الحرة (lastPage). */
+    var khatmaPage: Int
+        get() = prefs.getInt("khatma_page", 0)
+        set(value) = prefs.edit { putInt("khatma_page", value.coerceIn(0, 604)) }
+
     var bookmarks: Set<Int>
         get() {
             val stored = prefs.getStringSet("bookmarks", emptySet()).orEmpty()
