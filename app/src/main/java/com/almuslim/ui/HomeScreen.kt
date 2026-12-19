@@ -491,7 +491,21 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
             .padding(horizontal = 16.dp, vertical = 19.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // العنوان على حرف اليمين، والأيقونة جنبه على الشمال على طول
+        // الأيقونة على حرف اليمين، والعنوان جنبها على الشمال
+        Box(
+            Modifier.size(46.dp).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
+                .border(1.2.dp, AlColors.line2, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = adhkarCardIconOverride ?: com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
+                contentDescription = null,
+                // نفس المعايرة: الأيدي مليانة الفريم، فبتتصغر عن أيقونة الكتاب اللي كانت هنا
+                modifier = Modifier.size(31.dp)
+            )
+        }
+        Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 if (evening) com.almuslim.app.data.Strings.t("أذكار المساء") else com.almuslim.app.data.Strings.t("أذكار الصباح"),
@@ -503,19 +517,6 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
                 else if (state.started) arCount(state.index) + " من " + arCount(state.total)
                 else arCount(state.total) + " ذكرًا",
                 style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3, textAlign = TextAlign.End
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier.size(46.dp).clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0x3DFFFFFF), Color(0x14FFFFFF))))
-                .border(1.2.dp, AlColors.line2, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(id = adhkarCardIconOverride ?: com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
-                contentDescription = null,
-                modifier = Modifier.size(36.dp)
             )
         }
         Spacer(Modifier.weight(1f))
@@ -570,6 +571,12 @@ private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit
             .padding(horizontal = 16.dp, vertical = 19.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
+            contentDescription = null,
+            modifier = Modifier.size(42.dp)
+        )
+        Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 if (started) com.almuslim.app.data.Strings.t("أكمل القراءة من المصحف")
@@ -584,12 +591,6 @@ private fun ReadingCard(depth: DepthStyle = DepthStyle.Flat, onClick: () -> Unit
                 style = MaterialTheme.typography.bodyMedium, color = AlColors.ink3, textAlign = TextAlign.End
             )
         }
-        Spacer(Modifier.width(10.dp))
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_quran),
-            contentDescription = null,
-            modifier = Modifier.size(42.dp)
-        )
         Spacer(Modifier.weight(1f))
     }
 }

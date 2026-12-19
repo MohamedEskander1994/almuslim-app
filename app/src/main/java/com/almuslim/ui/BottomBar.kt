@@ -93,7 +93,9 @@ fun AlBottomBar(
                             painter = painterResource(com.almuslim.app.R.drawable.ic_obj_adhkar_hands),
                             contentDescription = com.almuslim.app.data.Strings.t(tab.label),
                             modifier = Modifier
-                                .size(if (compact) 22.dp else 26.dp)
+                                // الأيدي مرسومة على قد الفريم كله (95%×100%)، فبنصغرها
+                                // عشان الكتلة البصرية تطلع زي أيقونات الشريط التانية
+                                .size(if (compact) 20.dp else 24.dp)
                                 .alpha(if (isActive) 1f else 0.5f)
                         )
                     } else {
