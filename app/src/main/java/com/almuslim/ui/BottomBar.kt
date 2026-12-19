@@ -90,9 +90,9 @@ fun AlBottomBar(
                 ) {
                     if (tab == AlTab.Adhkar) {
                         Box(
-                            Modifier.size(if (compact) 22.dp else 26.dp).alpha(if (isActive) 1f else 0.55f),
+                            Modifier.size(if (compact) 24.dp else 30.dp).alpha(if (isActive) 1f else 0.62f),
                             contentAlignment = Alignment.Center
-                        ) { AdhkarMark(if (compact) 22.dp else 26.dp) }
+                        ) { AdhkarMark(if (compact) 24.dp else 30.dp) }
                     } else {
                         Image(
                             painter = painterResource(tab.iconRes),

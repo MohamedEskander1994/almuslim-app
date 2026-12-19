@@ -127,7 +127,7 @@ fun HomeScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 112.dp)
+                    .padding(top = 16.dp, bottom = 150.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -183,6 +183,17 @@ fun HomeScreen(
                 Spacer(Modifier.height(20.dp))
                 DailyCards(now)
             }
+            // تلاشى لون الصفحة تحت الشريط العايم: المحتوى يذوب قبل الكبسولة
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(150.dp).background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.34f to Color.Transparent,
+                        0.72f to (if (AlColors.dark) Color(0xFF05090F) else Color(0xFFD3B985)).copy(alpha = 0.80f),
+                        1f to (if (AlColors.dark) Color(0xFF05090F) else Color(0xFFD3B985))
+                    )
+                )
+            )
             AlBottomBar(active = AlTab.Home, onSelect = onSelectTab, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -466,6 +477,9 @@ private fun CircleItem(item: Circle, onOpenSection: (String) -> Unit) {
     }
 }
 
+/** للتجارب فقط: أيقونة كارت الأذكار البديلة وقت اختيار الشكل الجديد. */
+internal var adhkarCardIconOverride: Int? = null
+
 @Composable
 private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, onClick: (String) -> Unit) {
     val context = LocalContext.current
@@ -486,7 +500,7 @@ private fun AdhkarCard(depth: DepthStyle = DepthStyle.Flat, now: ZonedDateTime, 
             contentAlignment = Alignment.Center
         ) {
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(id = com.almuslim.app.R.drawable.ic_obj_adhkar),
+                painter = androidx.compose.ui.res.painterResource(id = adhkarCardIconOverride ?: com.almuslim.app.R.drawable.ic_obj_adhkar),
                 contentDescription = null,
                 modifier = Modifier.size(38.dp)
             )

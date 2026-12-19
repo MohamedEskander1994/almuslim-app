@@ -69,7 +69,31 @@ class KahfShotsTest {
                 }
             }
         }
-        shot(activity, name)
+        shadowOf(Looper.getMainLooper()).idle()
+        val width = 1233
+        val height = 2673
+        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        fun drawView(v: View) {
+            v.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+            )
+            v.layout(0, 0, width, height)
+            v.draw(canvas)
+        }
+        drawView(activity.window.decorView)
+        // الشيت حوار فى نافذة تانية: نرسمه فوق الصفحة
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val dv = dialog?.window?.decorView
+        if (dv != null) {
+            shadowOf(Looper.getMainLooper()).idle()
+            drawView(dv)
+        } else {
+            println("NODIALOG $name")
+        }
+        File(dir(), name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        println("SHOT $name")
     }
 
     @Test fun sheetUnsetDay() = sheet("kahf-unset-day.png", false, -1)
