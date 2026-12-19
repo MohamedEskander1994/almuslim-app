@@ -57,7 +57,6 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
     var managing by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CustomAdhkar.Entry?>(null) }
     var adding by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
     var openGroup by remember { mutableStateOf<com.almuslim.app.data.AdhkarLibrary.Group?>(null) }
     var libraryOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -75,15 +74,8 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                     onRead = { managing = false; open = CustomAdhkar.category(mine) }
                 )
             } else if (settingsOpen) {
-                AdhkarSettingsScreen(onBack = { settingsOpen = false })
-            } else if (more) {
-                MoreScreen(
-                    mineCount = mine.size,
-                    onOpenMine = { more = false; open = CustomAdhkar.category(mine) },
-                    onManageMine = { more = false; managing = true },
-                    onOpenSettings = { settingsOpen = true },
-                    onBack = { more = false }
-                )
+                // «المزيد» بقى هو نفسه صفحة الإعدادات — من غير كارت وسيط ولا تاب تانية
+                AdhkarSettingsScreen(onBack = null, title = "المزيد")
             } else if (category != null) {
                 AdhkarReader(category, onBack = { open = null })
             } else if (openGroup != null) {
@@ -94,7 +86,7 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                 )
             } else if (libraryOpen) {
                 GroupsScreen(onBack = { libraryOpen = false }, onOpenGroup = { openGroup = it })
-            } else if (category == null) {
+            } else {
                 AdhkarIndex(
                     onBack = { onSelectTab(AlTab.Home) },
                     onOpen = { open = it },
@@ -109,14 +101,14 @@ fun AdhkarScreen(onSelectTab: (AlTab) -> Unit, startCategory: String? = null, on
                 openId = category?.id,
                 onHome = { onSelectTab(AlTab.Home) },
                 onSection = { id ->
-                    more = false; managing = false
+                    managing = false
                     open = Adhkar.categories.firstOrNull { it.id == id }
                 },
                 onMine = {
-                    more = false; managing = false
+                    managing = false
                     if (mine.isEmpty()) adding = true else open = CustomAdhkar.category(mine)
                 },
-                onMore = { more = true; managing = false; open = null },
+                onMore = { managing = false; open = null; settingsOpen = true },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -483,45 +475,6 @@ private fun AdhkarBar(openId: String?, onHome: () -> Unit, onSection: (String) -
 }
 
 @Composable
-private fun MoreScreen(mineCount: Int, onOpenMine: () -> Unit, onManageMine: () -> Unit, onOpenSettings: () -> Unit, onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BackArrowButton(onBack)
-            Spacer(Modifier.width(10.dp))
-            Text(com.almuslim.app.data.Strings.t("المزيد"), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-        }
-        Spacer(Modifier.height(14.dp))
-        MoreRow(
-            com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
-            com.almuslim.app.data.Strings.t("مواعيد التذكير والصوت"),
-            onOpenSettings
-        )
-
-    }
-}
-
-@Composable
-private fun MoreRow(title: String, sub: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AlColors.card)
-            .border(1.dp, AlColors.line2, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlColors.ink)
-            Spacer(Modifier.height(2.dp))
-            Text(sub, style = MaterialTheme.typography.labelMedium, color = AlColors.ink3)
-        }
-        Text("\u2039", fontSize = 20.sp, color = AlColors.ink3)
-    }
-}
-
-
-@Composable
 private fun GroupChapters(
     group: com.almuslim.app.data.AdhkarLibrary.Group,
     onBack: () -> Unit,
@@ -653,7 +606,7 @@ private fun adhkarArTime(hour24: Int, minute: Int): String {
 
 /** إعدادات الأذكار لوحدها: مواعيد تذكير الصباح والمساء والنوم + صوت العدّ. */
 @Composable
-internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
+internal fun AdhkarSettingsScreen(onBack: (() -> Unit)? = null, title: String = "إعدادات الأذكار") {
     val context = androidx.compose.ui.platform.LocalContext.current
     val settings = remember { com.almuslim.app.data.Settings(context) }
     Column(
@@ -661,10 +614,12 @@ internal fun AdhkarSettingsScreen(onBack: () -> Unit) {
             .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 96.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BackArrowButton(onBack)
-            Spacer(Modifier.width(10.dp))
+            if (onBack != null) {
+                BackArrowButton(onBack)
+                Spacer(Modifier.width(10.dp))
+            }
             Text(
-                com.almuslim.app.data.Strings.t("إعدادات الأذكار"),
+                com.almuslim.app.data.Strings.t(title),
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AlColors.ink
             )
         }
