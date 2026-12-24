@@ -496,6 +496,8 @@ var PANEL_NAV = [
   ['nav-site','الموقع','site','',''],
   ['nav-general','الإعدادات العامة','general','',''],
   ['nav-maint','إيقاف التطبيق','config','maint','cfgsec-maint'],
+  ['nav-log','سجل التغييرات','config','log','cfgsec-log'],
+  ['nav-search','بحث شامل','config','search','cfgsec-search'],
   ['nav-notifytexts','نصوص الإشعارات','config','notifytexts','cfgsec-notifytexts'],
   ['nav-reminders','مواعيد التذكيرات','config','reminders','cfgsec-reminders'],
   ['nav-gov','المحافظات','config','gov','cfgsec-gov'],
@@ -512,7 +514,7 @@ var PNAV_ICONS = {
 };
 /* المجموعات الست: كل زرار بيفتح قسمه هو بس */
 var PANEL_GROUPS = [
-  ['نظرة عامة', ['nav-maint','nav-home','nav-tabs','nav-ann']],
+  ['نظرة عامة', ['nav-maint','nav-log','nav-search','nav-home','nav-tabs','nav-ann']],
   ['القرآن والمصحف', ['nav-quran','nav-qurandef','nav-reciters','nav-papers','nav-tafsir','nav-tasmee','nav-khatma','nav-audio']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
   ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-more']],
@@ -2452,8 +2454,11 @@ function loadConfig(){
     var rows = r[0] || [];
     var row = rows.filter(function(x){ return x.key === 'app_config'; })[0];
     var ver = rows.filter(function(x){ return x.key === 'app_config_version'; })[0];
+    var logRow = rows.filter(function(x){ return x.key === 'app_config_log'; })[0];
     S.cfg = {
       doc: cfgNormalize(row ? parseJson(row.value, null) : null),
+      rawDoc: row ? String(row.value || '') : '',
+      log: (function(){ var l = parseJson(logRow ? logRow.value : 'null', null); return Array.isArray(l) ? l : []; })(),
       strings: r[1] || [],
       version: ver ? String(ver.value) : '0',
       q: ''
@@ -3037,6 +3042,25 @@ function renderConfig(){
     '<p style="margin:6px 0 14px"><button type="button" id="bigmaint" data-act="maint-toggle" class="b' + (d.maint.off ? ' bad' : '') + '" style="padding:12px 22px;font-size:14px;font-weight:800;border-radius:999px">' + (d.maint.off ? 'التطبيق موقوف — اضغط للتشغيل' : 'التطبيق شغال — اضغط للإيقاف') + '</button></p>' +
     '<label for="cfg-maintmsg">الرسالة اللي تظهر للمستخدم وهو موقوف</label>' +
     '<textarea id="cfg-maintmsg" rows="3">' + esc(d.maint.msg) + '</textarea></div>';
+  h += '<div class="card" id="cfgsec-log"><h3>سجل التغييرات</h3>' +
+    '<p class="mut">آخر ٣ نسخ محفوظة قبل الحالية. «رجوع» بيرجّع كل الإعدادات زي ما كانت في النسخة دي.</p>' +
+    ((S.cfg.log && S.cfg.log.length) ? S.cfg.log.map(function(e, i){
+      var when = '';
+      if (e.ts) {
+        var dt = new Date(e.ts);
+        if (!isNaN(dt.getTime())) {
+          var months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+          when = arNum(dt.getDate()) + ' ' + months[dt.getMonth()] + ' ' + arNum(dt.getHours()) + ':' + arNum(('0' + dt.getMinutes()).slice(-2));
+        }
+      }
+      return '<div class="row" style="justify-content:space-between;border-bottom:1px solid rgba(22,35,60,.08);padding:9px 0">' +
+        '<div class="grow"><b>نسخة ' + arNum(e.ver) + '</b> <span class="mut">' + esc(when) + '</span></div>' +
+        '<button class="b sec sm" type="button" data-act="cfg-rollback" data-i="' + i + '">رجوع</button></div>';
+    }).join('') : '<p class="mut">مفيش نسخ قديمة محفوظة لسه.</p>') + '</div>';
+  h += '<div class="card" id="cfgsec-search"><h3>بحث شامل</h3>' +
+    '<p class="mut">اكتب أى كلمة: اسم قسم، نص من التطبيق، أو إعداد — وهنوديك على مكانه.</p>' +
+    '<input id="cfg-search" placeholder="مثال: الكهف">' +
+    '<div id="cfg-searchout" style="margin-top:10px"></div></div>';
   h += '<div class="card" id="cfgsec-notifytexts"><h3>نصوص الإشعارات</h3>' +
     '<p class="mut">دي النصوص اللي بتظهر في إشعارات الأذان والتذكيرات. سيب الخانة فاضية = النص يفضل زي ما هو.</p>' +
     NOTIFY_STRINGS.map(function(x){
@@ -3100,6 +3124,8 @@ function renderConfig(){
       el.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
     });
   };
+  var cs = document.getElementById('cfg-search');
+  if (cs) cs.oninput = function(){ cfgSearchRun(this.value); };
   var sb = document.getElementById('cfg-q');
   if (sb) sb.oninput = function(){
     var q = this.value.trim();
@@ -3383,10 +3409,12 @@ function saveMaint(off, msg){
   var ver = (parseInt(S.cfg.version, 10) || 0) + 1;
   d.version = ver;
   var stamp = new Date().toISOString();
+  var prevRaw = S.cfg.rawDoc || '', prevVer = S.cfg.version;
   var rows = [
     { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
     { key: 'app_config_version', value: String(ver), updated_at: stamp }
   ];
+  if (prevRaw) rows.push(cfgLogRow(prevRaw, prevVer, stamp));
   return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal').then(function(){
     return rest('GET','app_settings?select=key,value&key=eq.app_config');
   }).then(function(back){
@@ -3421,7 +3449,76 @@ function toggleMaint(){
   });
 }
 
+/* بحث شامل: أقسام + نصوص التطبيق */
+function cfgSearchRun(q){
+  var out = document.getElementById('cfg-searchout');
+  if (!out) return;
+  q = String(q || '').trim();
+  if (!q) { out.innerHTML = ''; return; }
+  var ids = PANEL_NAV.filter(function(n){ return String(n[1]).indexOf(q) >= 0; }).map(function(n){ return n[0]; });
+  NOTIFY_STRINGS.forEach(function(x){ if (String(x[0]).indexOf(q) >= 0 || String(x[1]).indexOf(q) >= 0) ids.push('nav-notifytexts'); });
+  CFG_FEATURES.forEach(function(f){ if (String(f[1]).indexOf(q) >= 0) ids.push('nav-features'); });
+  CFG_GOV.forEach(function(g){ if (String(g).indexOf(q) >= 0) ids.push('nav-gov'); });
+  ids = ids.filter(function(v, i){ return ids.indexOf(v) === i; }).slice(0, 8);
+  var secs = ids.map(function(id){ var n = PANEL_NAV.filter(function(x){ return x[0] === id; })[0]; return n || [id, id]; });
+  var strs = (S.cfg.strings || []).filter(function(k){ return String(k).indexOf(q) >= 0; }).slice(0, 8);
+  var h = '';
+  if (secs.length) {
+    h += '<div class="mut" style="margin:0 0 6px">أقسام</div><div class="gchips" style="padding:0">' +
+      secs.map(function(n){ return '<button class="gchip" type="button" data-act="gsec" data-k="' + n[0] + '">' + esc(n[1]) + '</button>'; }).join('') + '</div>';
+  }
+  if (strs.length) {
+    h += '<div class="mut" style="margin:12px 0 4px">نصوص في التطبيق</div>' +
+      strs.map(function(k){ return '<div style="border-bottom:1px solid rgba(22,35,60,.08);padding:7px 0;font-size:13.5px">' + esc(k) + '</div>'; }).join('');
+  }
+  if (!h) h = '<p class="mut">مفيش نتيجة.</p>';
+  out.innerHTML = h;
+}
+
+/* الرجوع لنسخة قديمة */
+function rollbackCfg(i){
+  var e = (S.cfg.log || [])[i];
+  if (!e || !e.doc) { toast('النسخة دي مش موجودة', true); return; }
+  var doc = JSON.parse(JSON.stringify(e.doc));
+  var next = (parseInt(S.cfg.version, 10) || 0) + 1;
+  doc.version = next;
+  var stamp = new Date().toISOString();
+  var rows = [
+    { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+    { key: 'app_config_version', value: String(next), updated_at: stamp }
+  ];
+  if (S.cfg.rawDoc) rows.push(cfgLogRow(S.cfg.rawDoc, S.cfg.version, stamp));
+  toast('بيتم الرجوع…');
+  return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
+    toast('رجعت لنسخة ' + arNum(e.ver) + ' ✓');
+    return loadConfig();
+  }).catch(function(err){
+    toast('ماحصلش: ' + ((err && err.message) || 'خطأ'), true);
+  });
+}
+
+/* سجل التغييرات: بنحفظ آخر ٣ نسخ كاملة قبل الحفظ الجديد */
+function cfgLogEntry(rawDoc, ver){
+  if (!rawDoc) return null;
+  var doc = parseJson(rawDoc, null);
+  if (!doc) return null;
+  return { ver: Number(ver || doc.version || 0) || 0, ts: new Date().toISOString(), doc: doc };
+}
+function cfgLogValue(rawDoc, ver){
+  var list = Array.isArray(S.cfg.log) ? S.cfg.log.slice() : [];
+  var e = cfgLogEntry(rawDoc, ver);
+  if (e) list.unshift(e);
+  list = list.slice(0, 3);
+  S.cfg.log = list;
+  return JSON.stringify(list);
+}
+function cfgLogRow(rawDoc, ver, stamp){
+  var v = cfgLogValue(rawDoc, ver);
+  return { key: 'app_config_log', value: v, updated_at: stamp };
+}
+
 function saveConfig(){
+  var prevRaw = S.cfg.rawDoc || '', prevVer = S.cfg.version;
   cfgCollect();
   var d = keepCounters(S.cfg.doc);
   var next = (parseInt(S.cfg.version, 10) || 0) + 1;
@@ -3431,6 +3528,7 @@ function saveConfig(){
     { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
     { key: 'app_config_version', value: String(next), updated_at: stamp }
   ];
+  if (prevRaw) rows.push(cfgLogRow(prevRaw, prevVer, stamp));
   toast('بيتم النشر…');
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
     return rest('GET','app_settings?select=key,value&key=eq.app_config').then(function(back){
@@ -3942,6 +4040,7 @@ document.addEventListener('click', function(ev){
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
   if (a === 'maint-toggle') { return toggleMaint(); }
+  if (a === 'cfg-rollback') { return rollbackCfg(Number(t.dataset.i)); }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
     Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
