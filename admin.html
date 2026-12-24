@@ -406,6 +406,7 @@ function goNav(key){
   S.openCat = null; S.openSec = null; S.editItem = null;
   S.anchor = null;
   if (hit[2] === 'config') {
+    S.cfgGroup = hit[3];
     S.jump = { group: hit[3], focus: '' };
     if (S.tab !== 'config') return showTab('config');
     return renderConfig();
@@ -448,9 +449,12 @@ function shell(inner){
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
   var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
+  var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
+  S.keepScroll = false;
   while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = nav + inner + '</div>';
-  if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
+  if (keepY >= 0) { try { window.scrollTo(0, keepY); } catch (e) {} }
+  else if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
   var oldBar = document.getElementById('savebar');
   if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
   if (saveAct) {
@@ -2831,8 +2835,10 @@ function renderConfig(){
   h += '<div class="card"><p class="mut" style="margin:0">الحفظ من الشريط الذهبى اللى تحت الشاشة.</p>' +
     '<p class="mut">الحفظ بيوصل للتطبيق أول ما يفتح.</p></div>';
   shell(h);
-  if (S.jump) { var jp = S.jump; S.jump = null; applyJump(jp.group, jp.focus); S.picked = true; }
-  else if (!S.picked) { S.picked = true; applyJump('circles'); }
+  var grp = (S.jump && S.jump.group) || S.cfgGroup || 'circles';
+  var foc = (S.jump && S.jump.focus) || '';
+  S.jump = null; S.picked = true;
+  applyJump(grp, foc);
   thWire();
   Array.prototype.forEach.call(document.querySelectorAll('[data-pcol]'), function(el){
     el.oninput = function(){
@@ -3134,6 +3140,7 @@ function saveConfig(){
       if (!sameTheme) { toast('الألوان مارجعتش زي ما اتحفظت — جرّب تحفظ تانى', true); return; }
       updReport('اتحفظ ✓', 'السيرفر شايل updates=' + ((doc.app && doc.app.updates) || '—') + ' · النسخة ' + savedVersion);
       toast('اتحفظ واتأكد — النسخة ' + next + '. التطبيقات هتاخد التغيير أول ما تفتح.');
+      S.keepScroll = true;
       loadConfig();
     });
   }).catch(function(e){ updReport('فشل الحفظ', (e && e.message) || 'خطأ'); throw e; });
