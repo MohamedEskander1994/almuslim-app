@@ -270,12 +270,7 @@ function fresh(){
   return authCall('refresh_token', { refresh_token: session.refresh_token }).then(function(d){ var old = session.email; saveSession(tokenFrom(d)); if (!session.email) session.email = old; }).catch(function(e){ saveSession(null); throw e; });
 }
 var RESTLOG = { last: null };
-function updDiag(msg, bad){
-  var el = document.getElementById('upd-diag');
-  if (!el) return;
-  el.textContent = msg || '';
-  el.style.color = bad ? '#a4342a' : '#1c6146';
-}
+function updDiag(msg, bad){ try { console.log('[updates]', bad ? 'FAIL' : 'OK', msg || ''); } catch (e) {} }
 function updReport(kind, extra){
   var l = RESTLOG.last || {};
   var sess = (session && session.email) ? session.email : 'مفيش جلسة';
@@ -2806,9 +2801,6 @@ function renderConfig(){
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
     '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
       (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') + '</button></p>' +
-    '<div id="upd-diag" style="font-size:11.5px;line-height:1.7;margin:6px 2px 0;color:#8a7a5e">' +
-      esc('المخزّن على السيرفر: updates=' + ((d.app && d.app.updates) || '—') + ' · button=' + ((d.app && d.app.updateButton) || '—') + ' · prompt=' + ((d.app && d.app.updatePrompt) || '—') + ' · ' + ((session && session.email) || 'مفيش جلسة')) +
-      ' <button class="b sec sm" type="button" data-act="upd-check" style="padding:3px 10px;font-size:11px;border-radius:999px">افحص السيرفر</button></div>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -3620,15 +3612,6 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
-  if (a === 'upd-check') {
-    updDiag('بيتم الفحص…');
-    return rest('GET','app_settings?select=key,value,updated_at&key=eq.app_config').then(function(rows){
-      var row = (rows || [])[0];
-      var doc = row ? parseJson(row.value, null) : null;
-      var ap = (doc && doc.app) || {};
-      updReport('قراءة من السيرفر', 'updates=' + (ap.updates || '—') + ' · button=' + (ap.updateButton || '—') + ' · prompt=' + (ap.updatePrompt || '—') + ' · نسخة ' + ((doc && doc.version) || '—') + (row && row.updated_at ? ' · اتعدّل ' + row.updated_at : ''));
-    }).catch(function(e){ updReport('فشل القراءة', (e && e.message) || 'خطأ'); });
-  }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
     Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
