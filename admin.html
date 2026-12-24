@@ -4131,7 +4131,7 @@ function renderSite(){
     '<div class="linkrow"><span class="k">لينك التحميل</span><div class="linkbox"><span class="u" title="' + esc(siteVal('url') || '') + '">' + (esc(siteVal('url')) || '—') + '</span>' +
       (siteVal('url') ? '<button type="button" class="cp" data-act="copy-link" data-u="' + esc(siteVal('url')) + '">نسخ</button>' : '') + '</div></div>' +
     '<p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b sec" data-act="site-refresh" type="button">تحديث من GitHub الآن</button>' +
-    (siteVal('releasePage') ? '<a class="b sec" href="' + esc(siteVal('releasePage')) + '" target="_blank" rel="noopener" style="text-decoration:none">صفحة الإصدار</a>' : '') + '</p></div>';
+    (siteVal('releasePage') ? '<a class="b sec" href="' + esc(siteVal('releasePage')) + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px">صفحة الإصدار</a>' : '') + '</p></div>';
   h += '<div class="card"><h3>نصوص صفحة التحميل</h3>' +
     '<label for="st-title">عنوان الصفحة</label><input id="st-title" value="' + esc(siteVal('title')) + '" placeholder="المُسْلِم">' +
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
