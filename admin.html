@@ -175,6 +175,7 @@ var PANEL_NAV = [
   ['nav-tasbeeh','المسبحة','app','','cfgsec-tasbih'],
   ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
   ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
+  ['nav-audio','الصوتيات','config','audio','cfgsec-audio'],
   ['nav-library','المكتبة','library','',''],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
   ['nav-fiqh','الفقه','app','','cfgsec-libhidden'],
@@ -1906,6 +1907,7 @@ function cfgNormalize(doc){
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
     podcasts: cfgPodcasts(doc),
+    sheikhs: cfgSheikhs(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     theme: cfgTheme(doc),
     announce: String(doc.announce || ''),
@@ -2163,6 +2165,7 @@ function cfgDefaultsCard(){
   h += cfgAdhkarCard();
   h += cfgStationsCard();
   h += cfgPodcastsCard();
+  h += cfgSheikhsCard();
   h += cfgSurahsCard();
   return h;
 }
@@ -2267,6 +2270,75 @@ function pdSeriesBlock(i){
     h += '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="pd-e-add" data-i="' + i + '" data-s="' + si + '">+ حلقة</button></p></div>';
   });
   h += '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="pd-s-add" data-i="' + i + '">+ سلسلة</button></p></div>';
+  return h;
+}
+
+// شيوخ «الصوتيات»: الاسم + مجلد السورات على mp3quran + الحجم بالبايت
+var CFG_SHEIKHS = [
+  ['alafasy','مشاري العفاسي','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',1718021595],
+  ['minshawi','محمد صديق المنشاوي','https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/',1670332001],
+  ['abdulbasit','عبدالباسط عبدالصمد','https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/',448977404],
+  ['husary','محمود خليل الحصري','https://cdn.mp3quran.net/audio/mahmoud-husary/r1/',2470339875],
+  ['husary-muallim','محمود خليل الحصري — المصحف المعلم','https://cdn.mp3quran.net/audio/mahmoud-husary/r6/',2773044055],
+  ['sudais','عبدالرحمن السديس','https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/',1222641102],
+  ['shuraim','سعود الشريم','https://cdn.mp3quran.net/audio/saud-shuraim/r1/',1052844360],
+  ['muaiqly','ماهر المعيقلي','https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',709059785],
+  ['yasser','ياسر الدوسري','https://cdn.mp3quran.net/audio/yasser-dosari/r1/',1440093508],
+  ['ghamdi','سعد الغامدي','https://cdn.mp3quran.net/audio/saad-ghamdi/r1/',1071222518],
+  ['ajmi','أحمد بن علي العجمي','https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',1846195086],
+  ['fares','فارس عباد','https://cdn.mp3quran.net/audio/fares-abbad/r1/',1668996091],
+  ['ayyub','محمد أيوب','https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/',1402828415],
+  ['qatami','ناصر القطامي','https://cdn.mp3quran.net/audio/nasser-qatami/r1/',1180543034],
+  ['juhani','عبدالله الجهني','https://cdn.mp3quran.net/audio/abdullah-juhani/r1/',1178711555],
+  ['hudhaifi','علي الحذيفي','https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/',864255060],
+  ['banna','محمود علي البنا','https://cdn.mp3quran.net/audio/mahmoud-banna/r1/',1558526951]
+];
+
+function cfgSheikhs(doc){
+  var out = [];
+  var src = Array.isArray(doc.sheikhs) ? doc.sheikhs : [];
+  src.forEach(function(e){
+    if (!e || !e.server) return;
+    var server = String(e.server).trim();
+    if (!server) return;
+    if (server.charAt(server.length - 1) !== '/') server += '/';
+    out.push({
+      id: String(e.id || ('s' + out.length)),
+      name: String(e.name || ''),
+      server: server,
+      bytes: Number(e.bytes) || 0,
+      on: e.on !== false
+    });
+  });
+  if (!out.length) out = CFG_SHEIKHS.map(function(x){ return { id: x[0], name: x[1], server: x[2], bytes: x[3], on: true }; });
+  return out;
+}
+
+function cfgSheikhsCard(){
+  var list = S.cfg.doc.sheikhs || [];
+  var h = '<div class="card" id="cfgsec-audio"><h3>الصوتيات (القرآن كامل لكل شيخ)</h3>' +
+    '<p class="mut">كل شيخ: اسمه + مجلد سوراته على mp3quran (لازم ينتهى بـ /) + الحجم بالبايت (بيظهر تحت اسمه فى التطبيق). الترتيب بـ▲▼ هو ترتيب الظهور. إخفاء الشيخ بيشيله من التطبيق بس — التنزيلات اللى على جهاز المستخدم بتفضل مكانها.</p>';
+  list.forEach(function(sh, i){
+    h += '<div class="card" style="padding:10px" data-sh="' + i + '">' +
+      '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (sh.on === false ? '' : ' checked') + '> ظاهر</label>' +
+      '<div class="grow"><input data-f="name" value="' + esc(sh.name) + '"></div></div>' +
+      '<div class="row"><div class="grow"><label>المعرّف</label><input data-f="id" dir="ltr" value="' + esc(sh.id) + '"></div>' +
+      '<div class="grow"><label>الحجم بالبايت</label><input data-f="bytes" dir="ltr" value="' + esc(String(sh.bytes || 0)) + '"></div></div>' +
+      '<label>مجلد السورات (server)</label><input data-f="server" dir="ltr" value="' + esc(sh.server) + '">' +
+      '<div class="row" style="margin-top:8px">' +
+      '<button class="b sec sm" type="button" data-act="sh-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲ فوق</button>' +
+      '<button class="b sec sm" type="button" data-act="sh-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼ تحت</button>' +
+      '<span class="grow"></span>' +
+      '<button class="b bad sm" type="button" data-act="sh-del" data-i="' + i + '">حذف</button></div>' +
+      '</div>';
+  });
+  h += '<div class="card" style="padding:10px"><h3 style="margin-top:0">+ شيخ جديد</h3>' +
+    '<div class="row"><div class="grow"><label>الاسم</label><input id="sh-new-name"></div>' +
+    '<div class="grow"><label>المعرّف</label><input id="sh-new-id" dir="ltr" placeholder="sheikh_x"></div></div>' +
+    '<label>مجلد السورات (server)</label><input id="sh-new-server" dir="ltr" placeholder="https://cdn.mp3quran.net/audio/.../">' +
+    '<label>الحجم بالبايت (اختياري)</label><input id="sh-new-bytes" dir="ltr" placeholder="0">' +
+    '<div class="row" style="margin-top:8px"><button class="b sm" type="button" data-act="sh-add">إضافة</button></div></div>';
+  h += '</div>';
   return h;
 }
 
@@ -2588,6 +2660,23 @@ function cfgCollect(){
   });
   pd.forEach(function(p){ if (Array.isArray(p.seriesList)) p.seriesList.forEach(function(s, k){ s.order = k + 1; }); });
   S.cfg.doc.podcasts = pd;
+  var shl = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sh]'), function(box){
+    var i = Number(box.getAttribute('data-sh'));
+    var src = (S.cfg.doc.sheikhs || [])[i];
+    if (!src) return;
+    var server = box.querySelector('[data-f=server]').value.trim();
+    if (!server) return;
+    if (server.charAt(server.length - 1) !== '/') server += '/';
+    shl.push({
+      id: (box.querySelector('[data-f=id]').value || src.id).trim() || src.id,
+      name: box.querySelector('[data-f=name]').value.trim() || src.name,
+      server: server,
+      bytes: Number((box.querySelector('[data-f=bytes]').value || '0').trim()) || 0,
+      on: box.querySelector('[data-f=on]').checked
+    });
+  });
+  if (shl.length) S.cfg.doc.sheikhs = shl;
   var strings = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
     var key = el.getAttribute('data-str'), v = el.value.trim();
@@ -3223,6 +3312,35 @@ document.addEventListener('click', function(ev){
     S.cfg.doc.podcasts = pl;
     return renderConfig();
   }
+  if (a === 'sh-up' || a === 'sh-down' || a === 'sh-del') {
+    try { cfgCollect(); } catch (e) {}
+    var si = Number(t.dataset.i), sl = S.cfg.doc.sheikhs || [];
+    if (a === 'sh-del') {
+      if (!window.confirm('حذف الشيخ من القائمة؟ (التنزيلات على أجهزة المستخدمين مش هتتمسح)')) return;
+      sl.splice(si, 1);
+    } else {
+      var sj = si + (a === 'sh-up' ? -1 : 1);
+      if (sj < 0 || sj >= sl.length) return;
+      var stmp = sl[si]; sl[si] = sl[sj]; sl[sj] = stmp;
+    }
+    S.cfg.doc.sheikhs = sl;
+    return renderConfig();
+  }
+  if (a === 'sh-add') {
+    try { cfgCollect(); } catch (e) {}
+    var sn = (document.getElementById('sh-new-name').value || '').trim();
+    var sid = (document.getElementById('sh-new-id').value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    var sserver = (document.getElementById('sh-new-server').value || '').trim();
+    if (!sn || !sid || !sserver) { toast('الاسم والمعرّف ومجلد السورات مطلوبين', true); return; }
+    if (!/^https?:\/\//.test(sserver)) { toast('مجلد السورات لازم يبدأ بـ https://', true); return; }
+    if (sserver.charAt(sserver.length - 1) !== '/') sserver += '/';
+    var sbytes = Number((document.getElementById('sh-new-bytes').value || '0').trim()) || 0;
+    var sl2 = S.cfg.doc.sheikhs || [];
+    if (sl2.some(function(x){ return x.id === sid; })) { toast('المعرّف ده مستخدم قبل كده', true); return; }
+    sl2.push({ id: sid, name: sn, server: sserver, bytes: sbytes, on: true });
+    S.cfg.doc.sheikhs = sl2;
+    return renderConfig();
+  }
   if (a === 'pd-series') {
     try { cfgCollect(); } catch (e) {}
     var pds = Number(t.dataset.i);
@@ -3412,9 +3530,9 @@ document.getElementById('logout').onclick = function(){ saveSession(null); S = {
 /* ---------------- الموقع: نصوص صفحة التحميل وآخر إصدار ---------------- */
 /* القيم الحقيقية اللي صفحة التحميل شغالة بيها دلوقتي — بنستخدمها لو مفيش صف محفوظ في السيرفر. */
 var SITE_SEED = {
-  version: '2.11.57',
+  version: '2.11.58',
   sizeMb: '145.0',
-  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.57/almuslim-2.11.57.apk',
+  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.58/almuslim-2.11.58.apk',
   lastUpdated: '',
   title: 'المُسْلِم',
   subtitle: 'تطبيق المُسْلِم للأندرويد',
