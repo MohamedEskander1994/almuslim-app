@@ -2546,7 +2546,8 @@ function renderConfig(){
     '</div>';
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
-    '<label class="row" style="font-weight:400"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
+    '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
+    '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يدوّر على تحديث لوحده أول ما التطبيق يفتح</label>' +
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="https://github.com/…/almuslim-2.11.52.apk" value="' + esc(d.app.downloadUrl || '') + '">' +
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="2.11.52" value="' + esc(d.app.versionLabel || '') + '">' +
@@ -2636,6 +2637,8 @@ function cfgCollect(){
   if (clink) S.cfg.doc.app.contactLink = clink.value.trim();
   var privacy = document.getElementById('cfg-privacy');
   if (privacy) S.cfg.doc.app.privacyUrl = privacy.value.trim() || CFG_APP.privacyUrl;
+  var upprompt = document.getElementById('cfg-upprompt');
+  if (upprompt) S.cfg.doc.app.updatePrompt = upprompt.checked ? 'on' : 'off';
   var upbtn = document.getElementById('cfg-upbtn');
   if (upbtn) S.cfg.doc.app.updateButton = upbtn.checked ? 'on' : 'off';
   var upauto = document.getElementById('cfg-upauto');
