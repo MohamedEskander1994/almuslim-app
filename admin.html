@@ -147,9 +147,98 @@ body{background:linear-gradient(180deg,#f8f4ea,#f2ead9)}
   #savebar .b{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.35)}
 }
 </style>
+<style id="app-ui">
+/* ===== شكل التطبيق: هيدر كريستال + شبكة كروت + صفحة لكل قسم ===== */
+header.appbar{position:sticky;top:0;z-index:30;padding:9px 14px;gap:10px;
+ background:linear-gradient(180deg,rgba(255,253,247,.94),rgba(250,244,232,.78));
+ -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
+ border-bottom:1px solid rgba(201,162,74,.30);box-shadow:0 8px 22px rgba(120,95,45,.08)}
+header.appbar .brand{display:flex;align-items:center;gap:10px;min-width:0}
+header.appbar .logo{width:36px;height:36px;flex:0 0 auto;border-radius:13px;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(150deg,#2f7d5f,#153c2c);box-shadow:0 6px 14px rgba(21,60,44,.34),inset 0 1px 0 rgba(255,255,255,.35)}
+header.appbar .logo svg{width:20px;height:20px;stroke:#f0dcae;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+header.appbar h1{font-size:15.5px;font-weight:800;color:#2b2114;margin:0;letter-spacing:0}
+header.appbar .icon-btn{width:36px;height:36px;border-radius:13px;border:1px solid rgba(201,162,74,.38);
+ background:linear-gradient(180deg,#fffdf7,#f5ecd7);color:#a8812f;box-shadow:0 3px 8px rgba(120,95,45,.12),inset 0 1px 0 #fff}
+header.appbar .b.sec.sm{border-radius:13px;background:linear-gradient(180deg,#fffdf7,#f5ecd7);border:1px solid rgba(201,162,74,.38);
+ color:#8b6120;font-weight:700;box-shadow:0 3px 8px rgba(120,95,45,.12),inset 0 1px 0 #fff}
+html[data-theme="dark"] header.appbar{background:linear-gradient(180deg,rgba(16,26,44,.95),rgba(16,26,44,.82));border-bottom-color:rgba(220,193,150,.30)}
+html[data-theme="dark"] header.appbar h1{color:#f4ecdc}
+/* شبكة الكروت */
+.grid6{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 10px;animation:gridin .22s ease}
+@media(min-width:780px){.grid6{grid-template-columns:repeat(3,1fr);gap:14px}}
+@keyframes gridin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+ padding:18px 10px 15px;border-radius:22px;border:1px solid rgba(201,162,74,.32);font:inherit;color:#2b2114;cursor:pointer;
+ background:linear-gradient(165deg,#fffefb 0%,#fdf8ee 52%,#f6eeda 100%);
+ box-shadow:0 8px 22px rgba(120,95,45,.10),inset 0 1px 0 #fff;transition:transform .14s ease,box-shadow .14s ease;overflow:hidden}
+.gcard::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(130% 62% at 50% -18%,rgba(255,255,255,.92),rgba(255,255,255,0) 62%)}
+.gcard:active{transform:scale(.972);box-shadow:0 4px 12px rgba(120,95,45,.14),inset 0 1px 0 #fff}
+.gcard .gic{position:relative;z-index:1;width:54px;height:54px;border-radius:19px;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(155deg,#fdf4dc,#f0e1b8 58%,#e3ce9b);
+ box-shadow:0 7px 16px rgba(168,129,47,.24),inset 0 1px 0 #fff,inset 0 -3px 6px rgba(168,129,47,.20)}
+.gcard .gic svg{width:27px;height:27px;stroke:#a8812f;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+ filter:drop-shadow(0 1px 0 rgba(255,255,255,.85))}
+.gcard .gnm{position:relative;z-index:1;font-size:13.5px;font-weight:800;line-height:1.3;text-align:center}
+.gcard .gnc{position:relative;z-index:1;font-size:11px;color:#9a8a6c;font-weight:700}
+html[data-theme="dark"] .gcard{background:linear-gradient(165deg,#14203a,#101a2c 60%,#0d1626);border-color:rgba(220,193,150,.26);color:#f4ecdc;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme="dark"] .gcard::after{background:radial-gradient(130% 62% at 50% -18%,rgba(220,193,150,.16),rgba(0,0,0,0) 62%)}
+/* صفحة القسم */
+.gpage{animation:slidein .2s ease;padding-bottom:8px}
+.gpage.back{animation:slideback .2s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes slideback{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.ghead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.gback{width:38px;height:38px;flex:0 0 auto;border-radius:14px;border:1px solid rgba(201,162,74,.36);
+ background:linear-gradient(180deg,#fffdf7,#f5ecd7);color:#8b6120;display:flex;align-items:center;justify-content:center;cursor:pointer;
+ box-shadow:0 3px 9px rgba(120,95,45,.12),inset 0 1px 0 #fff}
+.gback svg{width:18px;height:18px;stroke:#8b6120;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.gback:active{transform:scale(.94)}
+.gtitle{font-size:17px;font-weight:800;color:#2b2114}
+html[data-theme="dark"] .gtitle{color:#f4ecdc}
+html[data-theme="dark"] .gback{background:linear-gradient(180deg,#16233c,#101a2c);border-color:rgba(220,193,150,.28)}
+html[data-theme="dark"] .gback svg{stroke:#dcc196}
+.gchips{display:flex;flex-wrap:wrap;gap:7px;padding:0 0 10px;margin:0 0 6px}
+.gchips::-webkit-scrollbar{display:none}
+.gchip{flex:0 0 auto;border:1px solid #ecdfc6;background:linear-gradient(180deg,#fffdf9,#fbf5e9);color:#5c4a2e;border-radius:999px;
+ padding:8px 14px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 #fff;transition:transform .12s ease}
+.gchip:active{transform:scale(.96)}
+.gchip.on{border-color:#2f7d5f;background:linear-gradient(180deg,#eaf5ef,#dbece2);color:#17402f;box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(23,64,47,.12)}
+html[data-theme="dark"] .gchip{background:linear-gradient(180deg,#16233c,#101a2c);border-color:rgba(220,193,150,.22);color:#cfc7b5}
+html[data-theme="dark"] .gchip.on{border-color:#3f9a75;background:linear-gradient(180deg,#173a2c,#122b22);color:#e7f3ec}
+/* سويتشات بشكل التطبيق */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:47px;height:28px;border-radius:999px;
+ background:#ded4c0;border:0;position:relative;cursor:pointer;flex:0 0 auto;margin:0 0 0 8px;padding:0;
+ transition:background .18s ease;box-shadow:inset 0 1px 3px rgba(0,0,0,.14)}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+ background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.24);transition:transform .18s ease}
+input[type=checkbox]:checked{background:linear-gradient(180deg,#2f8f66,#1e6a4d)}
+input[type=checkbox]:checked::after{transform:translateX(-19px)}
+input[type=checkbox]:focus-visible{outline:2px solid rgba(47,143,102,.5);outline-offset:2px}
+/* أزرار glossy */
+.b{border-radius:14px;background:linear-gradient(180deg,#2f8f66,#1c6146);border:1px solid rgba(18,58,42,.42);color:#fff;font-weight:800;
+ box-shadow:0 6px 16px rgba(28,97,70,.26),inset 0 1px 0 rgba(255,255,255,.34);transition:transform .12s ease}
+.b:active{transform:scale(.975)}
+.b.sec{background:linear-gradient(180deg,#fffdf7,#f5ecd7);border:1px solid rgba(201,162,74,.40);color:#8b6120;
+ box-shadow:0 3px 9px rgba(120,95,45,.10),inset 0 1px 0 #fff}
+.b.bad{background:linear-gradient(180deg,#c1503f,#9c3a2c);border-color:rgba(120,40,30,.45)}
+/* toast صغير أنيق */
+.toast{bottom:auto;top:64px;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;
+ background:rgba(28,97,70,.96);color:#fff;border:0;box-shadow:0 10px 26px rgba(18,58,42,.30);
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.toast.err{background:rgba(156,58,44,.96);color:#fff}
+label.row:has(> input[type=checkbox]),label.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:12px 0}
+label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=checkbox]{order:2;margin:0;flex:0 0 auto}
+label.row:has(> input[type=checkbox]){font-weight:600;font-size:13.5px;color:#4a3d26}
+html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
+@media (prefers-reduced-motion: reduce){.grid6,.gpage,.gcard{animation:none!important}}
+[id^="cfgsec-"]{scroll-margin-top:70px}
+@media (max-width:560px){.gpage{padding-bottom:78px}}
+</style>
 </head>
 <body>
-<header><h1>لوحة تحكم المسلم</h1><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
+<header class="appbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c2.4 1.9 3.6 3.7 3.6 5.6H8.4c0-1.9 1.2-3.7 3.6-5.6z"/><path d="M4.6 20.8v-7.4c0-2.9 3.3-4.6 7.4-4.6s7.4 1.7 7.4 4.6v7.4"/><path d="M3 20.8h18"/><path d="M10.2 20.8v-4.2h3.6v4.2"/></svg></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="panel/config.js?v=67"></script>
@@ -162,7 +251,7 @@ var KEY = CFG.SUPABASE_ANON_KEY || '';
 var SKEY = 'islamic-admin.session';
 var session = null;
 try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { session = null; }
-var S = { tab: 'adhkar', cats: [], items: [], openCat: null, settings: {}, anns: [], editAnn: null, stats: null, busy: false, content: null, site: {} };
+var S = { view: 'home', pageAnim: '', tab: 'adhkar', cats: [], items: [], openCat: null, settings: {}, anns: [], editAnn: null, stats: null, busy: false, content: null, site: {} };
 var main = document.getElementById('main');
 
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -276,7 +365,7 @@ function applyJump(want, focusId){
   var wants = String(want || 'all').split(',');
   Array.prototype.forEach.call(document.querySelectorAll('[id^="cfgsec-"]'), function(el){
     var key = el.id.replace('cfgsec-','').replace(/[0-9]+$/,'');
-    var show = (want === 'all') || key === 'intro' || wants.indexOf(key) >= 0;
+    var show = (want === 'all') ? true : (key !== 'intro' && wants.indexOf(key) >= 0);
     el.style.display = show ? '' : 'none';
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function(b){ b.classList.toggle('on', b.dataset.jump === want); });
@@ -285,24 +374,61 @@ function applyJump(want, focusId){
   var top = document.getElementById('cfgsec-nav'); if (top) top.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-function shell(inner){
-  // شريط واحد بس: أزرار الأقسام. باقى صفحات اللوحة (الموقع/المحتوى/الإحصائيات/كلمة السر) جوه «الإعدادات العامة».
-  var on = S.nav;
-  if (!on || !PANEL_NAV.some(function(n){ return n[0] === on && (n[2] === S.tab || (n[2] === 'config' && S.tab === 'config')); })) on = 'nav-general';
-  function navBtn(n){ return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>'; }
-  var nav = '<div class="tabs navsecs" id="pnav">';
+var TAB_TITLE = { config:'بيانات التطبيق', app:'افتراضيات التطبيق', adhkar:'الأذكار', library:'المكتبة', ann:'الإعلانات',
+  site:'الموقع', general:'الإعدادات العامة', content:'المحتوى', stats:'الإحصائيات', account:'كلمة السر', sections:'الأقسام',
+  radio:'الإذاعة', quran:'القرآن', tafsiredit:'تحرير التفسير', hadithedit:'تحرير الحديث' };
+function arNum(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(d)); }); }
+function groupOfNav(key){ for (var i = 0; i < PANEL_GROUPS.length; i++) { if (PANEL_GROUPS[i][1].indexOf(key) >= 0) return PANEL_GROUPS[i][0]; } return ''; }
+function navKeysOf(g){ var row = PANEL_GROUPS.filter(function(x){ return x[0] === g; })[0]; return row ? row[1] : []; }
+function navNameOf(key){ var n = PANEL_NAV.filter(function(x){ return x[0] === key; })[0]; return n ? n[1] : ''; }
+function goNav(key){
+  var hit = PANEL_NAV.filter(function(x){ return x[0] === key; })[0];
+  if (!hit) return;
+  S.nav = hit[0]; S.view = 'group'; S.pageAnim = '';
+  if (hit[2] === 'config') {
+    S.jump = { group: hit[3], focus: hit[4] };
+    if (S.tab !== 'config') return showTab('config');
+    return renderConfig();
+  }
+  S.jump = null; S.anchor = hit[4] || null;
+  return showTab(hit[2]);
+}
+function renderHome(anim){
+  var oldBar = document.getElementById('savebar');
+  if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
+  var h = '<div class="grid6' + (anim === 'back' ? ' back' : '') + '">';
   PANEL_GROUPS.forEach(function(g){
-    var btns = g[1].map(function(k){ var n = PANEL_NAV.filter(function(x){ return x[0] === k; })[0]; return n ? navBtn(n) : ''; }).join('');
-    if (!btns) return;
-    var ic = PNAV_ICONS[g[0]] || '';
-    nav += '<div class="pnavgroup" data-g="' + g[0] + '">' +
-      '<button type="button" class="pnavhead" data-act="gnav" data-g="' + g[0] + '">' +
-        '<span class="pnavic">' + ic + '</span><span class="pnavg">' + g[0] + '</span><span class="pnavarrow">▾</span></button>' +
-      '<div class="pnavbody">' + btns + '</div></div>';
+    var n = navKeysOf(g[0]).filter(function(k){ return PANEL_NAV.some(function(x){ return x[0] === k; }); }).length;
+    h += '<button type="button" class="gcard" data-act="gopen" data-g="' + esc(g[0]) + '">' +
+      '<span class="gic">' + (PNAV_ICONS[g[0]] || '') + '</span>' +
+      '<span class="gnm">' + esc(g[0]) + '</span>' +
+      '<span class="gnc">' + arNum(n) + ' أقسام</span></button>';
   });
-  nav += '</div>';
+  h += '</div>';
+  main.innerHTML = h;
+  try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+}
+function shell(inner){
+  if (S.view === 'home') return renderHome(S.pageAnim);
+  var on = S.nav;
+  if (on && !PANEL_NAV.some(function(n){ return n[0] === on; })) on = '';
+  var gname = groupOfNav(on);
+  var head = '<div class="ghead"><button type="button" class="gback" data-act="gback" aria-label="رجوع">' +
+    '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>' +
+    '<span class="gtitle">' + esc(gname || TAB_TITLE[S.tab] || 'القسم') + '</span></div>';
+  var chips = '';
+  if (gname) {
+    chips = '<div class="gchips">' + navKeysOf(gname).map(function(k){
+      var n = navNameOf(k);
+      if (!n) return '';
+      return '<button type="button" class="gchip' + (on === k ? ' on' : '') + '" data-act="gsec" data-k="' + k + '">' + esc(n) + '</button>';
+    }).join('') + '</div>';
+  }
+  var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
+  S.pageAnim = '';
   var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
-  main.innerHTML = nav + inner;
+  main.innerHTML = nav + inner + '</div>';
+  if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
   var oldBar = document.getElementById('savebar');
   if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
   if (saveAct) {
@@ -477,7 +603,7 @@ function renderGeneral(){
     ['app','افتراضيات التطبيق','أذكار المسبحة، ورد الختمة، كتب المكتبة']
   ];
   var h = '<div class="card"><h2>الإعدادات العامة</h2>' +
-    '<p class="mut">كل حاجة مش قسم من أقسام التطبيق موجودة هنا. أزرار الأقسام اللي فوق بتوديك على طول لأي قسم، والشريط ده بيفضل ظاهر في كل الصفحات. «الموقع» بقى ليه زرار في الشريط فوق.</p></div>';
+    '<p class="mut">من هنا تدير اللوحة نفسها: المحتوى والأرقام وكلمة السر.</p></div>';
   h += '<div class="card"><h3>إدارة اللوحة</h3>';
   rows.forEach(function(r){
     h += '<div class="row" style="margin:8px 0;align-items:center">' +
@@ -2641,7 +2767,7 @@ function cfgColorsCard(){
 function renderConfig(){
   var d = S.cfg.doc;
   var h = '<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
-    '<p class="mut">كل إعداد تحت القسم بتاعه، وأزرار الأقسام اللي فوق بتوديك على طول للقسم. اللي هنا بيوصل للتطبيق من غير نسخة جديدة. إصدار التطبيق المنشور: <b>' + esc((S.site && S.site.version) || SITE_SEED.version || APP_CONFIG.APP_VERSION) + '</b> · نسخة الإعدادات: <b>' + esc(S.cfg.version) + '</b></p></div>';
+    '<p class="mut">كل إعداد هنا بيوصل للتطبيق من غير نسخة جديدة. إصدار التطبيق المنشور: <b>' + esc(arNum((S.site && S.site.version) || SITE_SEED.version || APP_CONFIG.APP_VERSION)) + '</b></p></div>';
   h += '<div class="card" id="cfgsec-home"><h3>التطبيق والتواصل</h3>' +
     '<label for="cfg-name">اسم التطبيق (اللي فوق في الرئيسية)</label><input id="cfg-name" value="' + esc(d.app.name) + '">' +
     '<div class="row"><div class="grow"><label for="cfg-cname">اسم التواصل</label><input id="cfg-cname" value="' + esc(d.app.contactName) + '"></div>' +
@@ -2653,7 +2779,7 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
     '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
-      (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓ — اضغط للإقفال' : 'التحديثات مقفولة ✓ — اضغط للفتح') + '</button></p>' +
+      (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') + '</button></p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -2674,7 +2800,7 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-themes"><h3>الثيمات</h3>' + cfgThemesCard() + '</div>';
   h += '<div class="card" id="cfgsec-colors"><h3>ألوان الواجهة</h3>' + cfgColorsCard() + '</div>';
   h += '<div class="card"><p class="mut" style="margin:0">الحفظ من الشريط الذهبى اللى تحت الشاشة.</p>' +
-    '<p class="mut">الحفظ بيزوّد رقم نسخة الإعدادات، والتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
+    '<p class="mut">الحفظ بيوصل للتطبيق أول ما يفتح.</p></div>';
   shell(h);
   if (S.jump) { var jp = S.jump; S.jump = null; applyJump(jp.group, jp.focus); S.picked = true; }
   else if (!S.picked) { S.picked = true; applyJump('circles'); }
@@ -2908,7 +3034,7 @@ function toggleUpdates(){
     var b = document.getElementById('cfg-upprompt'); if (b) b.checked = next;
     var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
     toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
-    function paint(btn, on){ if (!btn) return; btn.textContent = on ? 'التحديثات مفتوحة ✓ — اضغط للإقفال' : 'التحديثات مقفولة ✓ — اضغط للفتح'; btn.className = on ? 'b' : 'b sec'; }
+    function paint(btn, on){ if (!btn) return; btn.textContent = on ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓'; btn.className = on ? 'b' : 'b sec'; }
     var prev = !next;
     return Promise.resolve(saveConfig()).then(function(){
       paint(document.getElementById('bigupd'), next);
@@ -3347,25 +3473,13 @@ document.addEventListener('input', function(ev){
 });
 document.addEventListener('click', function(ev){
   var t = ev.target.closest('[data-tab],[data-act],[data-jump],[data-nav]'); if (!t) return;
-  if (t.dataset.nav) {
-    var hit = PANEL_NAV.filter(function(x){ return x[0] === t.dataset.nav; })[0];
-    if (!hit) return;
-    S.nav = hit[0];
-    if (hit[2] === 'config') {
-      S.jump = { group: hit[3], focus: hit[4] };
-      if (S.tab !== 'config') return showTab('config');
-      return renderConfig();
-    }
-    S.jump = null;
-    S.anchor = hit[4] || null;
-    return showTab(hit[2]);
-  }
+  if (t.dataset.nav) { return goNav(t.dataset.nav); }
   if (t.dataset.jump) {
     var want = t.dataset.jump;
     applyJump(want);
     return;
   }
-  if (t.dataset.tab) { S.openCat = null; S.openSec = null; S.editItem = null; showTab(t.dataset.tab); return; }
+  if (t.dataset.tab) { S.openCat = null; S.openSec = null; S.editItem = null; S.nav = ''; S.view = 'group'; S.pageAnim = ''; showTab(t.dataset.tab); return; }
   var a = t.dataset.act, id = t.dataset.id;
   if (a === 'sec-open') { S.openSec = id; S.editItem = null; return renderSecItems(); }
   if (a === 'sec-back') { S.openSec = null; S.editItem = null; return renderSections(); }
@@ -3458,6 +3572,9 @@ document.addEventListener('click', function(ev){
     if (card && !was) card.classList.add('open');
     return;
   }
+  if (a === 'gopen') { S.view = 'group'; S.pageAnim = ''; var gk = navKeysOf(t.dataset.g); if (!gk.length) return; return goNav(gk[0]); }
+  if (a === 'gback') { S.view = 'home'; S.pageAnim = 'back'; S.jump = null; S.anchor = null; return renderHome('back'); }
+  if (a === 'gsec') { return goNav(t.dataset.k); }
   if (a === 'gnav') {
     var gi = t.dataset.g;
     var grp = null;
