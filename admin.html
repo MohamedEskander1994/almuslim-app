@@ -1717,6 +1717,7 @@ var CFG_APP = {
   contactName: 'محمد السيد إسكندر',
   contactPhone: '01013940384',
   contactEmail: 'mohamed.eskander1994@gmail.com',
+  contactLink: 'https://wa.me/Mohamed.Elsayed.Eskander',
   privacyUrl: 'https://mohamedeskander1994.github.io/almuslim-app/privacy.html'
 };
 var CFG_METHODS = [['egypt','الهيئة المصرية العامة للمساحة'],['umm_alqura','أم القرى'],['mwl','رابطة العالم الإسلامي'],['isna','أمريكا الشمالية (ISNA)'],['karachi','كراتشي'],['dubai','دبي'],['kuwait','الكويت'],['qatar','قطر'],['turkey','تركيا'],['singapore','سنغافورة'],['tehran','طهران']];
@@ -1747,7 +1748,7 @@ function paperColorOf(key, mode){
   var v = c.light || def[0];
   return /^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : '#FFFFFF';
 }
-var CFG_EDITIONS = [['kfgqpc-vector','حفص — مصحف المدينة الرسمي، دقة عالية'],['kfgqpc-wasat','حفص — الطبعة المزخرفة'],['sakina-tajweed','تجويد ملوّن — مجمع الملك فهد ١٠٨٠'],['sakina-hafs','حفص — مجمع الملك فهد ١٠٨٠'],['kfgqpc-warsh','ورش — مجمع الملك فهد']];
+var CFG_EDITIONS = [['kfgqpc-wasat','حفص — الطبعة المزخرفة'],['sakina-tajweed','تجويد ملوّن — مجمع الملك فهد ١٠٨٠'],['sakina-hafs','حفص — مجمع الملك فهد ١٠٨٠']];
 var CFG_MORE = [['papers','خلفية الصفحة'],['editions','نسخ المصحف'],['tafsir','التفسير'],['khatma','تذكير ورد الختمة'],['kahf','تذكير سورة الكهف']];
 /* ألوان الواجهة: مفتاح ← [التسمية، لون النهار، لون الليل]. القيم دى هى الافتراضى بالحرف. */
 var CFG_COLORS = [
@@ -1887,6 +1888,7 @@ function cfgNormalize(doc){
       contactName: String(app.contactName || '').trim() || CFG_APP.contactName,
       contactPhone: String(app.contactPhone || '').trim() || CFG_APP.contactPhone,
       contactEmail: String(app.contactEmail || '').trim() || CFG_APP.contactEmail,
+      contactLink: String(app.contactLink || '').trim() || CFG_APP.contactLink,
       privacyUrl: String(app.privacyUrl || '').trim() || CFG_APP.privacyUrl
     },
     circles: list('circles', CFG_CIRCLES),
@@ -2483,6 +2485,7 @@ function renderConfig(){
     '<div class="row"><div class="grow"><label for="cfg-cname">اسم التواصل</label><input id="cfg-cname" value="' + esc(d.app.contactName) + '"></div>' +
     '<div class="grow"><label for="cfg-cphone">رقم التواصل</label><input id="cfg-cphone" dir="ltr" value="' + esc(d.app.contactPhone) + '"></div></div>' +
     '<div class="row"><div class="grow"><label for="cfg-cemail">إيميل التواصل</label><input id="cfg-cemail" dir="ltr" type="email" placeholder="name@example.com" value="' + esc(d.app.contactEmail) + '"></div></div>' +
+    '<div class="row"><div class="grow"><label for="cfg-clink">لينك التواصل (واتساب أو موقع)</label><input id="cfg-clink" dir="ltr" placeholder="https://wa.me/..." value="' + esc(d.app.contactLink || '') + '"></div></div>' +
     '<label for="cfg-privacy">رابط سياسة الخصوصية</label><input id="cfg-privacy" dir="ltr" value="' + esc(d.app.privacyUrl) + '">' +
     '</div>';
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
@@ -2573,6 +2576,8 @@ function cfgCollect(){
   if (cphone) S.cfg.doc.app.contactPhone = cphone.value.trim() || CFG_APP.contactPhone;
   var cemail = document.getElementById('cfg-cemail');
   if (cemail) S.cfg.doc.app.contactEmail = cemail.value.trim() || CFG_APP.contactEmail;
+  var clink = document.getElementById('cfg-clink');
+  if (clink) S.cfg.doc.app.contactLink = clink.value.trim() || CFG_APP.contactLink;
   var privacy = document.getElementById('cfg-privacy');
   if (privacy) S.cfg.doc.app.privacyUrl = privacy.value.trim() || CFG_APP.privacyUrl;
   var upbtn = document.getElementById('cfg-upbtn');
