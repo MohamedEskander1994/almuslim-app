@@ -2559,8 +2559,8 @@ function renderConfig(){
     '</div>';
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
-    '<button type="button" id="bigupd" data-act="updates-toggle" class="b" style="display:block;width:100%;margin:4px 0 14px;padding:15px 16px;font-size:16px;font-weight:800;border-radius:16px">' +
-      ((d.app.updates || 'on') !== 'off' ? 'إقفال التحديثات — تقفل التنبيه وزرار التحديث' : 'فتح التحديثات — مقفولة دلوقتي') + '</button>' +
+    '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
+      ((d.app.updates || 'on') !== 'off' ? 'التحديثات مفتوحة ✓ — اضغط للإقفال' : 'التحديثات مقفولة ✓ — اضغط للفتح') + '</button></p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -2815,9 +2815,10 @@ function toggleUpdates(){
     var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
     toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
     var big = document.getElementById('bigupd');
-    if (big) big.textContent = next ? 'فتح التحديثات — مفتوحة ✓' : 'إقفال التحديثات — مقفولة ✓';
+    function paint(btn, on){ if (!btn) return; btn.textContent = on ? 'التحديثات مفتوحة ✓ — اضغط للإقفال' : 'التحديثات مقفولة ✓ — اضغط للفتح'; btn.className = on ? 'b' : 'b sec'; }
+    paint(big, next);
     return Promise.resolve(saveConfig()).then(function(){
-      if (big) big.textContent = next ? 'فتح التحديثات — مفتوحة ✓' : 'إقفال التحديثات — مقفولة ✓';
+      paint(document.getElementById('bigupd'), next);
       toast(next ? 'التحديثات مفتوحة ✓ — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة ✓ — مفيش تنبيه ومفيش زرار عند الناس.');
     });
   }
