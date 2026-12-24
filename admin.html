@@ -185,7 +185,6 @@ var PANEL_NAV = [
   ['nav-audio','الصوتيات','config','audio','cfgsec-audio'],
   ['nav-library','المكتبة','library','',''],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
-  ['nav-fiqh','الفقه','app','','cfgsec-libhidden'],
   ['nav-ann','الإعلانات','ann','',''],
   ['nav-themes','الثيمات','config','themes','cfgsec-themes'],
   ['nav-colors','الألوان والمظهر','config','colors','cfgsec-colors'],
@@ -2549,7 +2548,7 @@ function renderConfig(){
   var d = S.cfg.doc;
   var h = '<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
     '<p class="mut">كل إعداد تحت القسم بتاعه، وأزرار الأقسام اللي فوق بتوديك على طول للقسم. اللي هنا بيوصل للتطبيق من غير نسخة جديدة. النسخة المنشورة دلوقتي: <b>' + esc(S.cfg.version) + '</b></p></div>';
-  h += '<div class="card" id="cfgsec-home"><h3>التطبيق</h3>' +
+  h += '<div class="card" id="cfgsec-home"><h3>التطبيق والتواصل</h3>' +
     '<label for="cfg-name">اسم التطبيق (اللي فوق في الرئيسية)</label><input id="cfg-name" value="' + esc(d.app.name) + '">' +
     '<div class="row"><div class="grow"><label for="cfg-cname">اسم التواصل</label><input id="cfg-cname" value="' + esc(d.app.contactName) + '"></div>' +
     '<div class="grow"><label for="cfg-cphone">رقم التواصل</label><input id="cfg-cphone" dir="ltr" value="' + esc(d.app.contactPhone) + '"></div></div>' +
