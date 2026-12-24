@@ -167,6 +167,7 @@ var PANEL_NAV = [
   ['nav-home','الرئيسية والدواير','config','circles','cfgsec-circles'],
   ['nav-tabs','شريط التنقل','config','bottomnav','cfgsec-bottomnav'],
   ['nav-update','تحديث التطبيق','config','update','cfgsec-update'],
+  ['nav-updates','التحديثات: مفتوحة','toggle-updates','',''],
   ['nav-prayer','الصلاة والأذان','config','prayer','cfgsec-prayer'],
   ['nav-quran','القرآن والمصحف','config','quran,qurandefaults,reciters,papers,more','cfgsec-quran'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
@@ -205,6 +206,12 @@ function shell(inner){
   // شريط واحد بس: أزرار الأقسام. باقى صفحات اللوحة (الموقع/المحتوى/الإحصائيات/كلمة السر) جوه «الإعدادات العامة».
   var on = S.nav;
   if (!on || !PANEL_NAV.some(function(n){ return n[0] === on && (n[2] === S.tab || (n[2] === 'config' && S.tab === 'config')); })) on = 'nav-general';
+  var updBtn = PANEL_NAV.filter(function(n){ return n[0] === 'nav-updates'; })[0];
+  if (updBtn) {
+    var offNow = !!(S.cfg && S.cfg.doc && S.cfg.doc.app && S.cfg.doc.app.updates === 'off');
+    updBtn[1] = offNow ? 'التحديثات: مقفولة' : 'التحديثات: مفتوحة';
+    if (offNow) on = 'nav-updates';
+  }
   var nav = '<div class="tabs navsecs" id="pnav">' + PANEL_NAV.map(function(n){
     return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>';
   }).join('') + '</div>';
@@ -2547,6 +2554,7 @@ function renderConfig(){
     '</div>';
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
+    '<label class="row" style="font-weight:700;margin-bottom:10px"><input id="cfg-upall" type="checkbox"' + ((d.app.updates || 'on') !== 'off' ? ' checked' : '') + '> إظهار التحديثات (المفتاح الشامل: التنبيه المنبثق + زرار الإعدادات + التشيك التلقائي)</label>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يدوّر على تحديث لوحده أول ما التطبيق يفتح</label>' +
@@ -2638,6 +2646,12 @@ function cfgCollect(){
   if (clink) S.cfg.doc.app.contactLink = clink.value.trim();
   var privacy = document.getElementById('cfg-privacy');
   if (privacy) S.cfg.doc.app.privacyUrl = privacy.value.trim() || CFG_APP.privacyUrl;
+  var upall = document.getElementById('cfg-upall');
+  if (upall) {
+    S.cfg.doc.app.updates = upall.checked ? 'on' : 'off';
+    S.cfg.doc.app.updateButton = upall.checked ? 'on' : 'off';
+    S.cfg.doc.app.updatePrompt = upall.checked ? 'on' : 'off';
+  }
   var upprompt = document.getElementById('cfg-upprompt');
   if (upprompt) S.cfg.doc.app.updatePrompt = upprompt.checked ? 'on' : 'off';
   var upbtn = document.getElementById('cfg-upbtn');
@@ -2782,6 +2796,29 @@ function cfgCollect(){
     });
     S.cfg.doc.themes = { default: thDefault || 'nile', list: thList };
   }
+}
+
+/* مفتاح واحد شامل للتحديثات: يقفل التنبيه المنبثق + زرار الإعدادات + أى تشيك تحديث */
+function toggleUpdates(){
+  function apply(){
+    if (!S.cfg) S.cfg = { doc: {}, version: 0 };
+    if (!S.cfg.doc) S.cfg.doc = {};
+    if (!S.cfg.doc.app) S.cfg.doc.app = {};
+    var onNow = S.cfg.doc.app.updates !== 'off';
+    var next = !onNow;
+    S.cfg.doc.app.updates = next ? 'on' : 'off';
+    S.cfg.doc.app.updateButton = next ? 'on' : 'off';
+    S.cfg.doc.app.updatePrompt = next ? 'on' : 'off';
+    var a = document.getElementById('cfg-upall'); if (a) a.checked = next;
+    var b = document.getElementById('cfg-upprompt'); if (b) b.checked = next;
+    var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
+    toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
+    return Promise.resolve(saveConfig()).then(function(){
+      toast(next ? 'التحديثات مفتوحة — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة — مفيش تنبيه ومفيش زرار عند الناس.');
+    });
+  }
+  if (!S.cfg || !S.cfg.doc || !S.cfg.doc.app) return Promise.resolve(loadConfig()).then(apply).catch(function(e){ toast(e.message || 'حصل خطأ', true); });
+  try { return apply(); } catch (e) { toast(e.message || 'حصل خطأ', true); }
 }
 
 function saveConfig(){
@@ -3200,6 +3237,7 @@ document.addEventListener('input', function(ev){
 document.addEventListener('click', function(ev){
   var t = ev.target.closest('[data-tab],[data-act],[data-jump],[data-nav]'); if (!t) return;
   if (t.dataset.nav) {
+    if (t.dataset.nav === 'nav-updates') { toggleUpdates(); return; }
     var hit = PANEL_NAV.filter(function(x){ return x[0] === t.dataset.nav; })[0];
     if (!hit) return;
     S.nav = hit[0];
