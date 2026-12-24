@@ -140,7 +140,8 @@ body{background:linear-gradient(180deg,#f8f4ea,#f2ead9)}
   .pnavbody{padding:10px 12px 12px}
   .pnavgroup .pnavbody .tab{display:block!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0 0 7px;padding:11px 14px;font-size:13.5px;text-align:right;border-radius:12px}
   .pnavgroup .pnavbody .tab:last-child{margin-bottom:0}
-  button[data-act="cfg-save"]{position:sticky;bottom:10px;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.35);z-index:6}
+  #savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(248,244,234,0) 0%,rgba(248,244,234,.92) 35%,#f8f4ea 100%);pointer-events:none}
+  #savebar .b{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.35)}
 }
 </style>
 </head>
@@ -297,7 +298,9 @@ function shell(inner){
       '<div class="pnavbody">' + btns + '</div></div>';
   });
   nav += '</div>';
-  main.innerHTML = nav + inner;
+  var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
+  var saveBar = saveAct ? '<div id="savebar"><button type="button" class="b" data-act="' + saveAct + '">حفظ ونشر للتطبيق</button></div>' : '';
+  main.innerHTML = nav + inner + saveBar;
   if (S.anchor) {
     var anchor = S.anchor; S.anchor = null;
     var el = document.getElementById(anchor);
