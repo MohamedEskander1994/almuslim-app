@@ -1885,10 +1885,10 @@ function cfgNormalize(doc){
     version: Number(doc.version || 0) || 0,
     app: {
       name: String(app.name || '').trim() || CFG_APP.name,
-      contactName: String(app.contactName || '').trim() || CFG_APP.contactName,
-      contactPhone: String(app.contactPhone || '').trim() || CFG_APP.contactPhone,
-      contactEmail: String(app.contactEmail || '').trim() || CFG_APP.contactEmail,
-      contactLink: String(app.contactLink || '').trim() || CFG_APP.contactLink,
+      contactName: (app.contactName === undefined || app.contactName === null) ? CFG_APP.contactName : String(app.contactName).trim(),
+      contactPhone: (app.contactPhone === undefined || app.contactPhone === null) ? CFG_APP.contactPhone : String(app.contactPhone).trim(),
+      contactEmail: (app.contactEmail === undefined || app.contactEmail === null) ? CFG_APP.contactEmail : String(app.contactEmail).trim(),
+      contactLink: (app.contactLink === undefined || app.contactLink === null) ? CFG_APP.contactLink : String(app.contactLink).trim(),
       privacyUrl: String(app.privacyUrl || '').trim() || CFG_APP.privacyUrl
     },
     circles: list('circles', CFG_CIRCLES),
@@ -2571,13 +2571,13 @@ function cfgCollect(){
   var name = document.getElementById('cfg-name');
   if (name) S.cfg.doc.app.name = name.value.trim() || CFG_APP.name;
   var cname = document.getElementById('cfg-cname');
-  if (cname) S.cfg.doc.app.contactName = cname.value.trim() || CFG_APP.contactName;
+  if (cname) S.cfg.doc.app.contactName = cname.value.trim();
   var cphone = document.getElementById('cfg-cphone');
-  if (cphone) S.cfg.doc.app.contactPhone = cphone.value.trim() || CFG_APP.contactPhone;
+  if (cphone) S.cfg.doc.app.contactPhone = cphone.value.trim();
   var cemail = document.getElementById('cfg-cemail');
-  if (cemail) S.cfg.doc.app.contactEmail = cemail.value.trim() || CFG_APP.contactEmail;
+  if (cemail) S.cfg.doc.app.contactEmail = cemail.value.trim();
   var clink = document.getElementById('cfg-clink');
-  if (clink) S.cfg.doc.app.contactLink = clink.value.trim() || CFG_APP.contactLink;
+  if (clink) S.cfg.doc.app.contactLink = clink.value.trim();
   var privacy = document.getElementById('cfg-privacy');
   if (privacy) S.cfg.doc.app.privacyUrl = privacy.value.trim() || CFG_APP.privacyUrl;
   var upbtn = document.getElementById('cfg-upbtn');
