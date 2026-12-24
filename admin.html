@@ -185,10 +185,10 @@ html[data-theme="dark"] header.appbar h1{color:#f4ecdc}
 html[data-theme="dark"] .gcard{background:linear-gradient(165deg,#14203a,#101a2c 60%,#0d1626);border-color:rgba(220,193,150,.26);color:#f4ecdc;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
 html[data-theme="dark"] .gcard::after{background:radial-gradient(130% 62% at 50% -18%,rgba(220,193,150,.16),rgba(0,0,0,0) 62%)}
 /* صفحة القسم */
-.gpage{animation:slidein .2s ease;padding-bottom:8px}
-.gpage.back{animation:slideback .2s ease}
-@keyframes slidein{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
-@keyframes slideback{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.gpage{animation:slidein .2s cubic-bezier(.22,.61,.36,1);padding-bottom:8px;min-height:calc(100vh - 148px);will-change:transform,opacity}
+.gpage.back{animation:slideback .2s cubic-bezier(.22,.61,.36,1)}
+@keyframes slidein{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes slideback{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .ghead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .gback{width:38px;height:38px;flex:0 0 auto;border-radius:14px;border:1px solid rgba(201,162,74,.36);
  background:linear-gradient(180deg,#fffdf7,#f5ecd7);color:#8b6120;display:flex;align-items:center;justify-content:center;cursor:pointer;
@@ -234,6 +234,13 @@ label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=
 label.row:has(> input[type=checkbox]){font-weight:600;font-size:13.5px;color:#4a3d26}
 html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
 @media (prefers-reduced-motion: reduce){.grid6,.gpage,.gcard{animation:none!important}}
+html{overscroll-behavior-y:contain}
+button,.gcard,.gchip,.gback,.tab,input[type=checkbox],.b{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.b,.gcard,.gchip,.gback,.tab{transition:transform .11s ease,box-shadow .11s ease,background .11s ease,border-color .11s ease}
+.b:active,.tab:active{transform:scale(.972)}
+input[type=checkbox]{transition:background .14s ease}
+header.appbar{transform:translate3d(0,0,0)}
+.grid6{will-change:transform,opacity}
 [id^="cfgsec-"]{scroll-margin-top:70px}
 @media (max-width:560px){.gpage{padding-bottom:78px}}
 </style>
@@ -395,6 +402,7 @@ function goNav(key){
   var hit = PANEL_NAV.filter(function(x){ return x[0] === key; })[0];
   if (!hit) return;
   S.nav = hit[0]; S.currentSection = hit[0]; S.view = 'group'; S.pageAnim = '';
+  S.lastByGroup = S.lastByGroup || {}; S.lastByGroup[groupOfNav(hit[0]) || ''] = hit[0];
   S.openCat = null; S.openSec = null; S.editItem = null;
   S.anchor = null;
   if (hit[2] === 'config') {
@@ -3620,7 +3628,14 @@ document.addEventListener('click', function(ev){
     if (card && !was) card.classList.add('open');
     return;
   }
-  if (a === 'gopen') { S.view = 'group'; S.pageAnim = ''; var gk = navKeysOf(t.dataset.g); if (!gk.length) return; return goNav(gk[0]); }
+  if (a === 'gopen') {
+    S.view = 'group'; S.pageAnim = '';
+    var gk = navKeysOf(t.dataset.g);
+    if (!gk.length) return;
+    var memo = (S.lastByGroup || {})[t.dataset.g];
+    var back = (memo && gk.indexOf(memo) >= 0) ? memo : gk[0];
+    return goNav(back);
+  }
   if (a === 'gback') { S.view = 'home'; S.pageAnim = 'back'; S.jump = null; S.anchor = null; return renderHome('back'); }
   if (a === 'gsec') { return goNav(t.dataset.k); }
   if (a === 'gnav') {
