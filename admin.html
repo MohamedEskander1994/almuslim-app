@@ -171,27 +171,42 @@ function start(){
 var PANEL_NAV = [
   ['nav-home','الرئيسية والدواير','config','circles','cfgsec-circles'],
   ['nav-tabs','شريط التنقل','config','bottomnav','cfgsec-bottomnav'],
-  ['nav-update','تحديث التطبيق','config','update','cfgsec-update'],
-  ['nav-updates','التحديثات: مفتوحة','toggle-updates','',''],
-  ['nav-prayer','الصلاة والأذان','config','prayer','cfgsec-prayer'],
-  ['nav-quran','القرآن والمصحف','config','quran,qurandefaults,reciters,papers,more','cfgsec-quran'],
+  ['nav-ann','الإعلانات','ann','',''],
+  ['nav-quran','المصحف','config','quran','cfgsec-quran'],
+  ['nav-qurandef','افتراضيات القراءة','config','qurandefaults','cfgsec-qurandefaults'],
+  ['nav-reciters','القراء','config','reciters','cfgsec-reciters'],
+  ['nav-papers','الورق','config','papers','cfgsec-papers'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
   ['nav-khatma','الختمة','app','','cfgsec-khatma'],
+  ['nav-audio','الشيوخ والصوتيات','config','audio','cfgsec-audio'],
+  ['nav-prayer','الصلاة والأذان','config','prayer','cfgsec-prayer'],
+  ['nav-prefs','افتراضيات المواقيت','app','','cfgsec-prefs'],
   ['nav-adhkar','الأذكار','adhkar','',''],
   ['nav-tasbeeh','المسبحة','app','','cfgsec-tasbih'],
-  ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
-  ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
-  ['nav-audio','الصوتيات','config','audio','cfgsec-audio'],
   ['nav-library','المكتبة','library','',''],
+  ['nav-libhidden','كتب مخفية','app','','cfgsec-libhidden'],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
-  ['nav-ann','الإعلانات','ann','',''],
+  ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
+  ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
+  ['nav-more','المزيد','config','more','cfgsec-more'],
   ['nav-themes','الثيمات','config','themes','cfgsec-themes'],
-  ['nav-colors','الألوان والمظهر','config','colors','cfgsec-colors'],
+  ['nav-colors','الألوان والورق','config','colors','cfgsec-colors'],
   ['nav-strings','نصوص الواجهة','config','strings','cfgsec-strings'],
-  ['nav-contact','التواصل','config','home','cfgsec-home'],
+  ['nav-contact','التطبيق والتواصل','config','home','cfgsec-home'],
+  ['nav-update','تحديث التطبيق','config','update','cfgsec-update'],
+  ['nav-updates','التحديثات: مفتوحة','toggle-updates','',''],
   ['nav-site','الموقع','site','',''],
   ['nav-general','الإعدادات العامة','general','','']
+];
+/* المجموعات الست: كل زرار بيفتح قسمه هو بس */
+var PANEL_GROUPS = [
+  ['نظرة عامة', ['nav-home','nav-tabs','nav-ann']],
+  ['القرآن والمصحف', ['nav-quran','nav-qurandef','nav-reciters','nav-papers','nav-tafsir','nav-tasmee','nav-khatma','nav-audio']],
+  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-adhkar','nav-tasbeeh']],
+  ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-more']],
+  ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
+  ['التطبيق والنشر', ['nav-contact','nav-update','nav-updates','nav-site','nav-general']]
 ];
 function applyJump(want, focusId){
   var wants = String(want || 'all').split(',');
@@ -216,9 +231,15 @@ function shell(inner){
     updBtn[1] = offNow ? 'التحديثات: مقفولة' : 'التحديثات: مفتوحة';
     if (offNow) on = 'nav-updates';
   }
-  var nav = '<div class="tabs navsecs" id="pnav">' + PANEL_NAV.map(function(n){
-    return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>';
-  }).join('') + '</div>';
+  function navBtn(n){ return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>'; }
+  var nav = '<div class="tabs navsecs" id="pnav">';
+  PANEL_GROUPS.forEach(function(g){
+    var btns = g[1].map(function(k){ var n = PANEL_NAV.filter(function(x){ return x[0] === k; })[0]; return n ? navBtn(n) : ''; }).join('');
+    if (!btns) return;
+    nav += '<div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px">' +
+      '<span style="font-size:12px;font-weight:700;color:#8a7a5e;min-width:104px">' + g[0] + '</span>' + btns + '</div>';
+  });
+  nav += '</div>';
   main.innerHTML = nav + inner;
   if (S.anchor) {
     var anchor = S.anchor; S.anchor = null;
@@ -2547,7 +2568,7 @@ function cfgColorsCard(){
 function renderConfig(){
   var d = S.cfg.doc;
   var h = '<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
-    '<p class="mut">كل إعداد تحت القسم بتاعه، وأزرار الأقسام اللي فوق بتوديك على طول للقسم. اللي هنا بيوصل للتطبيق من غير نسخة جديدة. النسخة المنشورة دلوقتي: <b>' + esc(S.cfg.version) + '</b></p></div>';
+    '<p class="mut">كل إعداد تحت القسم بتاعه، وأزرار الأقسام اللي فوق بتوديك على طول للقسم. اللي هنا بيوصل للتطبيق من غير نسخة جديدة. إصدار التطبيق المنشور: <b>' + esc((S.site && S.site.version) || SITE_SEED.version || APP_CONFIG.APP_VERSION) + '</b> · نسخة الإعدادات: <b>' + esc(S.cfg.version) + '</b></p></div>';
   h += '<div class="card" id="cfgsec-home"><h3>التطبيق والتواصل</h3>' +
     '<label for="cfg-name">اسم التطبيق (اللي فوق في الرئيسية)</label><input id="cfg-name" value="' + esc(d.app.name) + '">' +
     '<div class="row"><div class="grow"><label for="cfg-cname">اسم التواصل</label><input id="cfg-cname" value="' + esc(d.app.contactName) + '"></div>' +
@@ -2582,7 +2603,8 @@ function renderConfig(){
   h += '<div class="card"><p><button class="b" data-act="cfg-save" type="button">حفظ ونشر للتطبيق</button></p>' +
     '<p class="mut">الحفظ بيزوّد رقم نسخة الإعدادات، والتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
   shell(h);
-  if (S.jump) { var jp = S.jump; S.jump = null; applyJump(jp.group, jp.focus); }
+  if (S.jump) { var jp = S.jump; S.jump = null; applyJump(jp.group, jp.focus); S.picked = true; }
+  else if (!S.picked) { S.picked = true; applyJump('circles'); }
   thWire();
   Array.prototype.forEach.call(document.querySelectorAll('[data-pcol]'), function(el){
     el.oninput = function(){
