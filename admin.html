@@ -2557,7 +2557,7 @@ function renderConfig(){
     '<label class="row" style="font-weight:700;margin-bottom:10px"><input id="cfg-upall" type="checkbox"' + ((d.app.updates || 'on') !== 'off' ? ' checked' : '') + '> إظهار التحديثات (المفتاح الشامل: التنبيه المنبثق + زرار الإعدادات + التشيك التلقائي)</label>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
-    '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يدوّر على تحديث لوحده أول ما التطبيق يفتح</label>' +
+    '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="https://github.com/…/almuslim-2.11.52.apk" value="' + esc(d.app.downloadUrl || '') + '">' +
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="2.11.52" value="' + esc(d.app.versionLabel || '') + '">' +
     '<p class="mut">لو رقم الإصدار هنا أحدث من اللي مع المستخدم، الزرار هيعتبر فيه تحديث وينزّل من اللينك اللي فوق.</p>' +
