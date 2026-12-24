@@ -386,7 +386,7 @@ function applyJump(want, focusId){
   Array.prototype.forEach.call(document.querySelectorAll('[data-jump]'), function(b){ b.classList.toggle('on', b.dataset.jump === want); });
   var target = focusId ? document.getElementById(focusId) : null;
   if (target) { target.scrollIntoView({behavior:'smooth', block:'start'}); return; }
-  var top = document.getElementById('cfgsec-nav'); if (top) top.scrollIntoView({behavior:'smooth', block:'start'});
+  if (focusId) { var top = document.getElementById('cfgsec-nav'); if (top) top.scrollIntoView({behavior:'smooth', block:'start'}); }
 }
 
 var TAB_TITLE = { config:'بيانات التطبيق', app:'افتراضيات التطبيق', adhkar:'الأذكار', library:'المكتبة', ann:'الإعلانات',
@@ -401,12 +401,13 @@ function goNav(key){
   if (!hit) return;
   S.nav = hit[0]; S.currentSection = hit[0]; S.view = 'group'; S.pageAnim = '';
   S.openCat = null; S.openSec = null; S.editItem = null;
+  S.anchor = null;
   if (hit[2] === 'config') {
-    S.jump = { group: hit[3], focus: hit[4] };
+    S.jump = { group: hit[3], focus: '' };
     if (S.tab !== 'config') return showTab('config');
     return renderConfig();
   }
-  S.jump = null; S.anchor = hit[4] || null;
+  S.jump = null;
   return showTab(hit[2]);
 }
 function renderHome(anim){
