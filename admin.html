@@ -652,7 +652,7 @@ function saveHadithEdits(){
 function renderGeneral(){
   var rows = [
     ['config','بيانات التطبيق والتواصل','اسم التطبيق، اسم ورقم وإيميل التواصل، رابط الخصوصية'],
-    ['content','المحتوى','جداول المحتوى في سوبابيز'],
+    ['content','المحتوى','جداول المحتوى'],
     ['stats','الإحصائيات','أرقام الاستخدام'],
     ['account','كلمة السر','تغيير كلمة سر اللوحة'],
     ['quran','إعدادات القرآن التفصيلية','القارئ، حجم الخط الافتراضي، لون خلفية الصفحة'],
@@ -3426,7 +3426,7 @@ function renderContent(){
   var c = S.content || { state: null, files: [], group: 'all' };
   var st = c.state, files = c.files || [], g = c.group || 'all';
   var pend = files.filter(function(f){ return Number(f.version) === 0; }).length;
-  var h = '<div class="card"><h2>المحتوى</h2><p class="mut">الحديث والمكتبة والتفسير والمصحف والصوت بيتخزّنوا هنا في سوبابيز بدل ما يكونوا مدفونين جوه التطبيق. التطبيق بيقرا رقم النسخة، بينزّل اللي اتغيّر بس، وبعد كده بيشتغل أوفلاين.</p>' +
+  var h = '<div class="card"><h2>المحتوى</h2><p class="mut">الحديث والمكتبة والتفسير والمصحف والصوت بيتخزّنوا هنا بدل ما يكونوا مدفونين جوه التطبيق. التطبيق بيقرا رقم النسخة، بينزّل اللي اتغيّر بس، وبعد كده بيشتغل أوفلاين.</p>' +
     '<p>رقم النسخة المنشور: <b>' + esc(st ? st.version : '—') + '</b>' +
     (st && st.published_at ? ' · آخر نشر ' + esc(String(st.published_at).slice(0,16).replace('T',' ')) : '') + '</p>' +
     (pend ? '<p class="mut">فيه <b>' + pend + '</b> ملف متغيّر لسه منتشرش.</p>' : '') +
@@ -3920,7 +3920,7 @@ document.addEventListener('click', function(ev){
   if (a === 'content-publish') return publishContent();
   if (a === 'content-upload') return uploadFromForm();
   if (a === 'content-seed') return seedContent();
-  if (a === 'content-del') { if (!window.confirm('حذف الملف من سوبابيز؟')) return; return deleteContent(id); }
+  if (a === 'content-del') { if (!window.confirm('حذف الملف؟')) return; return deleteContent(id); }
   if (a === 'import') return cleanAdhkarDupes();
   if (a === 'adhkar-reset') return resetAdhkarToOriginal();
   if (a === 'extra2') return addExtra2();
