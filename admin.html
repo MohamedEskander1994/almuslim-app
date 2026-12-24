@@ -295,8 +295,93 @@ html[data-theme="dark"] .toast{background:rgba(28,97,70,.97);color:#fff}
 html[data-theme="dark"] .toast.err{background:rgba(150,52,40,.97)}
 
 </style>
+<style id="crystal">
+/* ===== كريستال: نفس إحساس شاشات التطبيق ===== */
+body.crystal::before{opacity:.035;background-image:radial-gradient(rgba(22,35,60,.5) 1px,rgba(0,0,0,0) 1px);background-size:18px 18px}
+html[data-theme="dark"] body.crystal::before{opacity:.05;background-image:radial-gradient(rgba(220,193,150,.6) 1px,rgba(0,0,0,0) 1px);background-size:18px 18px}
+body.crystal{background:
+  radial-gradient(120% 70% at 50% -10%, #ffffff 0%, rgba(255,255,255,0) 55%),
+  radial-gradient(90% 60% at 100% 0%, rgba(201,162,74,.10), rgba(201,162,74,0) 60%),
+  linear-gradient(180deg,#eef2f8 0%,#e8edf5 55%,#e4eaf3 100%);
+  color:#16233c}
+html[data-theme="dark"] body.crystal{background:
+  radial-gradient(120% 70% at 50% -10%, rgba(63,154,117,.16) 0%, rgba(0,0,0,0) 55%),
+  radial-gradient(90% 60% at 100% 0%, rgba(220,193,150,.12), rgba(0,0,0,0) 60%),
+  linear-gradient(180deg,#0a1120 0%,#0b1424 55%,#0c1728 100%);color:#f4ecdc}
+body.crystal header.appbar{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.62));
+  border-bottom:1px solid rgba(201,162,74,.26);box-shadow:0 10px 26px rgba(22,35,60,.08)}
+html[data-theme="dark"] body.crystal header.appbar{background:linear-gradient(180deg,rgba(18,28,46,.92),rgba(14,22,36,.72));border-bottom-color:rgba(220,193,150,.24)}
+body.crystal header.appbar h1{color:#16233c}
+html[data-theme="dark"] body.crystal header.appbar h1{color:#f4ecdc}
+body.crystal header.appbar .icon-btn,
+body.crystal header.appbar .b.sec.sm{background:linear-gradient(180deg,#ffffff,#f2f5fa);border:1px solid rgba(201,162,74,.34);color:#a8812f;box-shadow:0 6px 14px rgba(22,35,60,.10),inset 0 1px 0 #fff}
+html[data-theme="dark"] body.crystal header.appbar .icon-btn,
+html[data-theme="dark"] body.crystal header.appbar .b.sec.sm{background:linear-gradient(180deg,#16233c,#101a2c);border-color:rgba(220,193,150,.30);color:#e6d7b4;box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+body.crystal .grid6{gap:14px}
+body.crystal .gcard{
+  border-radius:26px;padding:20px 12px 16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(252,253,255,.90) 55%,rgba(246,249,253,.94) 100%);
+  border:1px solid rgba(201,162,74,.34);
+  box-shadow:0 12px 30px rgba(22,35,60,.10),0 2px 6px rgba(22,35,60,.05),inset 0 1px 0 rgba(255,255,255,.95);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.crystal .gcard::after{background:radial-gradient(130% 60% at 50% -18%,rgba(255,255,255,1),rgba(255,255,255,0) 60%)}
+body.crystal .gcard:active{transform:scale(.972);box-shadow:0 6px 16px rgba(22,35,60,.14),inset 0 1px 0 #fff}
+body.crystal .gcard .gic{width:62px;height:62px;border-radius:50%;
+  background:radial-gradient(120% 120% at 30% 20%,#fffdf6 0%,#fdf3dc 45%,#f3e4bf 100%);
+  box-shadow:0 8px 18px rgba(168,129,47,.18),inset 0 1px 0 #fff,inset 0 -3px 8px rgba(168,129,47,.14);
+  border:1px solid rgba(201,162,74,.30)}
+body.crystal .gcard .gic svg{width:31px;height:31px;stroke:#a8812f;stroke-width:1.5}
+body.crystal .gcard .gnm{font-size:14px;font-weight:800;color:#16233c}
+body.crystal .gcard .gnc{font-size:11.5px;color:#8b93a5;font-weight:700}
+html[data-theme="dark"] body.crystal .gcard{
+  background:linear-gradient(180deg,rgba(26,38,60,.94) 0%,rgba(18,28,46,.92) 60%,rgba(14,23,38,.95) 100%);
+  border-color:rgba(220,193,150,.26);
+  box-shadow:0 14px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+html[data-theme="dark"] body.crystal .gcard::after{background:radial-gradient(130% 60% at 50% -18%,rgba(220,193,150,.16),rgba(0,0,0,0) 60%)}
+html[data-theme="dark"] body.crystal .gcard .gnm{color:#f4ecdc}
+html[data-theme="dark"] body.crystal .gcard .gnc{color:#a99f8b}
+</style>
+
+<style id="crystal-all">
+/* ===== كريستال على كل صفحات اللوحة ===== */
+body.crystal{--r:24px}
+body.crystal .card{background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(250,252,255,.93) 58%,rgba(243,247,252,.96) 100%);
+  border:1px solid rgba(201,162,74,.30);border-radius:24px;
+  box-shadow:0 14px 34px rgba(22,35,60,.10),0 2px 6px rgba(22,35,60,.05),inset 0 1px 0 rgba(255,255,255,.95);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.crystal .card h2,body.crystal .card h3{color:#16233c}
+body.crystal .mut,body.crystal .card .mut{color:#7d8698}
+body.crystal .item{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,250,255,.92));border:1px solid rgba(201,162,74,.24);border-radius:18px;box-shadow:inset 0 1px 0 #fff}
+body.crystal .stat{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(245,249,255,.92));border:1px solid rgba(201,162,74,.26);border-radius:20px;box-shadow:0 8px 20px rgba(22,35,60,.07),inset 0 1px 0 #fff}
+body.crystal input,body.crystal textarea,body.crystal select{background:linear-gradient(180deg,#ffffff,#f7fafd);border:1px solid rgba(22,35,60,.13);border-radius:14px;box-shadow:inset 0 1px 2px rgba(22,35,60,.05)}
+body.crystal input:focus,body.crystal textarea:focus,body.crystal select:focus{border-color:rgba(201,162,74,.62);box-shadow:0 0 0 3px rgba(201,162,74,.16)}
+body.crystal .tab,body.crystal .gchip{background:linear-gradient(180deg,#ffffff,#f4f8fc);border:1px solid rgba(201,162,74,.28);border-radius:999px;color:#3f4a60;box-shadow:0 4px 10px rgba(22,35,60,.06),inset 0 1px 0 #fff}
+body.crystal .tab.on,body.crystal .gchip.on{border-color:#2f8f66;background:linear-gradient(180deg,#eef8f2,#dcefe4);color:#17402f;box-shadow:0 6px 16px rgba(23,64,47,.14),inset 0 1px 0 #fff}
+body.crystal .pnavgroup{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(246,250,255,.92));border:1px solid rgba(201,162,74,.26);border-radius:20px;box-shadow:0 8px 20px rgba(22,35,60,.07),inset 0 1px 0 #fff}
+body.crystal .linkbox{background:linear-gradient(180deg,#ffffff,#f6f9fd);border:1px solid rgba(22,35,60,.12)}
+body.crystal .b{border-radius:16px;box-shadow:0 8px 20px rgba(28,97,70,.24),inset 0 1px 0 rgba(255,255,255,.36)}
+body.crystal .b.sec{background:linear-gradient(180deg,#ffffff,#f3f7fc);border:1px solid rgba(201,162,74,.36);color:#8b6120;box-shadow:0 5px 12px rgba(22,35,60,.08),inset 0 1px 0 #fff}
+body.crystal th{color:#8b6120}
+body.crystal td,body.crystal th{border-bottom-color:rgba(22,35,60,.10)}
+body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,rgba(236,241,248,.94) 35%,#e9eef6 100%)}
+body.crystal .card,body.crystal .item,body.crystal .stat,body.crystal .tab,body.crystal .gchip,body.crystal .pnavgroup{transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease}
+html[data-theme="dark"] body.crystal .card{background:linear-gradient(180deg,rgba(26,38,60,.93) 0%,rgba(18,28,46,.94) 60%,rgba(14,23,38,.96) 100%);
+  border-color:rgba(220,193,150,.22);box-shadow:0 16px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+html[data-theme="dark"] body.crystal .card h2,html[data-theme="dark"] body.crystal .card h3{color:#f4ecdc}
+html[data-theme="dark"] body.crystal .mut,html[data-theme="dark"] body.crystal .card .mut{color:#a9a394}
+html[data-theme="dark"] body.crystal .item{background:linear-gradient(180deg,rgba(24,36,58,.94),rgba(15,24,40,.95));border-color:rgba(220,193,150,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme="dark"] body.crystal .stat{background:linear-gradient(180deg,rgba(24,36,58,.94),rgba(15,24,40,.95));border-color:rgba(220,193,150,.20);box-shadow:0 10px 24px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme="dark"] body.crystal input,html[data-theme="dark"] body.crystal textarea,html[data-theme="dark"] body.crystal select{background:linear-gradient(180deg,#0d1728,#0b1422);border-color:rgba(220,193,150,.22);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+html[data-theme="dark"] body.crystal .tab,html[data-theme="dark"] body.crystal .gchip{background:linear-gradient(180deg,#16233c,#101a2c);border-color:rgba(220,193,150,.24);color:#d8d0be;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme="dark"] body.crystal .tab.on,html[data-theme="dark"] body.crystal .gchip.on{border-color:#3f9a75;background:linear-gradient(180deg,#173a2c,#122b22);color:#e7f3ec}
+html[data-theme="dark"] body.crystal .pnavgroup{background:linear-gradient(180deg,rgba(24,36,58,.94),rgba(15,24,40,.95));border-color:rgba(220,193,150,.20);box-shadow:0 10px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme="dark"] body.crystal .linkbox{background:linear-gradient(180deg,#0d1728,#0b1422);border-color:rgba(220,193,150,.22)}
+html[data-theme="dark"] body.crystal .b.sec{background:linear-gradient(180deg,#16233c,#101a2c);border-color:rgba(220,193,150,.30);color:#e6d7b4;box-shadow:0 5px 12px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05)}
+html[data-theme="dark"] body.crystal td,html[data-theme="dark"] body.crystal th{border-bottom-color:rgba(220,193,150,.16)}
+html[data-theme="dark"] body.crystal #savebar{background:linear-gradient(180deg,rgba(10,17,32,0) 0%,rgba(11,19,34,.94) 35%,#0b1322 100%)}
+</style>
 </head>
-<body>
+<body class="crystal">
 <header class="appbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c2.4 1.9 3.6 3.7 3.6 5.6H8.4c0-1.9 1.2-3.7 3.6-5.6z"/><path d="M4.6 20.8v-7.4c0-2.9 3.3-4.6 7.4-4.6s7.4 1.7 7.4 4.6v7.4"/><path d="M3 20.8h18"/><path d="M10.2 20.8v-4.2h3.6v4.2"/></svg></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
@@ -498,6 +583,7 @@ function renderHome(anim){
       '<span class="gnc">' + arNum(n) + ' أقسام</span></button>';
   });
   h += '</div>';
+  document.body.classList.add('crystal-home');
   while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = h;
   arabizeDigits(main);
@@ -522,6 +608,7 @@ function shell(inner){
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
   var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
+  document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
   S.keepScroll = false;
   while (main.firstChild) main.removeChild(main.firstChild);
