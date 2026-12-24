@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103c32">
+<title>المُسْلِم | تحميل التطبيق</title>
+<link rel="icon" href="icon-512.png">
+<style>
+:root{color-scheme:light;--ink:#12352c;--paper:#fbf7e9;--gold:#b18a49}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1.25rem;background:#103c32;color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+main{width:min(100%,32rem);text-align:center;border:1px solid var(--gold);border-radius:1.5rem;padding:clamp(1.65rem,6vw,3rem);background:var(--paper);box-shadow:0 1rem 3rem #071c1780}img{width:5.5rem;height:5.5rem;border-radius:1.15rem;display:block;margin:0 auto 1rem}h1{font-size:2.5rem;margin:0;line-height:1.3}p{margin:.5rem 0 1.4rem}.download{display:block;background:#123f33;color:#fffdf5;border-radius:.75rem;padding:.8rem 1rem;text-decoration:none;font-weight:700}.download:hover{background:#185645}.details{font-size:.88rem;color:#4b5950;margin:.65rem 0 1.4rem}a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}.privacy{color:#34584a;font-size:.84rem;text-underline-offset:.2em}bdi{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<main>
+<img src="icon-512.png" alt="" width="88" height="88">
+<h1 id="dl-title">المُسْلِم</h1>
+<p id="dl-sub">تطبيق المُسْلِم للأندرويد</p>
+<a id="android-dl-btn" class="download" href="https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.57/almuslim-2.11.57.apk"><span id="dl-label">حمّل تطبيق الأندرويد</span></a>
+<div class="details">الإصدار <bdi id="dl-version">2.11.57</bdi> · <bdi id="dl-size">145.0</bdi> ميجابايت · أندرويد ٧ وأحدث</div>
+<a class="privacy" href="privacy.html">سياسة الخصوصية</a>
+</main>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration('./').then(r => { if (r) return r.update(); }).catch(() => {});</script>
+<script>
+/* آخر إصدار: بنقرا release.json بلا كاش الأول، وبعدين إعدادات اللوحة — ومفيش حاجة تقدر
+   ترجّع الصفحة لإصدار أقدم من اللى مكتوب فيها. */
+(function(){
+  var API = 'https://syxjciwipyirpflovljv.supabase.co', KEY = 'sb_publishable_4z61UsGfbA1NZMWcDaPipQ_d_6jrpi-';
+  function set(id, txt){ var e = document.getElementById(id); if (e && txt) e.textContent = txt; }
+  function nums(v){ return String(v || '').split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
+  function newer(a, b){
+    var x = nums(a), y = nums(b), n = Math.max(x.length, y.length);
+    for (var i = 0; i < n; i++) { var p = x[i] || 0, q = y[i] || 0; if (p !== q) return p > q; }
+    return false;
+  }
+  function current(){
+    var e = document.getElementById('dl-version');
+    return e ? e.textContent.trim() : '';
+  }
+  function apply(o){
+    if (!o) return;
+    if (o.version) set('dl-version', o.version);
+    if (o.url) { var a = document.getElementById('android-dl-btn'); if (a) a.href = o.url; }
+    if (o.sizeMb) set('dl-size', o.sizeMb);
+    if (o.title) set('dl-title', o.title);
+    if (o.subtitle) set('dl-sub', o.subtitle);
+    if (o.buttonLabel) set('dl-label', o.buttonLabel);
+    if (o.lastUpdated) set('dl-updated', o.lastUpdated);
+  }
+  // ١) ملف الإصدار من نفس الموقع — بيتطلب بلا كاش
+  fetch('release.json?_=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(o){
+      if (!o) return;
+      if (o.version && newer(o.version, current())) {
+        set('dl-version', o.version);
+        var a = document.getElementById('android-dl-btn');
+        if (a && o.url) a.href = o.url;
+        if (o.sizeMb) set('dl-size', o.sizeMb);
+        if (o.lastUpdated) set('dl-updated', o.lastUpdated);
+      }
+    })
+    .catch(function(){})
+    // ٢) إعدادات اللوحة: بتغلب بس لو أحدث من اللى ظاهر
+    .then(function(){
+      return fetch(API + '/rest/v1/app_settings?select=value&key=eq.site_release', { headers: { apikey: KEY }, cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(rows){
+          if (!rows || !rows.length) return;
+          var o = null;
+          try { o = JSON.parse(rows[0].value || '{}'); } catch (e) { return; }
+          if (!o) return;
+          if (o.version && !newer(o.version, current())) { if (o.title) set('dl-title', o.title); if (o.subtitle) set('dl-sub', o.subtitle); if (o.buttonLabel) set('dl-label', o.buttonLabel); return; }
+          apply(o);
+        });
+    })
+    .catch(function(){});
+})();
+</script>
+</body>
+</html>

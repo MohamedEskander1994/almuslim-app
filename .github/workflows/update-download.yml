@@ -1,0 +1,39 @@
+name: update download info
+
+on:
+  release:
+    types: [published, edited, deleted, released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-download
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update version, size and download link from the latest release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/update_download.py
+
+      - name: Commit if the page changed
+        run: |
+          if git diff --quiet -- index.html download.html; then
+            echo "no change"
+            exit 0
+          fi
+          # الكوميتات باسم صاحب المستودع نفسه (مش بوت) عشان مساهمة واحدة بس تظهر
+          git config user.name "محمد السيد إسكندر"
+          git config user.email "368127557+MohamedEskander1994@users.noreply.github.com"
+          git add index.html download.html
+          git commit -m "تحديث تلقائى: رقم الإصدار والحجم ولينك التحميل من آخر release"
+          git push

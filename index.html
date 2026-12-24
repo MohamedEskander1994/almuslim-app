@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المُسْلِم — تطبيق الأندرويد</title>
+<meta name="description" content="تطبيق المُسْلِم: مواقيت الصلاة والقبلة، المصحف كامل مع التفسير والتلاوات، الأذكار، المسبحة، التسميع، والمكتبة — يعمل بدون إنترنت.">
+<meta name="theme-color" content="#070c17">
+<link rel="icon" href="img/app/icon.png">
+<style>
+:root{--ink:#f7f0e1;--ink2:#cec5b2;--ink3:#9d9583;--gold:#e6cca0;--gold2:#c9a76d;--goldink:#1f1809;
+--line:rgba(230,204,160,.20);--line2:rgba(230,204,160,.36)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{color:var(--ink);font-family:"Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+line-height:1.75;-webkit-font-smoothing:antialiased;background-color:#070c17;
+background-image:
+ radial-gradient(760px 420px at 50% -8%,rgba(230,204,160,.18),transparent 72%),
+ radial-gradient(600px 400px at 112% 16%,rgba(84,142,112,.16),transparent 72%),
+ radial-gradient(560px 380px at -14% 54%,rgba(58,96,152,.20),transparent 72%),
+ radial-gradient(520px 340px at 106% 84%,rgba(201,167,109,.10),transparent 72%),
+ linear-gradient(180deg,#0b1324 0%,#060a12 45%,#0a1120 100%);
+background-attachment:fixed;background-repeat:no-repeat}
+.wrap{max-width:720px;margin:0 auto;padding:18px 14px 34px}
+.glass{background:linear-gradient(158deg,rgba(255,255,255,.085),rgba(255,255,255,.022));
+border:1px solid var(--line);border-radius:20px;
+-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.05),0 22px 44px -30px rgba(0,0,0,.95)}
+.hero{padding:20px 16px 18px;text-align:center;margin-bottom:14px}
+.icon{width:92px;height:92px;border-radius:24px;display:block;margin:0 auto 12px;
+box-shadow:0 20px 44px -20px rgba(0,0,0,.9),0 0 0 1px var(--line2),0 0 40px -12px rgba(230,204,160,.45)}
+h1{font-family:'Noto Naskh Arabic','Noto Sans Arabic',system-ui,sans-serif;font-size:31px;line-height:1.95;margin:0;letter-spacing:0;color:var(--gold);font-weight:800;
+text-shadow:0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.6)}
+.tag{margin:7px auto 0;color:var(--ink2);font-size:13.5px;max-width:300px}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;padding:15px 20px;
+border-radius:17px;background:linear-gradient(180deg,#f3ddb2,#d3b47e 55%,#bd9a60);color:var(--goldink);
+font-weight:800;font-size:16.5px;text-decoration:none;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 6px rgba(120,88,40,.35),
+0 20px 36px -20px rgba(230,204,160,.6),0 0 0 1px rgba(255,255,255,.16)}
+.dl:active{transform:translateY(1px)}
+.dl svg{width:23px;height:23px;flex:0 0 auto}
+.dl-meta{text-align:center;color:var(--ink3);font-size:12.5px;margin:10px 0 0}
+.dl-note{text-align:center;color:var(--ink3);font-size:11.5px;margin:2px 0 0}
+.about{margin-top:16px;padding:15px 16px;border-radius:18px}
+.about .lb{text-align:right;font-size:11px;letter-spacing:1.5px;color:var(--gold);font-weight:800;margin:0 0 6px;opacity:.9}
+.about p{margin:0;font-size:14px;color:var(--ink2);line-height:1.95;text-align:right}
+h2.sec{display:flex;align-items:center;gap:10px;font-size:19.5px;color:var(--gold);font-weight:800;margin:30px 0 12px;line-height:1.3}
+h2.sec .ic{width:38px;height:38px;flex:0 0 auto;border-radius:12px;display:flex;align-items:center;justify-content:center;
+background:linear-gradient(158deg,rgba(255,255,255,.13),rgba(255,255,255,.03));border:1px solid var(--line);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 22px -16px rgba(0,0,0,.9)}
+h2.sec .ic img{width:25px;height:25px;object-fit:contain;filter:drop-shadow(0 5px 7px rgba(0,0,0,.5))}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+figure{margin:0}
+.shot{padding:5px;border-radius:17px}
+.shot img{width:100%;height:auto;display:block;border-radius:13px}
+.shot figcaption{font-size:11.5px;color:var(--ink2);text-align:center;padding:7px 2px 2px}
+.wide{grid-column:1 / -1;padding:5px;border-radius:17px;max-width:250px;margin:0 auto}
+.wide img{width:100%;height:auto;display:block;border-radius:13px}
+.wide figcaption{font-size:11.5px;color:var(--ink2);text-align:center;padding:7px 2px 2px}
+.cmp{padding:10px;border-radius:18px;margin-bottom:10px}
+.cmp .cap{font-size:13px;color:var(--gold);font-weight:800;margin:0 0 8px;text-align:center}
+.cmp .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .tag{font-size:10.5px;font-weight:800;text-align:center;border-radius:9px;padding:3px 0;margin:0 0 5px}
+.tag.day{color:#2b2110;background:linear-gradient(180deg,#f4e6cb,#ddc49b);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.tag.night{color:var(--gold);background:linear-gradient(180deg,rgba(24,36,60,.95),rgba(8,12,22,.95));border:1px solid var(--line2)}
+.cmp img{width:100%;height:auto;display:block;border-radius:11px;box-shadow:0 14px 26px -20px rgba(0,0,0,.9)}
+.feats{display:grid;grid-template-columns:1fr;gap:9px}
+.feat{padding:11px 12px;border-radius:16px;display:flex;gap:11px;align-items:flex-start}
+.feat .em{width:31px;height:31px;flex:0 0 auto;border-radius:10px;display:flex;align-items:center;justify-content:center;
+background:linear-gradient(158deg,rgba(255,255,255,.10),rgba(255,255,255,.02));border:1px solid var(--line)}
+.feat .em img{width:21px;height:21px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.feat b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:1px}
+.feat span{font-size:12.5px;color:var(--ink2);line-height:1.7}
+footer{margin-top:28px;padding:16px 14px;border-radius:18px;text-align:center;color:var(--ink3);font-size:12.5px}
+footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line2);padding-bottom:1px}
+.by{margin-top:7px;color:var(--ink2);font-size:13px;font-weight:700}
+@media (min-width:560px){.feats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero glass">
+<img class="icon" src="img/app/icon.png" alt="أيقونة تطبيق المُسْلِم">
+<h1 id="dl-title">المُسْلِم</h1>
+<p class="tag" id="dl-sub">مواقيت الصلاة والمصحف والأذكار والمكتبة — في تطبيق واحد، ويعمل بدون إنترنت.</p>
+<a class="dl" id="android-dl-btn" href="https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.57/almuslim-2.11.57.apk">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+<span id="dl-label">حمّل التطبيق للأندرويد</span>
+</a>
+<p class="dl-meta">الإصدار <bdi id="dl-version">2.11.57</bdi> · <bdi id="dl-size">145.0</bdi> ميجابايت · أندرويد ٧ وأحدث · <span id="dl-updated"></span></p>
+<p class="dl-note">ملف APK مباشر — مش من متجر، ومش محتاج حساب.</p>
+<div class="about glass">
+<p class="lb">عن التطبيق</p>
+<p>«المُسْلِم» تطبيق أندرويد عربي بيجمع أهم حاجات يومك في مكان واحد: مواقيت الصلاة والقبلة، والمصحف كامل بـ٦٠٤ صفحات مع التفسير والتلاوات والتسميع، والأذكار بمواعيدها، والمسبحة، ومكتبة فيها الحديث وأسماء الله الحسنى والبودكاست والإذاعة. اتعمل للمستخدم اللي عايز حاجة بسيطة وسريعة: تفتحه تلاقي اللي محتاجه على طول، من غير تعقيد ومن غير إعلانات. والمحتوى المدمج فيه بيشتغل من غير إنترنت بعد التحميل، وبيحفظ إعداداتك على حسابك في جوجل لو حبيت. واجهته هادية بالكحلي والذهبي، وفيه وضع ليلي مريح للعين، وكل النصوص عربية بخط واضح.</p>
+</div>
+</div>
+
+<h2 class="sec"><span class="ic"><img src="img/app/i-tasbeeh.png" alt=""></span>نهار وليل</h2>
+<p style="margin:0 0 12px;font-size:13px;color:var(--ink3)">نفس الشاشة في الوضع النهاري وجنبها الوضع الليلي.</p>
+<div class="cmp glass"><p class="cap">الرئيسية</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/home.jpg" alt="الرئيسية نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/home.jpg" alt="الرئيسية ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">مواقيت الصلاة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/prayer.jpg" alt="مواقيت الصلاة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/prayer.jpg" alt="مواقيت الصلاة ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">المصحف</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/mushaf.jpg" alt="المصحف نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/mushaf.jpg" alt="المصحف ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">القبلة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/qibla.jpg" alt="القبلة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/qibla.jpg" alt="القبلة ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">أذكار الصباح</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/adhkar-morning.jpg" alt="أذكار الصباح نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/adhkar-morning.jpg" alt="أذكار الصباح ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">أذكار النوم</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/adhkar-sleep.jpg" alt="أذكار النوم نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/adhkar-sleep.jpg" alt="أذكار النوم ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">المسبحة والوِرد</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tasbih-wird.jpg" alt="المسبحة والوِرد نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tasbih.jpg" alt="المسبحة والوِرد ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">التسميع</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tasmee.jpg" alt="التسميع نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tasmee.jpg" alt="التسميع ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">المكتبة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/library.jpg" alt="المكتبة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/library.jpg" alt="المكتبة ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">الحديث</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/hadith.jpg" alt="الحديث نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/hadith.jpg" alt="الحديث ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">التفسير</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tafsir.jpg" alt="التفسير نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tafsir.jpg" alt="التفسير ليل" loading="lazy" decoding="async"></div></div></div>
+<div class="cmp glass"><p class="cap">الإذاعة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/radio.jpg" alt="الإذاعة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/radio.jpg" alt="الإذاعة ليل" loading="lazy" decoding="async"></div></div></div>
+<h2 class="sec"><span class="ic"><img src="img/app/i-library.png" alt=""></span>والتطبيق يحتوى على</h2>
+<h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-prayer.png" style="width:20px;height:20px" alt=""></span>الصلاة</h3>
+<div class="feats">
+<div class="feat glass"><div><b>مواقيت الصلاة</b><span>بحسب مدينتك، على مذهب الهيئة المصرية العامة للمساحة.</span></div></div>
+<div class="feat glass"><div><b>طرق حساب مختلفة</b><span>تقدر تغيّر طريقة الحساب لو مش على مذهب الهيئة.</span></div></div>
+<div class="feat glass"><div><b>الأذان</b><span>صوت الأذان في وقته، وتقدر تختار صوت تاني من جهازك.</span></div></div>
+<div class="feat glass"><div><b>الأذان الصامت</b><span>تنبيه بدون صوت لما تحتاج تسكت الموبايل.</span></div></div>
+<div class="feat glass"><div><b>اقتربت صلاة</b><span>تنبيه قبل الأذان بدقايق تحددها.</span></div></div>
+<div class="feat glass"><div><b>القبلة</b><span>بوصلة بتشاور على الكعبة وبتتحرك مع الموبايل.</span></div></div>
+<div class="feat glass"><div><b>كل مصر والقرى</b><span>كل محافظات مصر ومدنها وقرىها، ومدن بره مصر.</span></div></div>
+</div>
+<h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-quran.png" style="width:20px;height:20px" alt=""></span>القرآن</h3>
+<div class="feats">
+<div class="feat glass"><div><b>المصحف</b><span>٦٠٤ صفحة بخط المصحف، تقليب بالصفحة وعلامات للوقوف.</span></div></div>
+<div class="feat glass"><div><b>الفهرس</b><span>تفتح أي سورة أو جزء على طول.</span></div></div>
+<div class="feat glass"><div><b>الختمة والوِرد</b><span>تحدد وردك بالصفحة أو الجزء، والتطبيق يتابع معاك.</span></div></div>
+<div class="feat glass"><div><b>التلاوات</b><span>١٢ قارئ، وتحميل السور للاستماع بدون نت.</span></div></div>
+<div class="feat glass"><div><b>نسخ المصحف</b><span>تنزّل نسخة تانية من الصفحات (تجويد ملوّن أو رواية ورش) وتنقّل بينهم.</span></div></div>
+<div class="feat glass"><div><b>التفسير الميسر</b><span>تفسير كل سورة جوه التطبيق، بدون نت.</span></div></div>
+<div class="feat glass"><div><b>التسميع</b><span>تسميع الحفظ على صفحة المصحف، بيتعلّم كلماتك ويسجّل الغلط.</span></div></div>
+</div>
+<h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-adhkar_hands.png" style="width:20px;height:20px" alt=""></span>الأذكار</h3>
+<div class="feats">
+<div class="feat glass"><div><b>أذكار الصباح والمساء</b><span>بترتيبها وعددها، وعدّاد لكل ذكر.</span></div></div>
+<div class="feat glass"><div><b>أذكار النوم والصلاة</b><span>أذكار النوم وأذكار بعد الصلاة، مع تذكير قبل النوم.</span></div></div>
+<div class="feat glass"><div><b>مواعيد التذكير</b><span>تحدد وقت كل تذكير، والتطبيق ينبهك في وقته.</span></div></div>
+<div class="feat glass"><div><b>المزيد من الأذكار</b><span>أقسام زيادة تضيفها بنفسك.</span></div></div>
+<div class="feat glass"><div><b>الصلاة على النبي</b><span>تذكير صوتي بالصلاة على النبي.</span></div></div>
+<div class="feat glass"><div><b>المسبحة</b><span>عدّاد تسبيح بلمسة، تختار الذكر والعدد، وفيه إحصائيات ووضع تعتيم.</span></div></div>
+</div>
+<h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-library.png" style="width:20px;height:20px" alt=""></span>المكتبة والإذاعة</h3>
+<div class="feats">
+<div class="feat glass"><div><b>المكتبة</b><span>كتب عقيدة وفقه ومتون وقصص وتاريخ، تقراها بدون إنترنت.</span></div></div>
+<div class="feat glass"><div><b>أسماء الله الحسنى</b><span>٩٩ اسمًا، كل اسم بمعناه الموجز ومصدره.</span></div></div>
+<div class="feat glass"><div><b>الحديث</b><span>١٦ مجموعة حديث (البخاري ومسلم والسنن…) جوّه التطبيق وأوفلاين.</span></div></div>
+<div class="feat glass"><div><b>الإذاعة</b><span>إذاعات القرآن الكريم، وقناة القرآن الكريم والسنة النبوية، وتلاوات المشايخ.</span></div></div>
+<div class="feat glass"><div><b>بودكاست</b><span>سلاسل ومحاضرات تتابعها من جوه التطبيق.</span></div></div>
+</div>
+<h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-tasbeeh.png" style="width:20px;height:20px" alt=""></span>وأكتر</h3>
+<div class="feats">
+<div class="feat glass"><div><b>الوضع الليلي والتعتيم</b><span>وضع ليلي لكل الشاشات، وتعتيم للشاشة جوه المسبحة.</span></div></div>
+<div class="feat glass"><div><b>نسخة احتياطية على درايف</b><span>إعداداتك محفوظة على حسابك في جوجل.</span></div></div>
+<div class="feat glass"><div><b>العمل بدون إنترنت</b><span>المصحف والتفسير الميسر والأذكار والكتب بتفتح من غير إنترنت. التفسير الإضافي بيتحمّل مرة واحدة قبل الاستخدام، والإذاعة والبودكاست والتلاوات اللي مش متحمّلة محتاجة إنترنت.</span></div></div>
+</div>
+<footer class="glass">
+<a href="privacy.html">سياسة الخصوصية</a>
+<div class="by">محمد السيد إسكندر</div>
+</footer>
+
+</div>
+<script>
+/* آخر إصدار: بنقرا release.json بلا كاش الأول، وبعدين إعدادات اللوحة — ومفيش حاجة تقدر
+   ترجّع الصفحة لإصدار أقدم من اللى مكتوب فيها. */
+(function(){
+  var API = 'https://syxjciwipyirpflovljv.supabase.co', KEY = 'sb_publishable_4z61UsGfbA1NZMWcDaPipQ_d_6jrpi-';
+  function set(id, txt){ var e = document.getElementById(id); if (e && txt) e.textContent = txt; }
+  function nums(v){ return String(v || '').split('.').map(function(x){ return parseInt(x, 10) || 0; }); }
+  function newer(a, b){
+    var x = nums(a), y = nums(b), n = Math.max(x.length, y.length);
+    for (var i = 0; i < n; i++) { var p = x[i] || 0, q = y[i] || 0; if (p !== q) return p > q; }
+    return false;
+  }
+  function current(){
+    var e = document.getElementById('dl-version');
+    return e ? e.textContent.trim() : '';
+  }
+  function apply(o){
+    if (!o) return;
+    if (o.version) set('dl-version', o.version);
+    if (o.url) { var a = document.getElementById('android-dl-btn'); if (a) a.href = o.url; }
+    if (o.sizeMb) set('dl-size', o.sizeMb);
+    if (o.title) set('dl-title', o.title);
+    if (o.subtitle) set('dl-sub', o.subtitle);
+    if (o.buttonLabel) set('dl-label', o.buttonLabel);
+    if (o.lastUpdated) set('dl-updated', o.lastUpdated);
+  }
+  // ١) ملف الإصدار من نفس الموقع — بيتطلب بلا كاش
+  fetch('release.json?_=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(o){
+      if (!o) return;
+      if (o.version && newer(o.version, current())) {
+        set('dl-version', o.version);
+        var a = document.getElementById('android-dl-btn');
+        if (a && o.url) a.href = o.url;
+        if (o.sizeMb) set('dl-size', o.sizeMb);
+        if (o.lastUpdated) set('dl-updated', o.lastUpdated);
+      }
+    })
+    .catch(function(){})
+    // ٢) إعدادات اللوحة: بتغلب بس لو أحدث من اللى ظاهر
+    .then(function(){
+      return fetch(API + '/rest/v1/app_settings?select=value&key=eq.site_release', { headers: { apikey: KEY }, cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(rows){
+          if (!rows || !rows.length) return;
+          var o = null;
+          try { o = JSON.parse(rows[0].value || '{}'); } catch (e) { return; }
+          if (!o) return;
+          if (o.version && !newer(o.version, current())) { if (o.title) set('dl-title', o.title); if (o.subtitle) set('dl-sub', o.subtitle); if (o.buttonLabel) set('dl-label', o.buttonLabel); return; }
+          apply(o);
+        });
+    })
+    .catch(function(){});
+})();
+</script>
+</body>
+</html>
