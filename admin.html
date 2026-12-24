@@ -104,11 +104,11 @@ th{color:var(--gold);font-weight:700}
 @media (max-width:560px){
   .tabs.navsecs{flex-wrap:wrap!important;overflow:visible!important;white-space:normal!important;position:static!important;max-height:none!important}
   #pnav{overflow:visible!important;max-height:none!important}
-  .pnavgroup{margin:0 0 6px}
+  .pnavgroup{margin:0 0 6px;position:static!important;height:auto!important;max-height:none!important}
   .pnavhead{cursor:pointer;padding:10px 12px;border:1px solid #e6dcc6;background:#fffdf7;border-radius:12px;font-size:13.5px;color:#5c4a2e}
   .pnavarrow{display:inline-block;transition:transform .15s}
   .pnavgroup.open .pnavarrow{transform:rotate(180deg)}
-  .pnavbody{display:none;margin-top:6px}
+  .pnavbody{display:none;margin-top:6px;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important}
   .pnavgroup.open .pnavbody{display:flex;flex-direction:column;gap:5px;align-items:stretch}
   .pnavbody .tab{display:block!important;width:100%!important;text-align:center;padding:8px 10px;font-size:13px;box-sizing:border-box}
 }
@@ -2852,12 +2852,20 @@ function toggleUpdates(){
     var b = document.getElementById('cfg-upprompt'); if (b) b.checked = next;
     var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
     toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
-    var big = document.getElementById('bigupd');
     function paint(btn, on){ if (!btn) return; btn.textContent = on ? 'التحديثات مفتوحة ✓ — اضغط للإقفال' : 'التحديثات مقفولة ✓ — اضغط للفتح'; btn.className = on ? 'b' : 'b sec'; }
-    paint(big, next);
+    var prev = !next;
     return Promise.resolve(saveConfig()).then(function(){
       paint(document.getElementById('bigupd'), next);
       toast(next ? 'التحديثات مفتوحة ✓ — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة ✓ — مفيش تنبيه ومفيش زرار عند الناس.');
+    }).catch(function(e){
+      // فشل الحفظ: نرجّع الحالة القديمة ونقول لمحمد بصراحة
+      S.cfg.doc.app.updates = prev ? 'on' : 'off';
+      S.cfg.doc.app.updateButton = prev ? 'on' : 'off';
+      S.cfg.doc.app.updatePrompt = prev ? 'on' : 'off';
+      var a1 = document.getElementById('cfg-upprompt'); if (a1) a1.checked = prev;
+      var a2 = document.getElementById('cfg-upbtn'); if (a2) a2.checked = prev;
+      paint(document.getElementById('bigupd'), prev);
+      toast('ماحصلش حفظ: ' + (e && e.message ? e.message : 'خطأ') + ' — الحالة رجعت زى ما كانت.', true);
     });
   }
   if (!S.cfg || !S.cfg.doc || !S.cfg.doc.app) return Promise.resolve(loadConfig()).then(apply).catch(function(e){ toast(e.message || 'حصل خطأ', true); });
@@ -2882,6 +2890,9 @@ function saveConfig(){
       var savedVersion = doc ? Number(doc.version || 0) : -1;
       var sameTheme = JSON.stringify((doc && doc.theme) || {day:{},night:{}}) === JSON.stringify(d.theme || {day:{},night:{}});
       if (savedVersion !== next) { toast('الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true); return; }
+      var wantUpd = (d.app && d.app.updates) || 'on';
+      var gotUpd = (doc && doc.app && doc.app.updates) || 'on';
+      if (wantUpd !== gotUpd) { toast('مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true); return; }
       if (!sameTheme) { toast('الألوان مارجعتش زي ما اتحفظت — جرّب تحفظ تانى', true); return; }
       toast('اتحفظ واتأكد — النسخة ' + next + '. التطبيقات هتاخد التغيير أول ما تفتح.');
       loadConfig();
