@@ -98,11 +98,19 @@ th{color:var(--gold);font-weight:700}
 .pnavg{font-size:12px;font-weight:800;color:#8a7a5e;min-width:104px;flex:0 0 auto}
 #pnav{max-width:100%;box-sizing:border-box}
 #pnav .tab{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.pnavhead{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:transparent;border:0;padding:0;margin:0;font:inherit;color:#8a7a5e;font-size:12px;font-weight:800;cursor:default;text-align:right}
+.pnavarrow{display:none;font-size:11px;line-height:1}
+.pnavbody{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 @media (max-width:560px){
-  .tabs.navsecs{flex-wrap:wrap!important;overflow:visible!important;white-space:normal!important}
-  .pnavgroup{flex-direction:column;align-items:stretch;gap:6px;margin:0 0 12px}
-  .pnavg{min-width:0;display:block;margin:6px 0 2px;font-size:12.5px}
-  .pnavgroup .tab{width:100%;text-align:center;padding:10px 12px;font-size:13.5px}
+  .tabs.navsecs{flex-wrap:wrap!important;overflow:visible!important;white-space:normal!important;position:static!important;max-height:none!important}
+  #pnav{overflow:visible!important;max-height:none!important}
+  .pnavgroup{margin:0 0 6px}
+  .pnavhead{cursor:pointer;padding:10px 12px;border:1px solid #e6dcc6;background:#fffdf7;border-radius:12px;font-size:13.5px;color:#5c4a2e}
+  .pnavarrow{display:inline-block;transition:transform .15s}
+  .pnavgroup.open .pnavarrow{transform:rotate(180deg)}
+  .pnavbody{display:none;margin-top:6px}
+  .pnavgroup.open .pnavbody{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+  .pnavbody .tab{display:block!important;width:100%!important;text-align:center;padding:8px 10px;font-size:13px;box-sizing:border-box}
 }
 </style>
 </head>
@@ -209,7 +217,6 @@ var PANEL_NAV = [
   ['nav-strings','نصوص الواجهة','config','strings','cfgsec-strings'],
   ['nav-contact','التطبيق والتواصل','config','home','cfgsec-home'],
   ['nav-update','تحديث التطبيق','config','update','cfgsec-update'],
-  ['nav-updates','التحديثات: مفتوحة','toggle-updates','',''],
   ['nav-site','الموقع','site','',''],
   ['nav-general','الإعدادات العامة','general','','']
 ];
@@ -220,7 +227,7 @@ var PANEL_GROUPS = [
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-adhkar','nav-tasbeeh']],
   ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-more']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
-  ['التطبيق والنشر', ['nav-contact','nav-update','nav-updates','nav-site','nav-general']]
+  ['التطبيق والنشر', ['nav-contact','nav-update','nav-site','nav-general']]
 ];
 function applyJump(want, focusId){
   var wants = String(want || 'all').split(',');
@@ -239,18 +246,14 @@ function shell(inner){
   // شريط واحد بس: أزرار الأقسام. باقى صفحات اللوحة (الموقع/المحتوى/الإحصائيات/كلمة السر) جوه «الإعدادات العامة».
   var on = S.nav;
   if (!on || !PANEL_NAV.some(function(n){ return n[0] === on && (n[2] === S.tab || (n[2] === 'config' && S.tab === 'config')); })) on = 'nav-general';
-  var updBtn = PANEL_NAV.filter(function(n){ return n[0] === 'nav-updates'; })[0];
-  if (updBtn) {
-    var offNow = !!(S.cfg && S.cfg.doc && S.cfg.doc.app && S.cfg.doc.app.updates === 'off');
-    updBtn[1] = offNow ? 'التحديثات: مقفولة' : 'التحديثات: مفتوحة';
-    if (offNow) on = 'nav-updates';
-  }
   function navBtn(n){ return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>'; }
   var nav = '<div class="tabs navsecs" id="pnav">';
   PANEL_GROUPS.forEach(function(g){
     var btns = g[1].map(function(k){ var n = PANEL_NAV.filter(function(x){ return x[0] === k; })[0]; return n ? navBtn(n) : ''; }).join('');
     if (!btns) return;
-    nav += '<div class="pnavgroup"><span class="pnavg">' + g[0] + '</span>' + btns + '</div>';
+    nav += '<div class="pnavgroup" data-g="' + g[0] + '">' +
+      '<button type="button" class="pnavhead" data-act="gnav" data-g="' + g[0] + '"><span class="pnavg">' + g[0] + '</span><span class="pnavarrow">▾</span></button>' +
+      '<div class="pnavbody">' + btns + '</div></div>';
   });
   nav += '</div>';
   main.innerHTML = nav + inner;
@@ -3276,7 +3279,6 @@ document.addEventListener('input', function(ev){
 document.addEventListener('click', function(ev){
   var t = ev.target.closest('[data-tab],[data-act],[data-jump],[data-nav]'); if (!t) return;
   if (t.dataset.nav) {
-    if (t.dataset.nav === 'nav-updates') { toggleUpdates(); return; }
     var hit = PANEL_NAV.filter(function(x){ return x[0] === t.dataset.nav; })[0];
     if (!hit) return;
     S.nav = hit[0];
@@ -3379,6 +3381,15 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
+  if (a === 'gnav') {
+    var gi = t.dataset.g;
+    var grp = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.pnavgroup'), function(x){ if (x.dataset.g === gi) grp = x; });
+    var wasOpen = !!(grp && grp.classList.contains('open'));
+    Array.prototype.forEach.call(document.querySelectorAll('.pnavgroup'), function(x){ x.classList.remove('open'); });
+    if (grp && !wasOpen) grp.classList.add('open');
+    return;
+  }
   if (a === 'cfg-save') { try { return saveConfig(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'had-open') { return openHadithEditor(); }
   if (a === 'had-save') { try { return saveHadithEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
