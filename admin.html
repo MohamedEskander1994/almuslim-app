@@ -132,6 +132,11 @@ function rest(method, path, body, prefer){
     if (r.status === 204) return null;
     return r.text().then(function(t){
       var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      if (r.status === 401 || r.status === 403) {
+        try { saveSession(null); } catch (e) {}
+        renderLogin('الجلسة انتهت — اعمل دخول تانى.');
+        throw new Error('الجلسة انتهت — اعمل دخول تانى');
+      }
       if (!r.ok) throw new Error((j && (j.message || j.hint || j.details)) || ('خطأ ' + r.status));
       return j;
     });
@@ -215,7 +220,10 @@ function shell(inner){
   var nav = '<div class="tabs navsecs" id="pnav">' + PANEL_NAV.map(function(n){
     return '<button type="button" class="tab' + (on === n[0] ? ' on' : '') + '" data-nav="' + n[0] + '">' + n[1] + '</button>';
   }).join('') + '</div>';
-  main.innerHTML = nav + inner;
+  var updOff = !!(S.cfg && S.cfg.doc && S.cfg.doc.app && S.cfg.doc.app.updates === 'off');
+  var bigBtn = '<button type="button" id="bigupd" data-act="updates-toggle" class="b" style="display:block;width:100%;margin:0 0 10px;padding:15px 16px;font-size:16px;font-weight:800;border-radius:16px">' +
+    (updOff ? 'فتح التحديثات — مقفولة دلوقتي' : 'إقفال التحديثات — تقفل التنبيه وزرار التحديث') + '</button>';
+  main.innerHTML = bigBtn + nav + inner;
   if (S.anchor) {
     var anchor = S.anchor; S.anchor = null;
     var el = document.getElementById(anchor);
@@ -2813,8 +2821,11 @@ function toggleUpdates(){
     var b = document.getElementById('cfg-upprompt'); if (b) b.checked = next;
     var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
     toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
+    var big = document.getElementById('bigupd');
+    if (big) big.textContent = next ? 'فتح التحديثات — مفتوحة ✓' : 'إقفال التحديثات — مقفولة ✓';
     return Promise.resolve(saveConfig()).then(function(){
-      toast(next ? 'التحديثات مفتوحة — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة — مفيش تنبيه ومفيش زرار عند الناس.');
+      if (big) big.textContent = next ? 'فتح التحديثات — مفتوحة ✓' : 'إقفال التحديثات — مقفولة ✓';
+      toast(next ? 'التحديثات مفتوحة ✓ — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة ✓ — مفيش تنبيه ومفيش زرار عند الناس.');
     });
   }
   if (!S.cfg || !S.cfg.doc || !S.cfg.doc.app) return Promise.resolve(loadConfig()).then(apply).catch(function(e){ toast(e.message || 'حصل خطأ', true); });
@@ -3339,6 +3350,7 @@ document.addEventListener('click', function(ev){
     toast('كل الألوان رجعت للافتراضى — اضغط حفظ عشان توصل للتطبيق');
     return;
   }
+  if (a === 'updates-toggle') { return toggleUpdates(); }
   if (a === 'cfg-save') { try { return saveConfig(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'had-open') { return openHadithEditor(); }
   if (a === 'had-save') { try { return saveHadithEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
@@ -3652,9 +3664,9 @@ document.getElementById('logout').onclick = function(){ saveSession(null); S = {
 /* ---------------- الموقع: نصوص صفحة التحميل وآخر إصدار ---------------- */
 /* القيم الحقيقية اللي صفحة التحميل شغالة بيها دلوقتي — بنستخدمها لو مفيش صف محفوظ في السيرفر. */
 var SITE_SEED = {
-  version: '2.11.66',
+  version: '2.11.67',
   sizeMb: '145.0',
-  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.66/almuslim-2.11.66.apk',
+  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.67/almuslim-2.11.67.apk',
   lastUpdated: '',
   title: 'المُسْلِم',
   subtitle: 'تطبيق المُسْلِم للأندرويد',
