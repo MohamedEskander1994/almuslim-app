@@ -224,10 +224,11 @@ input[type=checkbox]:focus-visible{outline:2px solid rgba(47,143,102,.5);outline
  box-shadow:0 3px 9px rgba(120,95,45,.10),inset 0 1px 0 #fff}
 .b.bad{background:linear-gradient(180deg,#c1503f,#9c3a2c);border-color:rgba(120,40,30,.45)}
 /* toast صغير أنيق */
-.toast{bottom:auto;top:64px;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:700;
+.toast{top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:999px;font-size:12.5px;font-weight:700;max-width:min(92vw,420px);text-align:center;
  background:rgba(28,97,70,.96);color:#fff;border:0;box-shadow:0 10px 26px rgba(18,58,42,.30);
  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .toast.err{background:rgba(156,58,44,.96);color:#fff}
+@media (min-width:561px){.toast{bottom:24px}}
 label.row:has(> input[type=checkbox]),label.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:12px 0}
 label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=checkbox]{order:2;margin:0;flex:0 0 auto}
 label.row:has(> input[type=checkbox]){font-weight:600;font-size:13.5px;color:#4a3d26}
@@ -268,6 +269,19 @@ function fresh(){
   if (session.expires_at - 60 > Math.floor(Date.now()/1000)) return Promise.resolve();
   return authCall('refresh_token', { refresh_token: session.refresh_token }).then(function(d){ var old = session.email; saveSession(tokenFrom(d)); if (!session.email) session.email = old; }).catch(function(e){ saveSession(null); throw e; });
 }
+var RESTLOG = { last: null };
+function updDiag(msg, bad){
+  var el = document.getElementById('upd-diag');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = bad ? '#a4342a' : '#1c6146';
+}
+function updReport(kind, extra){
+  var l = RESTLOG.last || {};
+  var sess = (session && session.email) ? session.email : 'مفيش جلسة';
+  var exp = (session && session.expires_at) ? new Date(session.expires_at * 1000).toLocaleString('ar-EG') : '—';
+  updDiag(kind + ' · ' + sess + ' · الجلسة لحد ' + exp + ' · آخر طلب ' + (l.method || '—') + ' ' + (l.path ? l.path.split('?')[0] : '') + ' → ' + (l.status || '—') + (l.code ? ' (' + l.code + ')' : '') + (l.error ? ' · ' + l.error : '') + (extra ? ' · ' + extra : ''), /فشل|مرفوض|خطأ|مرفوضة/.test(kind));
+}
 function rest(method, path, body, prefer){
   return fresh().then(function(){
     var h = { apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' };
@@ -277,12 +291,13 @@ function rest(method, path, body, prefer){
     if (r.status === 204) return null;
     return r.text().then(function(t){
       var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      RESTLOG.last = { method: method, path: path, status: r.status, code: (j && j.code) || '', error: r.ok ? '' : ((j && (j.message || j.details || j.hint)) || '') };
       if (r.status === 401 || r.status === 403) {
         try { saveSession(null); } catch (e) {}
         renderLogin('الجلسة انتهت — اعمل دخول تانى.');
         throw new Error('الجلسة انتهت — اعمل دخول تانى');
       }
-      if (!r.ok) throw new Error((j && (j.message || j.hint || j.details)) || ('خطأ ' + r.status));
+      if (!r.ok) { var er = new Error((j && (j.message || j.hint || j.details)) || ('خطأ ' + r.status)); er.status = r.status; er.code = (j && j.code) || ''; throw er; }
       return j;
     });
   });
@@ -384,7 +399,8 @@ function navNameOf(key){ var n = PANEL_NAV.filter(function(x){ return x[0] === k
 function goNav(key){
   var hit = PANEL_NAV.filter(function(x){ return x[0] === key; })[0];
   if (!hit) return;
-  S.nav = hit[0]; S.view = 'group'; S.pageAnim = '';
+  S.nav = hit[0]; S.currentSection = hit[0]; S.view = 'group'; S.pageAnim = '';
+  S.openCat = null; S.openSec = null; S.editItem = null;
   if (hit[2] === 'config') {
     S.jump = { group: hit[3], focus: hit[4] };
     if (S.tab !== 'config') return showTab('config');
@@ -405,6 +421,7 @@ function renderHome(anim){
       '<span class="gnc">' + arNum(n) + ' أقسام</span></button>';
   });
   h += '</div>';
+  while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = h;
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
 }
@@ -427,6 +444,7 @@ function shell(inner){
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
   var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
+  while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = nav + inner + '</div>';
   if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
   var oldBar = document.getElementById('savebar');
@@ -2172,7 +2190,14 @@ function cfgNormalize(doc){
       contactPhone: (app.contactPhone === undefined || app.contactPhone === null) ? CFG_APP.contactPhone : String(app.contactPhone).trim(),
       contactEmail: (app.contactEmail === undefined || app.contactEmail === null) ? CFG_APP.contactEmail : String(app.contactEmail).trim(),
       contactLink: (app.contactLink === undefined || app.contactLink === null) ? CFG_APP.contactLink : String(app.contactLink).trim(),
-      privacyUrl: String(app.privacyUrl || '').trim() || CFG_APP.privacyUrl
+      privacyUrl: String(app.privacyUrl || '').trim() || CFG_APP.privacyUrl,
+      // مفاتيح التحديث: لازم تفضل فى المستند وإلا الحفظ بيرجّعها للافتراضى (المفتاح كان بيرجع مفتوح)
+      updatePrompt: (app.updatePrompt === 'off') ? 'off' : 'on',
+      updateButton: (app.updateButton === 'off') ? 'off' : 'on',
+      updates: (app.updates === 'off' || (app.updates === undefined && app.updatePrompt === 'off' && app.updateButton === 'off')) ? 'off' : 'on',
+      updateAuto: (app.updateAuto === 'auto') ? 'auto' : 'manual',
+      downloadUrl: String(app.downloadUrl || '').trim(),
+      versionLabel: String(app.versionLabel || '').trim()
     },
     circles: list('circles', CFG_CIRCLES),
     tabs: list('tabs', CFG_TABS),
@@ -2780,6 +2805,9 @@ function renderConfig(){
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
     '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
       (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') + '</button></p>' +
+    '<div id="upd-diag" style="font-size:11.5px;line-height:1.7;margin:6px 2px 0;color:#8a7a5e">' +
+      esc('المخزّن على السيرفر: updates=' + ((d.app && d.app.updates) || '—') + ' · button=' + ((d.app && d.app.updateButton) || '—') + ' · prompt=' + ((d.app && d.app.updatePrompt) || '—') + ' · ' + ((session && session.email) || 'مفيش جلسة')) +
+      ' <button class="b sec sm" type="button" data-act="upd-check" style="padding:3px 10px;font-size:11px;border-radius:999px">افحص السيرفر</button></div>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -3019,39 +3047,65 @@ function cfgCollect(){
   }
 }
 
-/* مفتاح واحد شامل للتحديثات: يقفل التنبيه المنبثق + زرار الإعدادات + أى تشيك تحديث */
+/* مفتاح واحد شامل للتحديثات: بيحفظ فعلاً وبيأكد من السيرفر */
+function paintBig(on){
+  var btn = document.getElementById('bigupd');
+  if (!btn) return;
+  btn.textContent = on ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓';
+  btn.className = on ? 'b' : 'b sec';
+}
+function setUpdInputs(on){
+  var p = document.getElementById('cfg-upprompt'); if (p) p.checked = on;
+  var b = document.getElementById('cfg-upbtn'); if (b) b.checked = on;
+}
+/* كتابة مباشرة لمفاتيح التحديث بس — مش بتلمس باقى النموذج ولا بتتحقق منه */
+function saveUpdateSwitch(next){
+  var d = JSON.parse(JSON.stringify(S.cfg.doc || {}));
+  d.app = d.app || {};
+  d.app.updates = next ? 'on' : 'off';
+  d.app.updateButton = next ? 'on' : 'off';
+  d.app.updatePrompt = next ? 'on' : 'off';
+  var ver = (parseInt(S.cfg.version, 10) || 0) + 1;
+  d.version = ver;
+  var stamp = new Date().toISOString();
+  var rows = [
+    { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
+    { key: 'app_config_version', value: String(ver), updated_at: stamp }
+  ];
+  updDiag('بيتم الحفظ…');
+  return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal').then(function(){
+    return rest('GET','app_settings?select=key,value&key=eq.app_config');
+  }).then(function(back){
+    var row = (back || [])[0];
+    var doc = row ? parseJson(row.value, null) : null;
+    var ap = (doc && doc.app) || {};
+    var want = next ? 'on' : 'off';
+    if (!doc) throw new Error('السيرفر رجّع مستند فاضى');
+    if (ap.updates !== want) throw new Error('السيرفر لسه شايل updates=' + (ap.updates || '—'));
+    S.cfg.doc = cfgNormalize(doc);
+    S.cfg.version = String(ver);
+    return { ver: ver, doc: doc };
+  });
+}
 function toggleUpdates(){
-  function apply(){
-    if (!S.cfg) S.cfg = { doc: {}, version: 0 };
-    if (!S.cfg.doc) S.cfg.doc = {};
-    if (!S.cfg.doc.app) S.cfg.doc.app = {};
-    var onNow = S.cfg.doc.app.updates !== 'off';
-    var next = !onNow;
-    S.cfg.doc.app.updates = next ? 'on' : 'off';
-    S.cfg.doc.app.updateButton = next ? 'on' : 'off';
-    S.cfg.doc.app.updatePrompt = next ? 'on' : 'off';
-    var a = document.getElementById('cfg-upall'); if (a) a.checked = next;
-    var b = document.getElementById('cfg-upprompt'); if (b) b.checked = next;
-    var c = document.getElementById('cfg-upbtn'); if (c) c.checked = next;
-    toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
-    function paint(btn, on){ if (!btn) return; btn.textContent = on ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓'; btn.className = on ? 'b' : 'b sec'; }
-    var prev = !next;
-    return Promise.resolve(saveConfig()).then(function(){
-      paint(document.getElementById('bigupd'), next);
-      toast(next ? 'التحديثات مفتوحة ✓ — التطبيقات هتاخد التغيير أول ما تفتح.' : 'التحديثات مقفولة ✓ — مفيش تنبيه ومفيش زرار عند الناس.');
-    }).catch(function(e){
-      // فشل الحفظ: نرجّع الحالة القديمة ونقول لمحمد بصراحة
-      S.cfg.doc.app.updates = prev ? 'on' : 'off';
-      S.cfg.doc.app.updateButton = prev ? 'on' : 'off';
-      S.cfg.doc.app.updatePrompt = prev ? 'on' : 'off';
-      var a1 = document.getElementById('cfg-upprompt'); if (a1) a1.checked = prev;
-      var a2 = document.getElementById('cfg-upbtn'); if (a2) a2.checked = prev;
-      paint(document.getElementById('bigupd'), prev);
-      toast('ماحصلش حفظ: ' + (e && e.message ? e.message : 'خطأ') + ' — الحالة رجعت زى ما كانت.', true);
-    });
-  }
-  if (!S.cfg || !S.cfg.doc || !S.cfg.doc.app) return Promise.resolve(loadConfig()).then(apply).catch(function(e){ toast(e.message || 'حصل خطأ', true); });
-  try { return apply(); } catch (e) { toast(e.message || 'حصل خطأ', true); }
+  var btn = document.getElementById('bigupd');
+  if (!S.cfg || !S.cfg.doc) { toast('الإعدادات لسه بتحمّل — استنى لحظة', true); return; }
+  if (btn && btn.disabled) return;
+  var onNow = ((S.cfg.doc.app || {}).updates !== 'off');
+  var next = !onNow;
+  if (btn) { btn.disabled = true; btn.style.opacity = '.65'; }
+  toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
+  return saveUpdateSwitch(next).then(function(res){
+    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+    paintBig(next); setUpdInputs(next);
+    updReport('اتحفظت ✓', 'السيرفر شايل updates=' + (next ? 'on' : 'off') + ' · النسخة ' + res.ver);
+    toast('اتحفظت ✓ — ' + (next ? 'التحديثات مفتوحة' : 'التحديثات مقفولة') + ' · نسخة ' + arNum(res.ver));
+  }).catch(function(e){
+    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+    paintBig(onNow); setUpdInputs(onNow);
+    updReport('فشل الحفظ', (e && e.message) || 'خطأ');
+    toast('ماحصلش حفظ: ' + ((e && e.message) || 'خطأ'), true);
+  });
 }
 
 function saveConfig(){
@@ -3071,16 +3125,17 @@ function saveConfig(){
       var doc = row ? parseJson(row.value, null) : null;
       var savedVersion = doc ? Number(doc.version || 0) : -1;
       var sameTheme = JSON.stringify((doc && doc.theme) || {day:{},night:{}}) === JSON.stringify(d.theme || {day:{},night:{}});
-      if (savedVersion !== next) { toast('الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true); return; }
+      if (savedVersion !== next) { updReport('فشل التحقق', 'النسخة على السيرفر ' + savedVersion + ' والمطلوب ' + next); toast('الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true); return; }
       var wantUpd = (d.app && d.app.updates) || 'on';
       var gotUpd = (doc && doc.app && (doc.app.updates || doc.app.updateButton || doc.app.updatePrompt)) || 'on';
-      if (wantUpd !== gotUpd) { toast('مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true); return; }
+      if (wantUpd !== gotUpd) { updReport('فشل التحقق', 'المفتاح على السيرفر ' + gotUpd + ' والمطلوب ' + wantUpd); toast('مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true); return; }
       S.cfg.doc = doc;
       if (!sameTheme) { toast('الألوان مارجعتش زي ما اتحفظت — جرّب تحفظ تانى', true); return; }
+      updReport('اتحفظ ✓', 'السيرفر شايل updates=' + ((doc.app && doc.app.updates) || '—') + ' · النسخة ' + savedVersion);
       toast('اتحفظ واتأكد — النسخة ' + next + '. التطبيقات هتاخد التغيير أول ما تفتح.');
       loadConfig();
     });
-  });
+  }).catch(function(e){ updReport('فشل الحفظ', (e && e.message) || 'خطأ'); throw e; });
 }
 
 /* ---------------- account ---------------- */
@@ -3564,6 +3619,15 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
+  if (a === 'upd-check') {
+    updDiag('بيتم الفحص…');
+    return rest('GET','app_settings?select=key,value,updated_at&key=eq.app_config').then(function(rows){
+      var row = (rows || [])[0];
+      var doc = row ? parseJson(row.value, null) : null;
+      var ap = (doc && doc.app) || {};
+      updReport('قراءة من السيرفر', 'updates=' + (ap.updates || '—') + ' · button=' + (ap.updateButton || '—') + ' · prompt=' + (ap.updatePrompt || '—') + ' · نسخة ' + ((doc && doc.version) || '—') + (row && row.updated_at ? ' · اتعدّل ' + row.updated_at : ''));
+    }).catch(function(e){ updReport('فشل القراءة', (e && e.message) || 'خطأ'); });
+  }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
     Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
