@@ -494,7 +494,12 @@ var PANEL_NAV = [
   ['nav-contact','التطبيق والتواصل','config','home','cfgsec-home'],
   ['nav-update','تحديث التطبيق','config','update','cfgsec-update'],
   ['nav-site','الموقع','site','',''],
-  ['nav-general','الإعدادات العامة','general','','']
+  ['nav-general','الإعدادات العامة','general','',''],
+  ['nav-maint','إيقاف التطبيق','config','maint','cfgsec-maint'],
+  ['nav-notifytexts','نصوص الإشعارات','config','notifytexts','cfgsec-notifytexts'],
+  ['nav-reminders','مواعيد التذكيرات','config','reminders','cfgsec-reminders'],
+  ['nav-gov','المحافظات','config','gov','cfgsec-gov'],
+  ['nav-features','تشغيل الميزات','config','features','cfgsec-features']
 ];
 
 var PNAV_ICONS = {
@@ -507,12 +512,12 @@ var PNAV_ICONS = {
 };
 /* المجموعات الست: كل زرار بيفتح قسمه هو بس */
 var PANEL_GROUPS = [
-  ['نظرة عامة', ['nav-home','nav-tabs','nav-ann']],
+  ['نظرة عامة', ['nav-maint','nav-home','nav-tabs','nav-ann']],
   ['القرآن والمصحف', ['nav-quran','nav-qurandef','nav-reciters','nav-papers','nav-tafsir','nav-tasmee','nav-khatma','nav-audio']],
-  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-adhkar','nav-tasbeeh']],
+  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
   ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-more']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
-  ['التطبيق والنشر', ['nav-contact','nav-update','nav-site','nav-general']]
+  ['التطبيق والنشر', ['nav-contact','nav-update','nav-features','nav-site','nav-general']]
 ];
 function applyJump(want, focusId){
   var wants = String(want || 'all').split(',');
@@ -2182,6 +2187,34 @@ var CFG_CIRCLES = [
 ];
 var CFG_TABS = [['home','الرئيسية'],['prayer','الصلاة'],['quran','القرآن'],['adhkar','الأذكار'],['radio','الإذاعة']];
 var CFG_SECTIONS = [['home','الرئيسية'],['prayer','الصلاة والتنبيهات'],['quran','القرآن والمصحف'],['adhkar','الأذكار والمسبحة'],['radio','الإذاعة'],['tasmee','التسميع'],['colors','الألوان'],['strings','نصوص الواجهة']];
+/* ---------- التحكم الكامل: مفاتيح المرحلة ١ ---------- */
+var CFG_MAINT_MSG = 'التطبيق متوقف مؤقتًا للصيانة. جرّب تفتحه تانى بعد شوية.';
+var CFG_GOV = ["شمال سيناء","جنوب سيناء","أسوان","البحر الأحمر","مطروح","الوادي الجديد","الإسكندرية","الإسماعيلية","السويس","الغربية","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","الجيزة","المنوفية","البحيرة","القاهرة","القليوبية","الدقهلية","دمياط","كفر الشيخ","بورسعيد","الشرقية"];
+var CFG_FEATURES = [
+  ['adhkar','الأذكار'],['tasbeeh','المسبحة'],['qibla','القبلة'],['radio','الإذاعة'],
+  ['podcast','البودكاست'],['library','المكتبة'],['hadith','الحديث'],['tasmee','التسميع'],
+  ['khatma','الختمة'],['announcements','الإعلانات']
+];
+var NOTIFY_STRINGS = [
+  ['اقتربت صلاة $label','عنوان تنبيه قبل الأذان'],
+  ['باقي عشر دقايق على أذان $label','نص تنبيه قبل الأذان'],
+  ['حان الآن وقت صلاة $label','نص تنبيه دخول الوقت'],
+  ['الله أكبر — حي على الصلاة','نص إشعار الأذان'],
+  ['سورة الكهف','عنوان تذكير سورة الكهف'],
+  ['حان وقت قراءة سورة الكهف','نص تذكير سورة الكهف'],
+  ['ورد الختمة','عنوان تذكير ورد الختمة'],
+  ['حان وقت ورد الختمة — صفحة ','نص تذكير ورد الختمة'],
+  ['الصلاة على النبي ﷺ','عنوان تذكير الصلاة على النبي'],
+  ['صلِّ على محمد ﷺ','نص تذكير الصلاة على النبي'],
+  ['أذكار الصباح','عنوان تذكير أذكار الصباح'],
+  ['حان وقت أذكار الصباح','نص تذكير أذكار الصباح'],
+  ['أذكار المساء','عنوان تذكير أذكار المساء'],
+  ['حان وقت أذكار المساء','نص تذكير أذكار المساء'],
+  ['أذكار النوم','عنوان تذكير أذكار النوم'],
+  ['حان وقت أذكار النوم','نص تذكير أذكار النوم'],
+  ['إشعار التسبيح','عنوان تذكير التسبيح'],
+  ['حان وقت التسبيح','نص تذكير التسبيح']
+];
 var CFG_APP = {
   name: 'المُسْلِم',
   contactName: 'محمد السيد إسكندر',
@@ -2353,6 +2386,23 @@ function cfgNormalize(doc){
   }
   return {
     version: Number(doc.version || 0) || 0,
+    maint: {
+      off: !!(doc.maint && doc.maint.off),
+      msg: String((doc.maint && doc.maint.msg) || '').trim() || CFG_MAINT_MSG
+    },
+    reminders: {
+      kahf: String((doc.reminders && doc.reminders.kahf) || '').trim(),
+      salat: String((doc.reminders && doc.reminders.salat) || '').trim(),
+      wird: String((doc.reminders && doc.reminders.wird) || '').trim()
+    },
+    governorates: (Array.isArray(doc.governorates) && doc.governorates.length)
+      ? doc.governorates.map(function(x){ return String(x).trim(); }).filter(Boolean)
+      : CFG_GOV.slice(),
+    features: (function(){
+      var f = doc.features || {}, out = {};
+      CFG_FEATURES.forEach(function(x){ out[x[0]] = f[x[0]] !== false; });
+      return out;
+    })(),
     app: {
       name: String(app.name || '').trim() || CFG_APP.name,
       contactName: (app.contactName === undefined || app.contactName === null) ? CFG_APP.contactName : String(app.contactName).trim(),
@@ -2981,6 +3031,33 @@ function renderConfig(){
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="2.11.52" value="' + esc(d.app.versionLabel || '') + '">' +
     '<p class="mut">لو رقم الإصدار هنا أحدث من اللي مع المستخدم، الزرار هيعتبر فيه تحديث وينزّل من اللينك اللي فوق.</p>' +
     '</div>';
+  h += '<div class="card" id="cfgsec-maint"><h3>إيقاف التطبيق وتشغيله</h3>' +
+    '<p class="mut">المفتاح ده بيوقف التطبيق عند كل المستخدمين ويشغّله تانى. وانت موقّفه، اللي يفتح التطبيق يشوف الرسالة اللي تحت.</p>' +
+    '<input type="hidden" id="cfg-maintstate" value="' + (d.maint.off ? 'off' : 'on') + '">' +
+    '<p style="margin:6px 0 14px"><button type="button" id="bigmaint" data-act="maint-toggle" class="b' + (d.maint.off ? ' bad' : '') + '" style="padding:12px 22px;font-size:14px;font-weight:800;border-radius:999px">' + (d.maint.off ? 'التطبيق موقوف — اضغط للتشغيل' : 'التطبيق شغال — اضغط للإيقاف') + '</button></p>' +
+    '<label for="cfg-maintmsg">الرسالة اللي تظهر للمستخدم وهو موقوف</label>' +
+    '<textarea id="cfg-maintmsg" rows="3">' + esc(d.maint.msg) + '</textarea></div>';
+  h += '<div class="card" id="cfgsec-notifytexts"><h3>نصوص الإشعارات</h3>' +
+    '<p class="mut">دي النصوص اللي بتظهر في إشعارات الأذان والتذكيرات. سيب الخانة فاضية = النص يفضل زي ما هو.</p>' +
+    NOTIFY_STRINGS.map(function(x){
+      var v = (d.strings || {})[x[0]] || '';
+      var ph = x[0].replace('$label', '‹اسم الصلاة›');
+      return '<div style="margin:0 0 9px"><div class="mut" style="margin-bottom:3px">' + esc(x[1]) + '</div>' +
+        '<input data-str="' + esc(x[0]) + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"></div>';
+    }).join('') + '</div>';
+  h += '<div class="card" id="cfgsec-reminders"><h3>مواعيد التذكيرات</h3>' +
+    '<p class="mut">المواعيد دي بتتطبق على المستخدم اللي لسه مظبطش تذكيره بنفسه. (صيغة ٢٤ ساعة)</p>' +
+    '<div class="row"><div class="grow"><label for="cfg-rem-kahf">تذكير سورة الكهف (الجمعة)</label><input id="cfg-rem-kahf" type="time" dir="ltr" value="' + esc(d.reminders.kahf) + '"></div>' +
+    '<div class="grow"><label for="cfg-rem-salat">تذكير الصلاة على النبي</label><input id="cfg-rem-salat" type="time" dir="ltr" value="' + esc(d.reminders.salat) + '"></div>' +
+    '<div class="grow"><label for="cfg-rem-wird">تذكير ورد الختمة</label><input id="cfg-rem-wird" type="time" dir="ltr" value="' + esc(d.reminders.wird) + '"></div></div></div>';
+  h += '<div class="card" id="cfgsec-gov"><h3>المحافظات</h3>' +
+    '<p class="mut">كل محافظة في سطر. دي القايمة اللي بتظهر للمستخدم لما يختار مكانه.</p>' +
+    '<textarea id="cfg-gov" rows="10">' + esc((d.governorates || []).join('\n')) + '</textarea></div>';
+  h += '<div class="card" id="cfgsec-features"><h3>تشغيل وإيقاف الميزات</h3>' +
+    '<p class="mut">اقفل أي ميزة عايز تخفيها من التطبيق كله.</p>' +
+    CFG_FEATURES.map(function(f){
+      return '<label class="row" style="font-weight:400;margin-top:8px"><input id="ft-' + f[0] + '" type="checkbox"' + (((d.features || {})[f[0]] === false) ? '' : ' checked') + '> ' + esc(f[1]) + '</label>';
+    }).join('') + '</div>';
   h += '<div class="card" id="cfgsec-quran"><h3>المكان والمصحف</h3>' +
     '<p class="mut">المكان: التطبيق بيحدّد موقع المستخدم من الـGPS أول ما يفتح ويحسب المواقيت عليه. المستخدم يقدر يختار مكان بنفسه (ويفضل محفوظ للأوفلاين) — الاختيار اليدوى بيغلب التلقائى عنده بس.</p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-locauto" type="checkbox"' + (d.location_auto === false ? '' : ' checked') + '> المكان تلقائى من الـGPS (الافتراضى للمستخدم الجديد)</label>' +
@@ -3173,6 +3250,21 @@ function cfgCollect(){
     });
   });
   if (shl.length) S.cfg.doc.sheikhs = shl;
+  var maintMsg = document.getElementById('cfg-maintmsg');
+  if (maintMsg) {
+    S.cfg.doc.maint = { off: val('cfg-maintstate') === 'off', msg: (maintMsg.value || '').trim() || CFG_MAINT_MSG };
+  }
+  if (document.getElementById('cfg-rem-kahf')) {
+    S.cfg.doc.reminders = { kahf: val('cfg-rem-kahf'), salat: val('cfg-rem-salat'), wird: val('cfg-rem-wird') };
+  }
+  if (document.getElementById('cfg-gov')) {
+    S.cfg.doc.governorates = String(val('cfg-gov') || '').split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+  if (document.getElementById('ft-adhkar')) {
+    var fmap = {};
+    CFG_FEATURES.forEach(function(f){ fmap[f[0]] = on('ft-' + f[0]); });
+    S.cfg.doc.features = fmap;
+  }
   var strings = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
     var key = el.getAttribute('data-str'), v = el.value.trim();
@@ -3273,6 +3365,59 @@ function toggleUpdates(){
     paintBig(onNow); setUpdInputs(onNow);
     updReport('فشل الحفظ', (e && e.message) || 'خطأ');
     toast('ماحصلش حفظ: ' + ((e && e.message) || 'خطأ'), true);
+  });
+}
+
+/* مفتاح إيقاف التطبيق وتشغيله — بيحفظ فعلاً وبيتحقق من السيرفر */
+function paintMaint(off){
+  var st = document.getElementById('cfg-maintstate');
+  if (st) st.value = off ? 'off' : 'on';
+  var btn = document.getElementById('bigmaint');
+  if (!btn) return;
+  btn.textContent = off ? 'التطبيق موقوف — اضغط للتشغيل' : 'التطبيق شغال — اضغط للإيقاف';
+  btn.className = off ? 'b bad' : 'b';
+}
+function saveMaint(off, msg){
+  var d = JSON.parse(JSON.stringify(S.cfg.doc || {}));
+  d.maint = { off: !!off, msg: String(msg || '').trim() || CFG_MAINT_MSG };
+  var ver = (parseInt(S.cfg.version, 10) || 0) + 1;
+  d.version = ver;
+  var stamp = new Date().toISOString();
+  var rows = [
+    { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
+    { key: 'app_config_version', value: String(ver), updated_at: stamp }
+  ];
+  return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal').then(function(){
+    return rest('GET','app_settings?select=key,value&key=eq.app_config');
+  }).then(function(back){
+    var row = (back || [])[0];
+    var doc = row ? parseJson(row.value, null) : null;
+    if (!doc) throw new Error('السيرفر رجّع مستند فاضى');
+    var got = !!(doc.maint && doc.maint.off);
+    if (got !== !!off) throw new Error('السيرفر لسه شايل الحالة القديمة');
+    S.cfg.doc = cfgNormalize(doc);
+    S.cfg.version = String(ver);
+    return { ver: ver, off: got };
+  });
+}
+function toggleMaint(){
+  if (!S.cfg || !S.cfg.doc) { toast('الإعدادات لسه بتحمّل — استنى لحظة', true); return; }
+  var btn = document.getElementById('bigmaint');
+  if (btn && btn.disabled) return;
+  var offNow = !!(S.cfg.doc.maint && S.cfg.doc.maint.off);
+  var next = !offNow;
+  var msgEl = document.getElementById('cfg-maintmsg');
+  var msg = msgEl ? msgEl.value : ((S.cfg.doc.maint || {}).msg || '');
+  if (btn) { btn.disabled = true; btn.style.opacity = '.65'; }
+  toast(next ? 'بيتم إيقاف التطبيق…' : 'بيتم تشغيل التطبيق…');
+  return saveMaint(next, msg).then(function(res){
+    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+    paintMaint(res.off);
+    toast((res.off ? 'اتوقف ✓' : 'اتشغّل ✓') + ' — نسخة ' + arNum(res.ver));
+  }).catch(function(e){
+    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+    paintMaint(offNow);
+    toast('ماحصلش: ' + ((e && e.message) || 'خطأ'), true);
   });
 }
 
@@ -3796,6 +3941,7 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
+  if (a === 'maint-toggle') { return toggleMaint(); }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
     Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
