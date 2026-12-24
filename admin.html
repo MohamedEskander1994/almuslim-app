@@ -231,9 +231,30 @@ input[type=checkbox]:focus-visible{outline:2px solid rgba(47,143,102,.5);outline
 @media (min-width:561px){.toast{bottom:24px}}
 label.row:has(> input[type=checkbox]),label.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:12px 0}
 label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=checkbox]{order:2;margin:0;flex:0 0 auto}
-label.row:has(> input[type=checkbox]){font-weight:600;font-size:13.5px;color:#4a3d26}
+label.row:has(> input[type=checkbox]){font-weight:600;font-size:12.5px;color:#4a3d26}
 html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
 @media (prefers-reduced-motion: reduce){.grid6,.gpage,.gcard{animation:none!important}}
+/* إيقاع موحّد لكل الأقسام */
+.card{padding:16px!important;margin:0 0 12px;overflow:clip}
+.card .row{max-width:100%}
+.card .row input,.card .row select,.card .row textarea{min-width:0}
+.card h2{font-size:16.5px;margin:0 0 8px}
+.card h3{font-size:15px;margin:0 0 8px}
+.card label{font-size:12.5px;margin:12px 0 5px}
+.card input,.card textarea,.card select{font-size:14px}
+.card .mut{font-size:12.5px;line-height:1.75}
+.card p{margin:0 0 10px}
+.card p:last-child{margin-bottom:0}
+.kvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 6px}
+@media (max-width:560px){.kvrow{grid-template-columns:1fr 1fr}}
+.kv{text-align:right;min-width:0}
+.kv .k{display:block;font-size:11.5px;font-weight:700;color:var(--pm-mut);margin:0 0 3px}
+.kv .v{display:block;font-size:14.5px;font-weight:800;color:var(--pm-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linkrow{margin:12px 0 4px;text-align:right}
+.linkrow .k{display:block;font-size:11.5px;font-weight:700;color:var(--pm-mut);margin:0 0 5px}
+.linkbox{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.linkbox .u{flex:1 1 auto;min-width:0;direction:ltr;text-align:left;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pm-ink)}
+.linkbox .cp{flex:0 0 auto;border:0;background:linear-gradient(180deg,#2f8f66,#1c6146);color:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
 html{overscroll-behavior-y:contain}
 button,.gcard,.gchip,.gback,.tab,input[type=checkbox],.b{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .b,.gcard,.gchip,.gback,.tab{transition:transform .11s ease,box-shadow .11s ease,background .11s ease,border-color .11s ease}
@@ -425,6 +446,27 @@ var TAB_TITLE = { config:'بيانات التطبيق', app:'افتراضيات 
   site:'الموقع', general:'الإعدادات العامة', content:'المحتوى', stats:'الإحصائيات', account:'كلمة السر', sections:'الأقسام',
   radio:'الإذاعة', quran:'القرآن', tafsiredit:'تحرير التفسير', hadithedit:'تحرير الحديث' };
 function arNum(v){ return String(v == null ? '' : v).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(d)); }); }
+function arabizeDigits(root){
+  root = root || main;
+  if (!root || !document.createTreeWalker) return;
+  var skip = { INPUT:1, TEXTAREA:1, SELECT:1, OPTION:1, SCRIPT:1, STYLE:1 };
+  var walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  var list = [], n;
+  while ((n = walk.nextNode())) list.push(n);
+  list.forEach(function(t){
+    var p = t.parentNode;
+    if (!p || skip[p.tagName]) return;
+    if (p.closest && p.closest('[dir="ltr"],.u,.cp,code,pre,.linkbox')) return;
+    if (/[0-9]/.test(t.nodeValue)) t.nodeValue = arNum(t.nodeValue);
+  });
+}
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDate(v){
+  if (!v) return '—';
+  var d = new Date(v);
+  if (isNaN(d.getTime())) return arNum(String(v));
+  return arNum(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + arNum(d.getFullYear());
+}
 function groupOfNav(key){ for (var i = 0; i < PANEL_GROUPS.length; i++) { if (PANEL_GROUPS[i][1].indexOf(key) >= 0) return PANEL_GROUPS[i][0]; } return ''; }
 function navKeysOf(g){ var row = PANEL_GROUPS.filter(function(x){ return x[0] === g; })[0]; return row ? row[1] : []; }
 function navNameOf(key){ var n = PANEL_NAV.filter(function(x){ return x[0] === key; })[0]; return n ? n[1] : ''; }
@@ -458,6 +500,7 @@ function renderHome(anim){
   h += '</div>';
   while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = h;
+  arabizeDigits(main);
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
 }
 function shell(inner){
@@ -485,6 +528,7 @@ function shell(inner){
   main.innerHTML = nav + inner + '</div>';
   if (keepY >= 0) { try { window.scrollTo(0, keepY); } catch (e) {} }
   else if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
+  arabizeDigits(main);
   var oldBar = document.getElementById('savebar');
   if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
   if (saveAct) {
@@ -1420,9 +1464,9 @@ var TYPE_LABELS = { open:'فتح التطبيق', 'tab:home':'الرئيسية',
 function loadStats(){
   guard(rest('POST','rpc/admin_stats',{ days: 30 })).then(function(d){ S.stats = d || {}; renderStats(); });
 }
-function statNum(v){ var x = Number(v); return (isFinite(x) ? x : 0).toLocaleString('en-US'); }
-function statDay(iso){ if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1]) : String(iso); }
-function statStamp(iso){ if (!iso) return '—'; var d = new Date(iso); if (isNaN(d.getTime())) return String(iso); var z = function(n){ return (n < 10 ? '0' : '') + n; }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+function statNum(v){ var x = Number(v); return arNum((isFinite(x) ? x : 0).toLocaleString('en-US')); }
+function statDay(iso){ if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? arNum(p[2] + '/' + p[1]) : arNum(String(iso)); }
+function statStamp(iso){ if (!iso) return '—'; var d = new Date(iso); if (isNaN(d.getTime())) return String(iso); var z = function(n){ return (n < 10 ? '0' : '') + n; }; return arNum(z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes())); }
 function renderStats(){
   var d = S.stats || {};
   var daily = d.daily || [], byType = d.by_type || [], versions = d.versions || [];
@@ -1786,7 +1830,7 @@ function renderApp(){
     LOCAL_ONLY.map(function(r){ return '<tr><td>' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
     '</table><p class="mut">الحاجات دي بتتخزن جوه كل جهاز لوحده (مش في قاعدة البيانات)، فمفيش زرار هنا يغيّرها للناس. المستخدم بيغيّرها بنفسه من إعدادات التطبيق.</p></div>';
   h += '<div class="card"><h3>ملفات جوه التطبيق نفسه</h3><table><tr><th>الملف</th><th>بيتحكم في إيه</th></tr>' +
-    REPO_FILES.map(function(r){ return '<tr><td dir="ltr" style="text-align:left">' + esc(r[0]) + '</td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
+    REPO_FILES.map(function(r){ return '<tr><td dir="ltr" style="text-align:left"><span dir="ltr">' + esc(r[0]) + '</span></td><td class="mut">' + esc(r[1]) + '</td></tr>'; }).join('') +
     '</table><p class="mut">دي ملفات جزء من التطبيق، مش في قاعدة البيانات، فتغييرها بيحتاج نسخة جديدة من الموقع.</p></div>';
   h += '<div class="card"><h3>القرآن</h3><p class="mut">القارئ وحجم الخط الافتراضي ولون خلفية صفحة المصحف بيتغيّروا من تبويب «القرآن». نص المصحف والتفسير لسه ملفات جوه التطبيق، وتغييرهم محتاج نسخة جديدة.</p><p class="mut">في المصحف: دوس على أي كلمة تسمعها لوحدها، ودوس على رقم الآية يفتح التفسير، وزرار التشغيل اللي تحت بيسمّع الآية كاملة بصوت القارئ اللي مختاره من هنا.</p><p><button class="b sec sm" type="button" data-tab="quran">افتح إعدادات القرآن</button></p></div>';
   h += appDefaultsCard(o);
@@ -2774,23 +2818,23 @@ function cfgThemesCard(){
     var chips = [['bg','الخلفية'],['glassTop','زجاج فوق'],['glassBottom','زجاج تحت'],['gold','الذهب'],['ink','النص']].map(function(c){
       return '<div style="flex:1;min-width:64px;text-align:center">' +
         '<div data-thchip="' + id + ':' + c[0] + ':day" style="height:32px;border-radius:9px;border:1px solid #0002;background:' + thCss(o.day[c[0]]) + '"></div>' +
-        '<div class="mut" style="font-size:10px;margin-top:2px">' + esc(c[1]) + '</div>' +
+        '<div class="mut" style="font-size:11px;margin-top:2px">' + esc(c[1]) + '</div>' +
         '<div data-thchip="' + id + ':' + c[0] + ':night" style="height:32px;border-radius:9px;border:1px solid #0002;background:' + thCss(o.night[c[0]]) + ';margin-top:3px"></div></div>';
     }).join('');
-    h += '<div class="card" data-thcard="' + id + '" style="box-shadow:none;border:1px solid #e3e3e3;margin:0 0 12px">' +
+    h += '<div class="card" data-thcard="' + id + '" style="box-shadow:none;border:1px solid var(--line);margin:0 0 12px">' +
       '<div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">' +
         '<div class="grow"><b>' + esc(t[1]) + '</b> <span class="mut" dir="ltr" style="font-size:11px">' + id + '</span></div>' +
         '<label class="row" style="font-weight:400;margin:0;gap:6px"><input type="checkbox" id="th-on-' + id + '"' + (o.on ? ' checked' : '') + '> مفعّل</label>' +
         '<label class="row" style="font-weight:400;margin:0;gap:6px"><input type="radio" name="th-def" value="' + id + '"' + (T.def === id ? ' checked' : '') + '> افتراضى</label>' +
       '</div>' +
       '<div class="row" style="gap:8px;margin:10px 0 2px;align-items:flex-start">' + chips + '</div>' +
-      '<div class="mut" style="font-size:11px;margin-bottom:6px">الصف اللى فوق نهار واللى تحته ليل</div>' +
+      '<div class="mut" style="font-size:12px;margin-bottom:6px">الصف اللى فوق نهار واللى تحته ليل</div>' +
       '<details><summary class="mut">تعديل ألوان الثيم (٣٢ لون)</summary>' +
         CFG_THEME_KEYS.map(function(k){
-          return '<div class="row" style="align-items:flex-end;gap:8px;border-bottom:1px solid #eee;padding:5px 0">' +
+          return '<div class="row" style="align-items:flex-end;gap:8px;border-bottom:1px solid var(--line);padding:6px 0">' +
             '<div class="grow"><label style="margin:0">' + esc(k[1]) + ' <span class="mut" dir="ltr" style="font-size:11px">' + esc(k[0]) + '</span></label></div>' +
-            '<div><label style="margin:0;font-size:11px">نهار</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="day" dir="ltr" value="' + esc(o.day[k[0]]) + '" style="width:138px;margin:0;font-size:12px;letter-spacing:0"></div>' +
-            '<div><label style="margin:0;font-size:11px">ليل</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="night" dir="ltr" value="' + esc(o.night[k[0]]) + '" style="width:138px;margin:0;font-size:12px;letter-spacing:0"></div>' +
+            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="day" dir="ltr" value="' + esc(o.day[k[0]]) + '" style="width:100%;min-width:0;margin:0;font-size:12.5px;letter-spacing:0"></div>' +
+            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="night" dir="ltr" value="' + esc(o.night[k[0]]) + '" style="width:100%;min-width:0;margin:0;font-size:12.5px;letter-spacing:0"></div>' +
             '<button class="b sec sm" type="button" data-act="th-reset" data-th="' + id + '" data-key="' + k[0] + '">افتراضى</button></div>';
         }).join('') +
       '</details></div>';
@@ -2818,8 +2862,8 @@ function cfgColorsCard(){
     var day = (t.day && t.day[c[0]]) || c[2], night = (t.night && t.night[c[0]]) || c[3];
     return '<div class="row" style="align-items:flex-end;gap:8px;border-bottom:1px solid #eee;padding:6px 0">' +
       '<div class="grow"><label style="margin:0">' + esc(c[1]) + ' <span class="mut" dir="ltr" style="font-size:11px">' + esc(c[0]) + '</span></label></div>' +
-      '<div><label style="margin:0;font-size:11px">نهار</label><input data-col="' + c[0] + '" data-mode="day" dir="ltr" value="' + esc(day) + '" style="width:118px;margin:0"></div>' +
-      '<div><label style="margin:0;font-size:11px">ليل</label><input data-col="' + c[0] + '" data-mode="night" dir="ltr" value="' + esc(night) + '" style="width:118px;margin:0"></div>' +
+      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-col="' + c[0] + '" data-mode="day" dir="ltr" value="' + esc(day) + '" style="width:100%;min-width:0;margin:0"></div>' +
+      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-col="' + c[0] + '" data-mode="night" dir="ltr" value="' + esc(night) + '" style="width:100%;min-width:0;margin:0"></div>' +
       '<button class="b sec sm" type="button" data-act="cfg-col-reset" data-key="' + c[0] + '">افتراضى</button></div>';
   }
   return '<p class="mut">أى لون هنا بيتطبّق على التطبيق أول ما يفتح، من غير نسخة جديدة. اكتب الكود زي <span dir="ltr">#C0882A</span> (أو <span dir="ltr">#80C8A24A</span> لو عايز شفافية). سيب الخانة على الافتراضى أو اضغط «افتراضى» عشان ترجّعها.</p>' +
@@ -3656,6 +3700,14 @@ document.addEventListener('click', function(ev){
     toast('كل الألوان رجعت للافتراضى — اضغط حفظ عشان توصل للتطبيق');
     return;
   }
+  if (a === 'copy-link') {
+    var cu = t.dataset.u || '';
+    if (!cu) return;
+    try {
+      navigator.clipboard.writeText(cu).then(function(){ toast('اتنسخ ✓'); }).catch(function(){ toast('مش قادر أنسخ — علّم عليه وانسخه بالإيد', true); });
+    } catch (e) { toast('مش قادر أنسخ — علّم عليه وانسخه بالإيد', true); }
+    return;
+  }
   if (a === 'updates-toggle') { return toggleUpdates(); }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
@@ -4071,13 +4123,14 @@ function renderSite(){
     '<p class="mut">اللي هنا بيظهر على صفحة التحميل والرئيسية من غير ما نعمل نسخة جديدة من الموقع. الصفحات بتقرا القيم دي أول ما تفتح، ولو النت قطع بتفضل على آخر قيم متسجلة.</p></div>';
   h += '<div class="card"><h3>آخر إصدار</h3>' +
     '<p class="mut">القيم دى بتتجاب تلقائيًا من آخر إصدار على GitHub وقت فتح اللوحة — مش بتتكتب بالإيد.</p>' +
-    '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
-      '<div class="grow"><label style="margin:0">رقم الإصدار</label><div style="font-weight:700;font-size:18px" dir="ltr">' + (esc(siteVal('version')) || '—') + '</div></div>' +
-      '<div class="grow"><label style="margin:0">الحجم</label><div dir="ltr">' + (esc(siteVal('sizeMb')) ? esc(siteVal('sizeMb')) + ' ميجا' : '—') + '</div></div>' +
-      '<div class="grow"><label style="margin:0">آخر تحديث</label><div>' + (esc(siteVal('lastUpdated')) || '—') + '</div></div>' +
+    '<div class="kvrow">' +
+      '<div class="kv"><span class="k">رقم الإصدار</span><span class="v">' + (siteVal('version') ? esc(arNum(siteVal('version'))) : '—') + '</span></div>' +
+      '<div class="kv"><span class="k">الحجم</span><span class="v">' + (siteVal('sizeMb') ? esc(arNum(Math.round(Number(siteVal('sizeMb')) || 0))) + ' ميجا' : '—') + '</span></div>' +
+      '<div class="kv"><span class="k">آخر تحديث</span><span class="v">' + esc(arDate(siteVal('lastUpdated'))) + '</span></div>' +
     '</div>' +
-    '<label style="margin-top:10px">لينك التحميل</label><div dir="ltr" style="word-break:break-all;font-size:12px">' + (esc(siteVal('url')) || '—') + '</div>' +
-    '<p style="margin-top:10px"><button class="b sec" data-act="site-refresh" type="button">تحديث من GitHub الآن</button> ' +
+    '<div class="linkrow"><span class="k">لينك التحميل</span><div class="linkbox"><span class="u" title="' + esc(siteVal('url') || '') + '">' + (esc(siteVal('url')) || '—') + '</span>' +
+      (siteVal('url') ? '<button type="button" class="cp" data-act="copy-link" data-u="' + esc(siteVal('url')) + '">نسخ</button>' : '') + '</div></div>' +
+    '<p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b sec" data-act="site-refresh" type="button">تحديث من GitHub الآن</button>' +
     (siteVal('releasePage') ? '<a class="b sec" href="' + esc(siteVal('releasePage')) + '" target="_blank" rel="noopener" style="text-decoration:none">صفحة الإصدار</a>' : '') + '</p></div>';
   h += '<div class="card"><h3>نصوص صفحة التحميل</h3>' +
     '<label for="st-title">عنوان الصفحة</label><input id="st-title" value="' + esc(siteVal('title')) + '" placeholder="المُسْلِم">' +
