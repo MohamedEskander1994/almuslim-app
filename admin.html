@@ -122,6 +122,9 @@ body{background:linear-gradient(180deg,#f8f4ea,#f2ead9)}
 .card h2,.card h3{color:var(--pm-ink)}
 .mut{color:var(--pm-mut)}
 .tabs.navsecs{background:transparent;border-bottom:0}
+.acat .acatbody{display:none}
+.acat.open .acatbody{display:block}
+.acat.open{border-color:#d8b76a}
 .pnavgroup{background:linear-gradient(180deg,#fffdf9,#fbf5e9);border:1px solid #eee0c6;border-radius:16px;box-shadow:0 2px 8px rgba(120,95,45,.05);overflow:visible}
 .pnavgroup.open{border-color:#d8b76a;box-shadow:0 4px 14px rgba(190,150,60,.16),inset 0 1px 0 #fff}
 .pnavhead{align-items:center;gap:10px}
@@ -299,8 +302,15 @@ function shell(inner){
   });
   nav += '</div>';
   var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
-  var saveBar = saveAct ? '<div id="savebar"><button type="button" class="b" data-act="' + saveAct + '">حفظ ونشر للتطبيق</button></div>' : '';
-  main.innerHTML = nav + inner + saveBar;
+  main.innerHTML = nav + inner;
+  var oldBar = document.getElementById('savebar');
+  if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
+  if (saveAct) {
+    var bar = document.createElement('div');
+    bar.id = 'savebar';
+    bar.innerHTML = '<button type="button" class="b" data-act="' + saveAct + '">حفظ ونشر للتطبيق</button>';
+    document.body.appendChild(bar);
+  }
   if (S.anchor) {
     var anchor = S.anchor; S.anchor = null;
     var el = document.getElementById(anchor);
@@ -520,7 +530,9 @@ function renderAdhkar(){
   var adhkarDefaults = (S.cfg && S.cfg.doc) ? cfgAdhkarCard() : '';
   var secCards = S.cats.map(function(c, i){
     var n = S.items.filter(function(x){ return x.category_id === c.id; }).length;
-    return '<div class="card"><div class="row"><h3 class="grow" style="margin:0">' + esc(c.title) + '</h3><span class="pill' + (c.active?'':' off') + '">' + (c.active?'ظاهر':'مخفي') + '</span></div>' +
+    return '<div class="card acat" data-cat="' + esc(c.id) + '"><div class="row"><h3 class="grow" style="margin:0">' + esc(c.title) + '</h3><span class="pill' + (c.active?'':' off') + '">' + (c.active?'ظاهر':'مخفي') + '</span>' +
+      '<button class="b sec sm" data-act="acat-toggle" data-id="' + esc(c.id) + '" type="button">تعديل</button></div>' +
+      '<div class="acatbody">' +
       '<p class="mut">' + n + ' ذكر · المعرّف: ' + esc(c.id) + ((S.adhkarBase || []).some(function(b){ return b.id === c.id; }) ? '' : ' · <b>مش في التطبيق الأصلي</b>') + '</p>' +
       '<div class="row" style="align-items:flex-end"><div class="grow"><label>الوصف (تحت اسم القسم فى التطبيق)</label><input data-hint="' + esc(c.id) + '" value="' + esc(c.hint || '') + '" placeholder="مثال: من الفجر لحد الضحى"></div></div>' +
       '<div class="row" style="align-items:flex-end"><div class="grow"><label>الأيقونة</label><select data-icon="' + esc(c.id) + '">' +
@@ -532,7 +544,7 @@ function renderAdhkar(){
       '<button class="b sec sm" data-act="cat-toggle" data-id="' + esc(c.id) + '" type="button">' + (c.active?'إخفاء':'إظهار') + '</button>' +
       '<button class="b sec sm" data-act="cat-up" data-id="' + esc(c.id) + '" type="button"' + (i===0?' disabled':'') + '>▲</button>' +
       '<button class="b sec sm" data-act="cat-down" data-id="' + esc(c.id) + '" type="button"' + (i===S.cats.length-1?' disabled':'') + '>▼</button>' +
-      '<button class="b bad sm" data-act="cat-del" data-id="' + esc(c.id) + '" type="button">حذف</button></div></div>';
+      '<button class="b bad sm" data-act="cat-del" data-id="' + esc(c.id) + '" type="button">حذف</button></div></div></div>';
   }).join('');
   var newCard = '<div class="card"><h3>قسم جديد</h3><label for="nc-id">المعرّف (إنجليزي صغير بدون مسافات)</label><input id="nc-id" placeholder="mawlid" dir="ltr">' +
     '<label for="nc-t">الاسم</label><input id="nc-t"><label for="nc-h">وصف قصير</label><input id="nc-h"><p><button class="b" data-act="cat-add" type="button">إضافة القسم</button></p></div>';
@@ -3437,6 +3449,14 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'updates-toggle') { return toggleUpdates(); }
+  if (a === 'acat-toggle') {
+    var cid = t.dataset.id, card = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
+    var was = !!(card && card.classList.contains('open'));
+    Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ x.classList.remove('open'); });
+    if (card && !was) card.classList.add('open');
+    return;
+  }
   if (a === 'gnav') {
     var gi = t.dataset.g;
     var grp = null;
