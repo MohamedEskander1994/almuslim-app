@@ -1477,7 +1477,7 @@ function renderApp(){
   var radioRow = o.settings.filter(function(r){ return r.key === 'radio_urls'; })[0];
   var nameRow = o.settings.filter(function(r){ return r.key === 'radio_name'; })[0];
   var radioN = radioRow ? String(radioRow.value || '').split(/\s*\n\s*/).filter(Boolean).length : 0;
-  var ver = (window.APP_CONFIG && window.APP_CONFIG.APP_VERSION) || '—';
+  var ver = (S.site && S.site.version) || SITE_SEED.version || (window.APP_CONFIG && window.APP_CONFIG.APP_VERSION) || '—';
   var link = function(label, val, tab){
     return '<tr><td>' + label + '</td><td class="mut">' + val + '</td><td style="width:1%"><button class="b sec sm" type="button" data-tab="' + tab + '">افتح</button></td></tr>';
   };
@@ -1523,22 +1523,15 @@ function appDefaultsCard(o){
   var lib = o.library && o.library.sections ? o.library.sections : [];
   var h = '';
   /* ---- المسبحة ---- */
+  S.tasbih = tasbihSeed(o);
   h += '<div class="card" id="cfgsec-tasbih"><h2>المسبحة</h2>' +
-    '<p class="mut">أذكار المسبحة وعدّ كل ذكر. النسخة المنشورة دلوقتي: <b>' + esc(version) + '</b>' +
-    (published.length ? ' · ' + published.length + ' ذكر في المسبحة' : ' · المسبحة لسه ملهاش أذكار منشورة') + '</p>';
-  if (!items.length) {
-    h += '<p class="mut">مفيش أذكار في القاعدة. استورد الأذكار من تبويب «الأذكار» الأول، وبعد كده ارجع هنا تنشرهم للمسبحة.</p></div>';
-  } else {
-    h += '<p class="mut">الترتيب هو ترتيب الأذكار في أقسامها. عدّل النص أو العدد وسجّل، وبعدها «نشر للتطبيق».</p>';
-    items.forEach(function(it){
-      h += '<div class="card" style="padding:10px" data-tasbih="' + it.id + '">' +
-        '<div class="row"><span class="pill">' + esc(catTitle(it.category_id)) + '</span></div>' +
-        '<textarea data-f="text" style="min-height:56px">' + esc(it.text) + '</textarea>' +
-        '<label>العدد</label><input data-f="count" type="number" min="1" max="10000" value="' + Number(it.count || 1) + '">' +
-        '</div>';
-    });
-    h += '</div>';
-  }
+    '<p class="mut">دي أذكار المسبحة بترتيبها، وكل ذكر بعدده. اللي بتشيل علامة «ظاهر» بيختفي من التطبيق. ' +
+    'النسخة المنشورة دلوقتي: <b>' + esc(version) + '</b>' +
+    (published.length ? ' · ' + published.length + ' ذكر في المسبحة' : ' · المسبحة لسه ملهاش أذكار منشورة') + '</p>' +
+    '<div id="tasbih-list">' + tasbihRows() + '</div>' +
+    '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="tb-add">+ أضف ذكر</button> ' +
+    '<button class="b" type="button" data-act="tb-save">حفظ ونشر للتطبيق</button></p>' +
+    '<p class="mut">الترتيب بـ▲▼ هو ترتيب ظهور الأذكار في المسبحة عند المستخدم الجديد.</p></div>';
   /* ---- الختمة ---- */
   h += '<div class="card" id="cfgsec-khatma"><h2>الختمة</h2>' +
     '<p class="mut">ورد الختمة الافتراضي لكل صلاة. الورد اللي بيظهر في الختمة بيتبع الصلاة الحالية، وبعد «أنتهيت من الورد» بيروح للصلاة اللي بعدها. الأرقام دي الافتراضي لأي مستخدم لسه مظبطش ورده بنفسه.</p>' +
@@ -1659,19 +1652,6 @@ function collectPrefs(){
 }
 function saveAppDefaults(){
   var o = S.overview || {};
-  var items = (o.items || []).filter(function(x){ return x.active !== false; });
-  var patches = [], list = [], i = 0;
-  items.forEach(function(it){
-    var box = document.querySelector('[data-tasbih="' + it.id + '"]');
-    if (!box) return;
-    var text = box.querySelector('[data-f=text]').value.trim();
-    var cnt = parseInt(box.querySelector('[data-f=count]').value, 10);
-    if (!text || !(cnt >= 1 && cnt <= 10000)) { throw new Error('كل ذكر لازم يكون ليه نص وعدد من ١ لـ ١٠٠٠٠'); }
-    it.text = text; it.count = cnt;
-    patches.push({ id: it.id, text: text, count: cnt });
-    list.push({ id: 'ad-' + it.id, text: text, label: '', target: cnt });
-  });
-  if (!list.length) { toast('مفيش أذكار تتنشر', true); return; }
   var khatma = { daily: parseInt((document.getElementById('kd-daily')||{}).value, 10) || 0 };
   ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
     var el = document.getElementById('kd-' + k);
@@ -1684,22 +1664,93 @@ function saveAppDefaults(){
   var nextVersion = (parseInt(appSetting(o,'app_defaults_version'), 10) || 0) + 1;
   var stamp = new Date().toISOString();
   var rows = [
-    { key: 'app_tasbih_items', value: JSON.stringify(list), updated_at: stamp },
     { key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp },
     { key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp },
     { key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp },
     { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
   ];
   toast('بيتم الحفظ…');
-  var chain = Promise.resolve();
-  patches.forEach(function(p){
-    chain = chain.then(function(){ return rest('PATCH','adhkar_items?id=eq.' + p.id, { text: p.text, count: p.count }); });
+  return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')
+    .then(function(){
+      toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
+      loadApp();
+    }));
+}
+
+/* ---- أذكار المسبحة: إضافة/تعديل/حذف/ترتيب/إظهار ---- */
+function tasbihSeed(o){
+  var pub = parseJson(appSetting(o,'app_tasbih_items'), []);
+  var arr = [];
+  if (Array.isArray(pub) && pub.length) {
+    pub.forEach(function(x, i){
+      var t = String((x && x.text) || '').trim();
+      if (!t) return;
+      arr.push({
+        id: String(x.id || ('tb-' + (i + 1))),
+        text: t,
+        target: Math.max(1, Math.min(10000, parseInt(x.target, 10) || 1)),
+        on: x.on !== false
+      });
+    });
+  } else {
+    (o.items || []).filter(function(x){ return x.active !== false; }).forEach(function(it, i){
+      arr.push({ id: 'tb-' + (i + 1), text: String(it.text || ''), target: Math.max(1, parseInt(it.count, 10) || 1), on: true });
+    });
+  }
+  return arr;
+}
+function tasbihRows(){
+  var list = S.tasbih || [];
+  if (!list.length) return '<p class="mut">مفيش أذكار في المسبحة. اضغط «أضف ذكر».</p>';
+  return list.map(function(e, i){
+    return '<div class="card" style="padding:10px" data-tb-row="' + i + '">' +
+      '<div class="row" style="align-items:center;margin-bottom:6px">' +
+        '<span class="pill">' + (i + 1) + '</span>' +
+        '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-tb-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
+        '<span class="grow"></span>' +
+        '<button class="b sec sm" type="button" data-act="tb-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="tb-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b bad sm" type="button" data-act="tb-del" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<textarea data-tb-f="text" style="min-height:56px">' + esc(e.text) + '</textarea>' +
+      '<div class="row" style="align-items:flex-end">' +
+        '<div style="width:140px"><label>العدد</label><input data-tb-f="target" type="number" min="1" max="10000" value="' + e.target + '"></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function tasbihSync(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tb-row]'), function(r){
+    var i = parseInt(r.getAttribute('data-tb-row'), 10);
+    var e = (S.tasbih || [])[i];
+    if (!e) return;
+    var t = r.querySelector('[data-tb-f=text]'); if (t) e.text = t.value;
+    var c = r.querySelector('[data-tb-f=target]'); if (c) e.target = Math.max(1, Math.min(10000, parseInt(c.value, 10) || 1));
+    var on = r.querySelector('[data-tb-f=on]'); if (on) e.on = !!on.checked;
   });
-  return guard(chain.then(function(){
-    return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
-  }).then(function(){
-    toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
-    loadApp();
+}
+function tasbihRender(){
+  var el = document.getElementById('tasbih-list');
+  if (el) el.innerHTML = tasbihRows();
+}
+function saveTasbih(){
+  tasbihSync();
+  var o = S.overview || {};
+  var list = (S.tasbih || []).filter(function(e){ return e.on !== false && String(e.text || '').trim(); })
+    .map(function(e, i){
+      return { id: e.id || ('tb-' + (i + 1)), text: String(e.text).trim(), label: '', target: Math.max(1, parseInt(e.target, 10) || 1) };
+    });
+  if (!list.length) { toast('لازم ذكر واحد ظاهر على الأقل', true); return; }
+  var nextVersion = (parseInt(appSetting(o,'app_defaults_version'), 10) || 0) + 1;
+  var stamp = new Date().toISOString();
+  toast('بيتم الحفظ…');
+  return guard(rest('POST','app_settings?on_conflict=key', [
+    { key: 'app_tasbih_items', value: JSON.stringify(list), updated_at: stamp },
+    { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
+  ], 'resolution=merge-duplicates,return=minimal').then(function(){
+    S.tasbih = list.map(function(x){ return { id: x.id, text: x.text, target: x.target, on: true }; });
+    tasbihRender();
+    toast('اتحفظ ونشر — النسخة ' + nextVersion + '. المسبحة هتاخد التغيير أول ما التطبيق يفتح.');
   }));
 }
 
@@ -1902,7 +1953,7 @@ function cfgNormalize(doc){
     // زر تفسير الصفحة فى ترويسة المصحف (ظاهر افتراضيًا)
     tafsir_button: doc.tafsir_button === undefined ? true : !!doc.tafsir_button,
     // نسخ المصحف الاختيارية: تشغيل/إيقاف من غير نسخة جديدة
-    mushaf_editions: list('mushaf_editions', CFG_EDITIONS),
+    mushaf_editions: listKeep('mushaf_editions', CFG_EDITIONS),
     // عناصر قائمة «المزيد» جوه المصحف
     more: list('more', CFG_MORE),
     hadith: cfgHadith(doc),
@@ -2031,6 +2082,11 @@ function cfgRows(kind){
       '<div class="grow"><input data-f="label" value="' + esc(e.label) + '"></div>' +
       '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="' + kind + '" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
       '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="' + kind + '" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      (kind === 'edition'
+        ? (e.key === 'sakina-hafs'
+            ? '<span class="pill" title="النسخة المدمجة في التطبيق — مينفعش تتحذف">مدمجة</span>'
+            : '<button class="b bad sm" type="button" data-act="edition-del" data-i="' + i + '">حذف</button>')
+        : '') +
       '</div>';
   }).join('');
 }
@@ -3171,6 +3227,25 @@ document.addEventListener('click', function(ev){
   if (a === 'item-toggle') { var it1 = (S.secItems||[]).filter(function(x){ return String(x.id) === String(id); })[0]; return guard(rest('PATCH','section_items?id=eq.' + encodeURIComponent(id), { active: !it1.active })).then(loadSections); }
   if (a === 'item-up' || a === 'item-down') { return guard(moveRow('section_items', secItems(S.openSec), id, a === 'item-up' ? -1 : 1)).then(loadSections); }
   if (a === 'app-defaults-save') { try { return saveAppDefaults(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'tb-add') { tasbihSync(); (S.tasbih = S.tasbih || []).push({ id: 'tb-' + Date.now(), text: '', target: 100, on: true }); return tasbihRender(); }
+  if (a === 'tb-del') { tasbihSync(); S.tasbih.splice(parseInt(t.dataset.i, 10), 1); return tasbihRender(); }
+  if (a === 'tb-up' || a === 'tb-down') {
+    tasbihSync();
+    var ti = parseInt(t.dataset.i, 10), tj = ti + (a === 'tb-up' ? -1 : 1);
+    if (tj < 0 || tj >= S.tasbih.length) return;
+    var tmp = S.tasbih[ti]; S.tasbih[ti] = S.tasbih[tj]; S.tasbih[tj] = tmp;
+    return tasbihRender();
+  }
+  if (a === 'tb-save') { try { return saveTasbih(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'edition-del') {
+    var di = parseInt(t.dataset.i, 10);
+    var ed = (S.cfg.doc.mushaf_editions || [])[di];
+    if (!ed) return;
+    if (ed.key === 'sakina-hafs') { toast('النسخة المدمجة مينفعش تتحذف', true); return; }
+    if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟ هتختفي من التطبيق بعد الحفظ والنشر.')) return;
+    S.cfg.doc.mushaf_editions.splice(di, 1);
+    return renderConfig();
+  }
   if (a === 'site-refresh') {
     toast('بيجيب آخر إصدار…');
     return fetchLatestRelease().then(function(rel){
