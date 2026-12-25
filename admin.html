@@ -168,7 +168,7 @@ html[data-theme="dark"] header.appbar h1{color:#f4ecdc}
 .grid6{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 10px;animation:gridin .22s ease}
 @media(min-width:780px){.grid6{grid-template-columns:repeat(3,1fr);gap:14px}}
 @keyframes gridin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.gcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+.gcard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:171px;
  padding:18px 10px 15px;border-radius:22px;border:1px solid rgba(201,162,74,.32);font:inherit;color:#2b2114;cursor:pointer;
  background:linear-gradient(165deg,#fffefb 0%,#fdf8ee 52%,#f6eeda 100%);
  box-shadow:0 8px 22px rgba(120,95,45,.10),inset 0 1px 0 #fff;transition:transform .14s ease,box-shadow .14s ease;overflow:hidden}
@@ -596,8 +596,7 @@ function renderHome(anim){
     var n = navKeysOf(g[0]).filter(function(k){ return PANEL_NAV.some(function(x){ return x[0] === k; }); }).length;
     h += '<button type="button" class="gcard" data-act="gopen" data-g="' + esc(g[0]) + '">' +
       '<span class="gic">' + (PNAV_ICONS[g[0]] || '') + '</span>' +
-      '<span class="gnm">' + esc(g[0]) + '</span>' +
-      '<span class="gnc">' + esc(navKeysOf(g[0]).map(navNameOf).filter(Boolean).slice(0, 3).join(' · ') + (n > 3 ? ' …' : '')) + '</span></button>';
+      '<span class="gnm">' + esc(g[0]) + '</span></button>';
   });
   h += '</div>';
   document.body.classList.add('crystal-home');
