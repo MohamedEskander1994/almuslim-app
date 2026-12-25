@@ -3876,8 +3876,8 @@ function renderLibrary(){
       '<label>الشرح</label><textarea data-lib="m" data-i="' + i + '" style="min-height:64px">' + esc(x.m) + '</textarea></div>';
   }).join('');
 
-  h += libSectionsCard();
   h += libExtraCard();
+  h += libSectionsCard();
   shell(h);
   Array.prototype.forEach.call(document.querySelectorAll('[data-secon]'), function(el){
     el.onchange = function(){
