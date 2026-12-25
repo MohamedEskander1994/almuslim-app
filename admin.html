@@ -2260,6 +2260,18 @@ function paperColorOf(key, mode){
   return /^#[0-9a-fA-F]{6}$/.test(String(v)) ? String(v) : '#FFFFFF';
 }
 var CFG_EDITIONS = [['kfgqpc-wasat','حفص — الطبعة المزخرفة'],['sakina-tajweed','تجويد ملوّن — مجمع الملك فهد ١٠٨٠'],['sakina-hafs','حفص — مجمع الملك فهد ١٠٨٠']];
+
+/* لينكات صفحات المصحف: النسخ اللى بتتنزّل بس — الافتراضية صفحاتها جوه التطبيق. */
+function cfgEditionPages(){
+  var pages = (S.cfg.doc && S.cfg.doc.mushaf_pages) || {};
+  var rows = CFG_EDITIONS.filter(function(e){ return e[0] !== 'sakina-hafs'; }).map(function(e){
+    var id = 'edp-' + e[0];
+    return '<label for="' + id + '" style="margin-top:10px">' + esc(e[1]) + '</label>' +
+      '<input id="' + id + '" data-edpages="' + e[0] + '" dir="ltr" placeholder="https://" value="' + esc(pages[e[0]] || '') + '">';
+  }).join('');
+  return rows +
+    '<p class="mut">سيب الخانة فاضية والتطبيق هيجيب الصفحات من مكانه الأصلى. لو حطيت لينك مجلد الصفحات — من قسم الملفات، مجلد mushaf — التطبيق هيجيب الصفحات من عندك. نسخة «حفص — مجمع الملك فهد» صفحاتها جوه التطبيق مش بتتنزّل.</p>';
+}
 var CFG_MORE = [['papers','خلفية الصفحة'],['editions','نسخ المصحف'],['tafsir','التفسير'],['khatma','تذكير ورد الختمة'],['kahf','تذكير سورة الكهف']];
 /* ألوان الواجهة: مفتاح ← [التسمية، لون النهار، لون الليل]. القيم دى هى الافتراضى بالحرف. */
 var CFG_COLORS = [
@@ -3096,6 +3108,8 @@ function renderConfig(){
     '<p style="margin:10px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="mushaf">رفع ملفات المصحف</button></p>' +
     '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — شيل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
     cfgRows('edition') +
+    '<div style="margin-top:16px"><b>لينك صفحات المصحف</b></div>' +
+    cfgEditionPages() +
     '</div>';
   h += '<div class="card" id="cfgsec-circles"><h3>دوائر الرئيسية</h3><p class="mut">شيل العلامة من أي دائرة عايز تخفيها، وحرّكها بـ▲▼. الترتيب هو ترتيب الظهور في الرئيسية.</p>' + cfgRows('circle') + '</div>';
   h += '<div class="card" id="cfgsec-bottomnav"><h3>الشريط السفلي</h3><p class="mut">نفس الحكاية: الظهور والترتيب.</p>' + cfgRows('tab') + '</div>';
@@ -3204,6 +3218,15 @@ function cfgCollect(){
     return Math.max(min, Math.min(max, n));
   }
   function on(id){ var el = document.getElementById(id); return el ? !!el.checked : false; }
+  var edEls = document.querySelectorAll('[data-edpages]');
+  if (edEls.length) {
+    var edPages = {};
+    Array.prototype.forEach.call(edEls, function(el){
+      var k = el.getAttribute('data-edpages'), v = (el.value || '').trim();
+      if (v) edPages[k] = v;
+    });
+    S.cfg.doc.mushaf_pages = edPages;
+  }
   if (document.getElementById('d-method')) {
     dv.calc_method = val('d-method') || CFG_DEF.calc_method;
     dv.asr_hanafi = on('d-asr');
