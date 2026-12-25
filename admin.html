@@ -635,9 +635,16 @@ function shell(inner){
   var onlyId = S.onlyCard || null; S.onlyCard = null;
   if (onlyId) {
     var pg = main.querySelector('.gpage');
-    if (pg) Array.prototype.forEach.call(pg.querySelectorAll('.card'), function(c){
-      if (c.id && c.id !== onlyId) c.style.display = 'none';
-    });
+    var target = document.getElementById(onlyId);
+    if (pg && target) {
+      // اخفى كل كارت مش جواه الكارت المطلوب (الكارت ممكن يكون متغلف جوه كارت تانى)
+      Array.prototype.forEach.call(pg.querySelectorAll('.card'), function(c){
+        // اخفى الكروت اللى برّه الكارت المطلوب بس — الكروت المتداخلة جواه تفضل
+        if (!c.contains(target) && !target.contains(c)) c.style.display = 'none';
+      });
+      var anc = target.parentElement;
+      while (anc && anc !== pg) { anc.style.display = ''; anc = anc.parentElement; }
+    }
     S.anchor = onlyId;
   }
   var oldBar = document.getElementById('savebar');
@@ -2979,6 +2986,37 @@ function cfgSheikhs(doc){
   return out;
 }
 
+var SH_BUILTIN = [
+  { id: "alafasy", name: "مشاري العفاسي", server: "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/", bytes: 1718021595, on: true },
+  { id: "minshawi", name: "محمد صديق المنشاوي — مرتل", server: "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/", bytes: 1670332001, on: true },
+  { id: "abdulbasit", name: "عبدالباسط عبدالصمد — مرتل", server: "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/", bytes: 448977404, on: true },
+  { id: "husary", name: "محمود خليل الحصري — مرتل", server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/", bytes: 2470339875, on: true },
+  { id: "husary-muallim", name: "محمود خليل الحصري — المصحف المعلم", server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r6/", bytes: 2773044055, on: true },
+  { id: "sudais", name: "عبدالرحمن السديس", server: "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/", bytes: 1222641102, on: true },
+  { id: "shuraim", name: "سعود الشريم", server: "https://cdn.mp3quran.net/audio/saud-shuraim/r1/", bytes: 1052844360, on: true },
+  { id: "muaiqly", name: "ماهر المعيقلي", server: "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/", bytes: 709059785, on: true },
+  { id: "yasser", name: "ياسر الدوسري", server: "https://cdn.mp3quran.net/audio/yasser-dosari/r1/", bytes: 1440093508, on: true },
+  { id: "ghamdi", name: "سعد الغامدي", server: "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/", bytes: 1071222518, on: true },
+  { id: "ajmi", name: "أحمد بن علي العجمي", server: "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/", bytes: 1846195086, on: true },
+  { id: "fares", name: "فارس عباد", server: "https://cdn.mp3quran.net/audio/fares-abbad/r1/", bytes: 1668996091, on: true },
+  { id: "ayyub", name: "محمد أيوب", server: "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/", bytes: 1402828415, on: true },
+  { id: "qatami", name: "ناصر القطامي", server: "https://cdn.mp3quran.net/audio/nasser-qatami/r1/", bytes: 1180543034, on: true },
+  { id: "juhani", name: "عبدالله الجهني", server: "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/", bytes: 1178711555, on: true },
+  { id: "hudhaifi", name: "علي الحذيفي", server: "https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/", bytes: 864255060, on: true },
+  { id: "banna", name: "محمود علي البنا — مرتل", server: "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/", bytes: 1558526951, on: true },
+  { id: "ali-jaber", name: "علي جابر", server: "https://cdn.mp3quran.net/audio/ali-jaber/r1/", bytes: 2232178961, on: true },
+  { id: "mustafa-ismail", name: "مصطفى إسماعيل — مرتل", server: "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/", bytes: 1656490109, on: true },
+  { id: "naina", name: "أحمد نعينع", server: "https://cdn.mp3quran.net/audio/ahmad-naina/r1/", bytes: 1743750996, on: true },
+  { id: "abkar", name: "إدريس أبكر", server: "https://cdn.mp3quran.net/audio/idrees-abkar/r1/", bytes: 1787989287, on: true },
+  { id: "tablawi", name: "محمد محمود الطبلاوي", server: "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/", bytes: 1770678350, on: true },
+  { id: "abdulbasit-mujawwad", name: "عبدالباسط عبدالصمد — مجود", server: "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/", bytes: 3492603197, on: true },
+  { id: "minshawi-mujawwad", name: "محمد صديق المنشاوي — مجود", server: "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/", bytes: 4801207525, on: true },
+  { id: "banna-mujawwad", name: "محمود علي البنا — مجود", server: "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/", bytes: 2932137262, on: true },
+  { id: "husary-mujawwad", name: "محمود خليل الحصري — مجود", server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r2/", bytes: 2689038859, on: true },
+  { id: "mustafa-ismail-mujawwad", name: "مصطفى إسماعيل — مجود", server: "https://cdn.mp3quran.net/audio/mustafa-ismail/r2/", bytes: 3373733731, on: true },
+  { id: "sayegh", name: "توفيق الصايغ", server: "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/", bytes: 1451163880, on: true },
+  { id: "ahmad-humaid", name: "أحمد بن طالب بن حميد", server: "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/", bytes: 1384571905, on: true }
+];
 function cfgSheikhsCard(){
   var list = S.cfg.doc.sheikhs || [];
   var h = '<div class="card" id="cfgsec-audio"><h3>الصوتيات (القرآن كامل لكل شيخ)</h3>' +
@@ -2997,6 +3035,10 @@ function cfgSheikhsCard(){
       '<button class="b bad sm" type="button" data-act="sh-del" data-i="' + i + '">حذف</button></div>' +
       '</div>';
   });
+  if (!list.length) {
+    h += '<div class="card" style="padding:10px"><p class="mut">القايمة فاضية — التطبيق بيعرض الشيوخ المضمّنين. استوردهم هنا عشان تقدر تعدّل أو تخفى أو تحذف.</p>' +
+      '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="sh-import">استيراد الشيوخ الحاليين</button></p></div>';
+  }
   h += '<div class="card" style="padding:10px"><h3 style="margin-top:0">+ شيخ جديد</h3>' +
     '<div class="row"><div class="grow"><label>الاسم</label><input id="sh-new-name"></div>' +
     '<div class="grow"><label>المعرّف</label><input id="sh-new-id" dir="ltr" placeholder="sheikh_x"></div></div>' +
@@ -4703,6 +4745,15 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'cfg-save') { try { return saveConfig(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'sh-import') {
+    var cur = (S.cfg.doc.sheikhs || []).slice();
+    var have = {};
+    cur.forEach(function(x){ have[String(x.id)] = true; });
+    SH_BUILTIN.forEach(function(x){ if (!have[String(x.id)]) cur.push({ id: x.id, name: x.name, server: x.server, bytes: x.bytes, on: true }); });
+    S.cfg.doc.sheikhs = cur;
+    toast('اتضافوا — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
   if (a === 'had-open') { return openHadithEditor(); }
   if (a === 'had-save') { try { return saveHadithEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'had-reset') {
