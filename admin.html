@@ -501,7 +501,8 @@ var PANEL_NAV = [
   ['nav-notifytexts','نصوص الإشعارات','config','notifytexts','cfgsec-notifytexts'],
   ['nav-reminders','مواعيد التذكيرات','config','reminders','cfgsec-reminders'],
   ['nav-gov','المحافظات','config','gov','cfgsec-gov'],
-  ['nav-features','تشغيل الميزات','config','features','cfgsec-features']
+  ['nav-features','تشغيل الميزات','config','features','cfgsec-features'],
+  ['nav-files','الملفات','config','files','cfgsec-files']
 ];
 
 var PNAV_ICONS = {
@@ -519,7 +520,7 @@ var PANEL_GROUPS = [
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
   ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-more']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
-  ['التطبيق والنشر', ['nav-contact','nav-update','nav-features','nav-site','nav-general']]
+  ['التطبيق والنشر', ['nav-contact','nav-update','nav-features','nav-files','nav-site','nav-general']]
 ];
 function applyJump(want, focusId){
   var wants = String(want || 'all').split(',');
@@ -2217,6 +2218,11 @@ var NOTIFY_STRINGS = [
   ['إشعار التسبيح','عنوان تذكير التسبيح'],
   ['حان وقت التسبيح','نص تذكير التسبيح']
 ];
+var FILES_BUCKET = 'app-files';
+var FILES_FOLDERS = [
+  ['mushaf','صور المصحف'],['fonts','الخطوط'],['audio','الصوتيات'],
+  ['covers','أغلفة الكتب'],['brand','الأيقونة وشاشة البداية'],['apk','نسخ التطبيق']
+];
 var CFG_APP = {
   name: 'المُسْلِم',
   contactName: 'محمد السيد إسكندر',
@@ -3035,6 +3041,7 @@ function renderConfig(){
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="https://github.com/…/almuslim-2.11.52.apk" value="' + esc(d.app.downloadUrl || '') + '">' +
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="2.11.52" value="' + esc(d.app.versionLabel || '') + '">' +
     '<p class="mut">لو رقم الإصدار هنا أحدث من اللي مع المستخدم، الزرار هيعتبر فيه تحديث وينزّل من اللينك اللي فوق.</p>' +
+    '<p style="margin:8px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="apk">رفع نسخة APK</button></p>' +
     '</div>';
   h += '<div class="card" id="cfgsec-maint"><h3>إيقاف التطبيق وتشغيله</h3>' +
     '<p class="mut">المفتاح ده بيوقف التطبيق عند كل المستخدمين ويشغّله تانى. وانت موقّفه، اللي يفتح التطبيق يشوف الرسالة اللي تحت.</p>' +
@@ -3082,9 +3089,11 @@ function renderConfig(){
     CFG_FEATURES.map(function(f){
       return '<label class="row" style="font-weight:400;margin-top:8px"><input id="ft-' + f[0] + '" type="checkbox"' + (((d.features || {})[f[0]] === false) ? '' : ' checked') + '> ' + esc(f[1]) + '</label>';
     }).join('') + '</div>';
+  h += filesCard();
   h += '<div class="card" id="cfgsec-quran"><h3>المكان والمصحف</h3>' +
     '<p class="mut">المكان: التطبيق بيحدّد موقع المستخدم من الـGPS أول ما يفتح ويحسب المواقيت عليه. المستخدم يقدر يختار مكان بنفسه (ويفضل محفوظ للأوفلاين) — الاختيار اليدوى بيغلب التلقائى عنده بس.</p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-locauto" type="checkbox"' + (d.location_auto === false ? '' : ' checked') + '> المكان تلقائى من الـGPS (الافتراضى للمستخدم الجديد)</label>' +
+    '<p style="margin:10px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="mushaf">رفع ملفات المصحف</button></p>' +
     '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — شيل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
     cfgRows('edition') +
     '</div>';
@@ -3124,6 +3133,9 @@ function renderConfig(){
       el.style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
     });
   };
+  var fi = document.getElementById('files-input');
+  if (fi) fi.onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) filesUpload(f); };
+  if (document.getElementById('files-list')) filesLoad();
   var cs = document.getElementById('cfg-search');
   if (cs) cs.oninput = function(){ cfgSearchRun(this.value); };
   var sb = document.getElementById('cfg-q');
@@ -3447,6 +3459,107 @@ function toggleMaint(){
     paintMaint(offNow);
     toast('ماحصلش: ' + ((e && e.message) || 'خطأ'), true);
   });
+}
+
+/* ---------------- الملفات: رفع / عرض / حذف / نسخ لينك ---------------- */
+function storageHeaders(extra){
+  var h = { apikey: KEY, Authorization: 'Bearer ' + (session && session.access_token ? session.access_token : KEY) };
+  if (extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+  return h;
+}
+function filesUrl(path){ return API + '/storage/v1/object/' + FILES_BUCKET + '/' + encodeURI(path); }
+function filesPublic(path){ return API + '/storage/v1/object/public/' + FILES_BUCKET + '/' + encodeURI(path); }
+function filesCard(){
+  var st = S.files || (S.files = { folder: 'mushaf', items: null });
+  return '<div class="card" id="cfgsec-files"><h3>الملفات</h3>' +
+    '<p class="mut">ارفع صور المصحف والخطوط والصوتيات وأغلفة الكتب ونسخ التطبيق من هنا. كل ملف بياخد لينك تقدر تحطه فى أى خانة فى اللوحة.</p>' +
+    '<div class="gchips" style="padding:0 0 8px">' +
+      FILES_FOLDERS.map(function(f){
+        return '<button class="gchip' + (st.folder === f[0] ? ' on' : '') + '" type="button" data-act="files-folder" data-f="' + f[0] + '">' + esc(f[1]) + '</button>';
+      }).join('') + '</div>' +
+    '<input type="file" id="files-input" style="display:none">' +
+    '<p style="margin:4px 0 12px"><button class="b" type="button" data-act="files-pick">رفع ملف</button> <span class="mut" id="files-msg"></span></p>' +
+    '<div id="files-list"><p class="mut">بيتم التحميل…</p></div></div>';
+}
+function filesLoad(){
+  var st = S.files; if (!st) return;
+  var box = document.getElementById('files-list'); if (!box) return;
+  box.innerHTML = '<p class="mut">بيتم التحميل…</p>';
+  return fresh().then(function(){
+    return fetch(API + '/storage/v1/object/list/' + FILES_BUCKET, {
+      method: 'POST',
+      headers: storageHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ prefix: st.folder, limit: 200, sortBy: { column: 'created_at', order: 'desc' } })
+    });
+  }).then(function(r){
+    return r.text().then(function(t){
+      var j = null; try { j = t ? JSON.parse(t) : []; } catch (e) {}
+      if (!r.ok) throw new Error((j && (j.message || j.error)) || ('خطأ ' + r.status));
+      return Array.isArray(j) ? j : [];
+    });
+  }).then(function(list){
+    st.items = list;
+    filesPaint();
+  }).catch(function(e){
+    var b2 = document.getElementById('files-list');
+    if (b2) b2.innerHTML = '<p class="mut">مش قادر أجيب الملفات: ' + esc((e && e.message) || 'خطأ') + '</p>';
+  });
+}
+function filesPaint(){
+  var st = S.files, box = document.getElementById('files-list');
+  if (!st || !box) return;
+  var items = (st.items || []).filter(function(o){ return o && o.name && o.name !== '.emptyFolderPlaceholder'; });
+  if (!items.length) { box.innerHTML = '<p class="mut">مفيش ملفات هنا لسه.</p>'; return; }
+  box.innerHTML = items.map(function(o){
+    var path = st.folder + '/' + o.name;
+    var size = Number((o.metadata && o.metadata.size) || o.size || 0);
+    var kb = size ? arNum(Math.max(1, Math.round(size / 1024))) + ' ك.ب' : '';
+    return '<div style="border-bottom:1px solid rgba(22,35,60,.08);padding:9px 0">' +
+      '<div dir="ltr" style="font-size:13.5px;font-weight:700;overflow-wrap:anywhere;text-align:right">' + esc(o.name) + '</div>' +
+      '<div class="mut" style="margin:2px 0 6px">' + esc(kb) + '</div>' +
+      '<div class="row"><button class="b sec sm" type="button" data-act="files-copy" data-p="' + esc(path) + '">نسخ اللينك</button>' +
+      '<button class="b bad sm" type="button" data-act="files-del" data-p="' + esc(path) + '">حذف</button></div></div>';
+  }).join('');
+}
+function filesUpload(file){
+  var st = S.files; if (!st || !file) return;
+  var msg = document.getElementById('files-msg');
+  var safe = String(file.name || 'file').replace(/[^\w.\-\u0600-\u06FF]+/g, '_');
+  var path = st.folder + '/' + Date.now() + '-' + safe;
+  if (msg) msg.textContent = 'بيتم الرفع…';
+  return fresh().then(function(){
+    return fetch(filesUrl(path), {
+      method: 'POST',
+      headers: storageHeaders({ 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' }),
+      body: file
+    });
+  }).then(function(r){
+    return r.text().then(function(t){ if (!r.ok) throw new Error(String(t || ('خطأ ' + r.status)).slice(0, 160)); });
+  }).then(function(){
+    if (msg) msg.textContent = 'اترفع ✓';
+    toast('اترفع ✓');
+    return filesLoad();
+  }).catch(function(e){
+    if (msg) msg.textContent = '';
+    toast('ماحصلش الرفع: ' + ((e && e.message) || 'خطأ'), true);
+  });
+}
+function filesDelete(path){
+  if (!confirm('تحذف الملف ده؟')) return;
+  return fresh().then(function(){
+    return fetch(filesUrl(path), { method: 'DELETE', headers: storageHeaders() });
+  }).then(function(r){
+    return r.text().then(function(t){ if (!r.ok) throw new Error(String(t || ('خطأ ' + r.status)).slice(0, 160)); });
+  }).then(function(){ toast('اتحذف ✓'); return filesLoad(); })
+   .catch(function(e){ toast('ماحصلش الحذف: ' + ((e && e.message) || 'خطأ'), true); });
+}
+function filesCopy(path){
+  var url = filesPublic(path);
+  var done = function(){ toast('اتنسخ اللينك ✓'); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(done, function(){ prompt('اللينك:', url); }); return; }
+  } catch (e) {}
+  prompt('اللينك:', url);
 }
 
 /* بحث شامل: أقسام + نصوص التطبيق */
@@ -4041,6 +4154,11 @@ document.addEventListener('click', function(ev){
   if (a === 'updates-toggle') { return toggleUpdates(); }
   if (a === 'maint-toggle') { return toggleMaint(); }
   if (a === 'cfg-rollback') { return rollbackCfg(Number(t.dataset.i)); }
+  if (a === 'files-folder') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
+  if (a === 'files-pick') { var fp = document.getElementById('files-input'); if (fp) fp.click(); return; }
+  if (a === 'files-copy') { return filesCopy(t.dataset.p); }
+  if (a === 'files-del') { return filesDelete(t.dataset.p); }
+  if (a === 'files-goto') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
     Array.prototype.forEach.call(document.querySelectorAll('.acat'), function(x){ if (x.dataset.cat === cid) card = x; });
