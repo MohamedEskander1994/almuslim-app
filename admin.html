@@ -3928,10 +3928,13 @@ function libSectionsCard(){
       '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-secon="' + i + '"' + (S.libSecOn[n] === false ? '' : ' checked') + '> ظاهر</label>' +
       '<div class="grow"><input data-secname="' + i + '" value="' + esc(n) + '" readonly>' +
       (cnt ? '<div class="mut" style="margin:4px 0 0">' + cnt + ' كتاب من اللوحة</div>' : '') + '</div>' +
-      '<button class="b sec sm" type="button" data-act="sec-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
-      '<button class="b sec sm" type="button" data-act="sec-down" data-i="' + i + '"' + (i === S.libSecOrder.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button class="b sec sm" type="button" data-act="lsec-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button class="b sec sm" type="button" data-act="lsec-down" data-i="' + i + '"' + (i === S.libSecOrder.length - 1 ? ' disabled' : '') + '>▼</button>' +
       '</div>';
   });
+  h += '<div class="row" style="margin:12px 0 0;align-items:flex-end">' +
+    '<div class="grow"><label for="sec-new">قسم جديد</label><input id="sec-new" placeholder="اسم القسم"></div>' +
+    '<button class="b sec" type="button" data-act="lsec-add">إضافة قسم</button></div>';
   return h + '<p class="mut" style="margin:10px 0 0">الحفظ بـ«نشر للتطبيق».</p></div>';
 }
 
@@ -4499,8 +4502,18 @@ document.addEventListener('click', function(ev){
     toast('اتضاف — اضغط «نشر للتطبيق» عشان يوصل.');
     return renderLibrary();
   }
-  if (a === 'sec-up' || a === 'sec-down') {
-    var si = Number(t.dataset.i), sj = si + (a === 'sec-up' ? -1 : 1);
+  if (a === 'lsec-add') {
+    var sn = String((document.getElementById('sec-new') || {}).value || '').trim();
+    if (!sn) { toast('اكتب اسم القسم', true); return; }
+    libSecState();
+    if (S.libSecOrder.indexOf(sn) >= 0) { toast('القسم ده موجود بالفعل', true); return; }
+    S.libSecOrder.push(sn);
+    S.libSecOn[sn] = true;
+    toast('اتضاف قسم «' + sn + '» — اضغط «نشر للتطبيق»');
+    return renderLibrary();
+  }
+  if (a === 'lsec-up' || a === 'lsec-down') {
+    var si = Number(t.dataset.i), sj = si + (a === 'lsec-up' ? -1 : 1);
     if (!S.libSecOrder || sj < 0 || sj >= S.libSecOrder.length) return;
     var tmp = S.libSecOrder[si]; S.libSecOrder[si] = S.libSecOrder[sj]; S.libSecOrder[sj] = tmp;
     return renderLibrary();
