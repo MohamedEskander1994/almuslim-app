@@ -791,7 +791,7 @@ function renderHadithEdit(){
   var addedN = list.filter(function(it){ return it.add; }).length;
   var goneN = (HAD.gone || []).filter(function(k){ return String(k).indexOf(HAD.col + '/') === 0; }).length;
   var h = '<div class="card"><h2>تحرير نصوص الحديث</h2>' +
-    '<p class="mut">تختار الكتاب والكتاب الفرعي، تعدّل أو تضيف أو تشيل أو ترتّب، وبعدها تحفظ مرة واحدة. التعديل بيوصل للتطبيق من غير نسخة جديدة، والحديث اللى ما اتلمسش بيفضل زي ما هو.</p>' +
+    '<p class="mut">تختار الكتاب والكتاب الفرعي، تعدّل أو تضيف أو تتحذف أو ترتّب، وبعدها تحفظ مرة واحدة. التعديل بيوصل للتطبيق من غير نسخة جديدة، والحديث اللى ما اتلمسش بيفضل زي ما هو.</p>' +
     '<div class="row"><div class="grow"><label for="had-col">الكتاب</label><select id="had-col">' +
     cols.map(function(c){ return '<option value="' + esc(c.key) + '"' + (c.key === HAD.col ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') +
     '</select></div><div class="grow"><label for="had-book">الكتاب الفرعي</label><select id="had-book">' +
@@ -1427,7 +1427,7 @@ function adhkarPublishCard(){
       (cats.length ? '.' : ' — القاعدة لسه فاضية، اضغط «استيراد» تحت عشان تنزل نسخة كاملة تعدّل عليها.') + '</p>';
   }
   return '<div class="card"><h3>نشر للتطبيق</h3>' + baseLine +
-    '<p class="mut">اللي هنا هو اللي هيظهر في شاشة الأذكار في التطبيق: ' + cats.length + ' قسم و' + n + ' ذكر. شيل العلامة من أي قسم أو ذكر عشان يختفي من التطبيق.</p>' +
+    '<p class="mut">اللي هنا هو اللي هيظهر في شاشة الأذكار في التطبيق: ' + cats.length + ' قسم و' + n + ' ذكر. اقفل العلامة من أي قسم أو ذكر عشان يختفي من التطبيق.</p>' +
     '<p><button class="b" data-act="adhkar-publish" type="button">نشر الأذكار للتطبيق</button></p>' +
     '<p class="mut">النشر بيبني نسخة كاملة من الأقسام والأذكار ويزوّد رقم نسختها، والتطبيقات بتاخدها أول ما تفتح.</p></div>';
 }
@@ -2051,7 +2051,7 @@ function appDefaultsCard(o){
   /* ---- المسبحة ---- */
   S.tasbih = tasbihSeed(o);
   h += '<div class="card" id="cfgsec-tasbih"><h2>المسبحة</h2>' +
-    '<p class="mut">دي أذكار المسبحة بترتيبها، وكل ذكر بعدده. اللي بتشيل علامة «ظاهر» بيختفي من التطبيق. ' +
+    '<p class="mut">دي أذكار المسبحة بترتيبها، وكل ذكر بعدده. اللي بتاقفل علامة «ظاهر» بيختفي من التطبيق. ' +
     'النسخة المنشورة دلوقتي: <b>' + esc(version) + '</b>' +
     (published.length ? ' · ' + published.length + ' ذكر في المسبحة' : ' · المسبحة لسه ملهاش أذكار منشورة') + '</p>' +
     '<div id="tasbih-list">' + tasbihRows() + '</div>' +
@@ -2071,7 +2071,7 @@ function appDefaultsCard(o){
   /* ---- كتب المكتبة ---- */
   h += '<div class="card" id="cfgsec-libhidden"><h2>كتب المكتبة</h2>';
   if (lib.length) {
-    h += '<p class="mut">شيل العلامة من أي كتاب عايز تخفيه من المكتبة في التطبيق.</p>';
+    h += '<p class="mut">اقفل العلامة من أي كتاب عايز تخفيه من المكتبة في التطبيق.</p>';
     lib.forEach(function(sec){
       h += '<p class="mut" style="margin:8px 0 2px"><b>' + esc(sec.section) + '</b></p>';
       (sec.books || []).forEach(function(b){
@@ -2691,7 +2691,7 @@ function cfgRows(kind){
 
 function cfgPapersCard(){
   var list = cfgListOf('paper') || [];
-  var h = '<p class="mut">كل خلفية ليها لون واحد بس، وبيتطبق فى الوضع النهارى والليلى زى ما هو. اللي بتشيل علامته بيختفى من اختيارات المستخدم، والترتيب بـ▲▼ هو ترتيب ظهورها. أى تغيير هنا بيوصل للتطبيق مع «حفظ ونشر للتطبيق».</p>';
+  var h = '<p class="mut">كل خلفية ليها لون واحد بس، وبيتطبق فى الوضع النهارى والليلى زى ما هو. اللي بتاقفال علامته بيختفى من اختيارات المستخدم، والترتيب بـ▲▼ هو ترتيب ظهورها. أى تغيير هنا بيوصل للتطبيق مع «حفظ ونشر للتطبيق».</p>';
   list.forEach(function(e, i){
     var day = paperColorOf(e.key, 'day');
     h += '<div class="card" style="padding:8px" data-paper="' + i + '">' +
@@ -2808,16 +2808,16 @@ function cfgDefaultsCard(){
     '<div class="grow"><label for="d-kstart">صفحة بداية الختمة</label><input id="d-kstart" type="number" min="1" max="604" value="' + f.khatma_start_page + '"></div></div>' +
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-tafbtn" type="checkbox"' + ((S.cfg.doc.tafsir_button === false) ? '' : ' checked') + '> زر «تفسير الصفحة» ظاهر فى ترويسة المصحف</label></div>';
 
-  h += '<div class="card" id="cfgsec-reciters"><h3>القراء</h3><p class="mut">شيل العلامة عشان تخفي قارئ من شاشة القراء، والترتيب بـ▲▼.</p>' + cfgRows('reciter') + '</div>';
-  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">شيل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼.</p>' + cfgRows('tafsir') +
+  h += '<div class="card" id="cfgsec-reciters"><h3>القراء</h3><p class="mut">اقفل العلامة عشان تخفي قارئ من شاشة القراء، والترتيب بـ▲▼.</p>' + cfgRows('reciter') + '</div>';
+  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼.</p>' + cfgRows('tafsir') +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="taf-open">تحرير نصوص التفسير الميسّر</button></p>' +
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
-  h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">شيل العلامة عشان تخفي كتاب حديث من المكتبة، والترتيب بـ▲▼.</p>' + cfgRows('hadith') +
+  h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">اقفل العلامة عشان تخفي كتاب حديث من المكتبة، والترتيب بـ▲▼.</p>' + cfgRows('hadith') +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
     '<p class="mut">بتعدّل نص الحديث كتاب كتاب، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-more"><h3>عناصر «المزيد» جوه المصحف</h3>' +
-    '<p class="mut">شيل العلامة عشان العنصر يختفى من قائمة «المزيد» جوه المصحف. الترتيب بـ▲▼.</p>' + cfgRows('more') + '</div>';
+    '<p class="mut">اقفل العلامة عشان العنصر يختفى من قائمة «المزيد» جوه المصحف. الترتيب بـ▲▼.</p>' + cfgRows('more') + '</div>';
   h += cfgAdhkarCard();
   h += cfgStationsCard();
   h += cfgPodcastsCard();
@@ -2830,7 +2830,7 @@ function cfgSurahsCard(){
   var list = S.cfg.doc.surahs || [];
   var q = (S.cfg.sq || '').trim();
   var h = '<div class="card" id="cfgsec-tasmee"><h3>سور التسميع</h3>' +
-    '<p class="mut">شيل العلامة عشان تخفي سورة من قائمة التسميع، والترتيب بـ▲▼. الافتراضي إن الـ١١٤ كلهم ظاهرين.</p>' +
+    '<p class="mut">اقفل العلامة عشان تخفي سورة من قائمة التسميع، والترتيب بـ▲▼. الافتراضي إن الـ١١٤ كلهم ظاهرين.</p>' +
     '<label for="cfg-sq">دوّر باسم السورة أو رقمها</label><input id="cfg-sq" value="' + esc(q) + '">' +
     '<div style="max-height:420px;overflow:auto;margin-top:10px">';
   list.forEach(function(e, i){
@@ -2851,7 +2851,7 @@ function cfgSurahsCard(){
 function cfgStationsCard(){
   var list = S.cfg.doc.stations || [];
   var h = '<div class="card" id="cfgsec-radio"><h3>الإذاعة · المحطات والتلاوات</h3>' +
-    '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). شيل «ظاهرة» عشان تخفي المحطة من غير ما تتمسح، و▲▼ للترتيب زي ما هيطلع في التطبيق، و«حذف» بتشيلها خالص.</p>';
+    '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). حذف «ظاهرة» عشان تخفي المحطة من غير ما تتمسح، و▲▼ للترتيب زي ما هيطلع في التطبيق، و«حذف» بتحذفها خالص.</p>';
   list.forEach(function(s, i){
     h += '<div class="card" style="padding:10px" data-st="' + i + '">' +
       '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (s.on === false ? '' : ' checked') + '> ظاهرة</label>' +
@@ -2973,7 +2973,7 @@ function cfgSheikhs(doc){
 function cfgSheikhsCard(){
   var list = S.cfg.doc.sheikhs || [];
   var h = '<div class="card" id="cfgsec-audio"><h3>الصوتيات (القرآن كامل لكل شيخ)</h3>' +
-    '<p class="mut">كل شيخ: اسمه + مجلد سوراته على mp3quran (لازم ينتهى بـ /) + الحجم بالبايت (بيظهر تحت اسمه فى التطبيق). الترتيب بـ▲▼ هو ترتيب الظهور. إخفاء الشيخ بيشيله من التطبيق بس — التنزيلات اللى على جهاز المستخدم بتفضل مكانها.</p>';
+    '<p class="mut">كل شيخ: اسمه + مجلد سوراته على mp3quran (لازم ينتهى بـ /) + الحجم بالبايت (بيظهر تحت اسمه فى التطبيق). الترتيب بـ▲▼ هو ترتيب الظهور. إخفاء الشيخ بيحذفه من التطبيق بس — التنزيلات اللى على جهاز المستخدم بتفضل مكانها.</p>';
   list.forEach(function(sh, i){
     h += '<div class="card" style="padding:10px" data-sh="' + i + '">' +
       '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (sh.on === false ? '' : ' checked') + '> ظاهر</label>' +
@@ -3146,7 +3146,7 @@ function renderConfig(){
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
     '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
       (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') + '</button></p>' +
-    '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (شيل العلامة = مفيش تنبيه يظهر للناس)</label>' +
+    '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (اقفل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="https://github.com/…/almuslim-2.11.52.apk" value="' + esc(d.app.downloadUrl || '') + '">' +
@@ -3205,12 +3205,12 @@ function renderConfig(){
     '<p class="mut">المكان: التطبيق بيحدّد موقع المستخدم من الـGPS أول ما يفتح ويحسب المواقيت عليه. المستخدم يقدر يختار مكان بنفسه (ويفضل محفوظ للأوفلاين) — الاختيار اليدوى بيغلب التلقائى عنده بس.</p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-locauto" type="checkbox"' + (d.location_auto === false ? '' : ' checked') + '> المكان تلقائى من الـGPS (الافتراضى للمستخدم الجديد)</label>' +
     '<p style="margin:10px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="mushaf">رفع ملفات المصحف</button></p>' +
-    '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — شيل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
+    '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — اقفل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
     cfgRows('edition') +
     '<div style="margin-top:16px"><b>لينك صفحات المصحف</b></div>' +
     cfgEditionPages() +
     '</div>';
-  h += '<div class="card" id="cfgsec-circles"><h3>دوائر الرئيسية</h3><p class="mut">شيل العلامة من أي دائرة عايز تخفيها، وحرّكها بـ▲▼. الترتيب هو ترتيب الظهور في الرئيسية.</p>' + cfgRows('circle') + '</div>';
+  h += '<div class="card" id="cfgsec-circles"><h3>دوائر الرئيسية</h3><p class="mut">اقفل العلامة من أي دائرة عايز تخفيها، وحرّكها بـ▲▼. الترتيب هو ترتيب الظهور في الرئيسية.</p>' + cfgRows('circle') + '</div>';
   h += '<div class="card" id="cfgsec-bottomnav"><h3>الشريط السفلي</h3><p class="mut">نفس الحكاية: الظهور والترتيب.</p>' + cfgRows('tab') + '</div>';
   h += cfgDefaultsCard();
   h += cfgStringsCard();
@@ -4315,7 +4315,7 @@ function libSecState(){
 function libSectionsCard(){
   libSecState();
   var h = '<div class="card" id="libsec-card"><h3>أقسام المكتبة</h3>' +
-    '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، وشيل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل من هنا بالخانة اللى تحت.</p>';
+    '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، واقفل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل من هنا بالخانة اللى تحت.</p>';
   S.libSecOrder.forEach(function(n, i){
     var cnt = (S.libExtra || []).filter(function(b){ return String(b.section || '') === n; }).length;
     var del = '<button class="b bad sm" type="button" data-act="lsec-del" data-i="' + i + '">حذف</button>';
@@ -4331,7 +4331,7 @@ function libSectionsCard(){
   h += '<div class="row" style="margin:12px 0 0;align-items:flex-end">' +
     '<div class="grow"><label for="sec-new">قسم جديد</label><input id="sec-new" placeholder="اسم القسم"></div>' +
     '<button class="b sec" type="button" data-act="lsec-add">إضافة قسم</button></div>';
-  return h + '<p class="mut" style="margin:10px 0 0">التغييرات بتتحفظ على طول لما تعملها. الحذف بيشيل القسم من المكتبة، والكتب اللى جواه مش بتتمسح — بتختفى مع القسم وترجع لو رجّعت قسم بنفس الاسم. و«ظاهر» بيخفى القسم من غير ما يشيله.</p></div>';
+  return h + '<p class="mut" style="margin:10px 0 0">التغييرات بتتحفظ على طول لما تعملها. الحذف بيحذف القسم من المكتبة، والكتب اللى جواه مش بتتمسح — بتختفى مع القسم وترجع لو رجّعت قسم بنفس الاسم. و«ظاهر» بيخفى القسم من غير ما يحذفه.</p></div>';
 }
 
 function libExtraCard(){
@@ -4723,7 +4723,7 @@ document.addEventListener('click', function(ev){
   if (a === 'had-del') {
     var dlist = hadList(), dit = dlist[Number(t.dataset.i)];
     if (!dit) return;
-    if (!window.confirm('تشيل الحديث ' + dit.n + ' من الكتاب الفرعي ده؟')) return;
+    if (!window.confirm('تحذف الحديث ' + dit.n + ' من الكتاب الفرعي ده؟')) return;
     hadStashBoxes();
     var key0 = HAD.col + '/' + dit.n;
     if (dit.add) {
