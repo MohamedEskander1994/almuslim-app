@@ -2660,11 +2660,12 @@ function cfgStations(doc){
       name: String(e.name || e.id),
       group: String(e.group || 'idhaat'),
       badge: String(e.badge || 'ق'),
-      urls: Array.isArray(e.urls) ? e.urls : []
+      urls: Array.isArray(e.urls) ? e.urls : [],
+      on: e.on !== false
     });
   });
   if (!out.length) {
-    CFG_STATIONS.forEach(function(s){ out.push({ id: s[0], name: s[1], group: s[2], badge: s[3], urls: (s[4] || []).slice() }); });
+    CFG_STATIONS.forEach(function(s){ out.push({ id: s[0], name: s[1], group: s[2], badge: s[3], urls: (s[4] || []).slice(), on: true }); });
   }
   return out;
 }
@@ -3098,6 +3099,9 @@ async function pdImport(i, btn){
       var enc = it.querySelector('enclosure');
       return { title: tt ? tt.textContent.trim() : '', number: k + 1, url: enc ? (enc.getAttribute('url') || '') : '' };
     }).filter(function(e){ return e.url; });
+    // خانة «تصفية»: لو مكتوب فيها نص، بناخد الحلقات اللي عنوانها فيه بس
+    var flt = String(pd.filter || '').trim();
+    if (flt) eps = eps.filter(function(e){ return String(e.title || '').indexOf(flt) >= 0; });
     if (!eps.length) throw new Error('empty');
     var l = pdList(i);
     l.length = 0;
@@ -3183,7 +3187,12 @@ var SH_BUILTIN = [
   { id: "husary-mujawwad", name: "محمود خليل الحصري — مجود", server: "https://cdn.mp3quran.net/audio/mahmoud-husary/r2/", bytes: 2689038859, on: true },
   { id: "mustafa-ismail-mujawwad", name: "مصطفى إسماعيل — مجود", server: "https://cdn.mp3quran.net/audio/mustafa-ismail/r2/", bytes: 3373733731, on: true },
   { id: "sayegh", name: "توفيق الصايغ", server: "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/", bytes: 1451163880, on: true },
-  { id: "ahmad-humaid", name: "أحمد بن طالب بن حميد", server: "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/", bytes: 1384571905, on: true }
+  { id: "ahmad-humaid", name: "أحمد بن طالب بن حميد", server: "https://cdn.mp3quran.net/audio/ahmad-humaid/r1/", bytes: 1384571905, on: true },
+  { id: "balushi", name: "هزاع البلوشي", server: "https://cdn.mp3quran.net/audio/hazza-balushi/r1/", bytes: 1868990577, on: true },
+  { id: "mousa", name: "عبدالله الموسى", server: "https://cdn.mp3quran.net/audio/abdullah-mousa/r1/", bytes: 1697472562, on: true },
+  { id: "matrood", name: "عبدالله المطرود", server: "https://cdn.mp3quran.net/audio/abdullah-matrood/r1/", bytes: 1415977135, on: true },
+  { id: "juraidhi", name: "عبد الرحمن الجريذي", server: "https://archive.org/download/aljrrayddi/", bytes: 677696686, on: true },
+  { id: "salman-mutairi", name: "سلمان عبيد المطيري", server: "https://archive.org/download/salman-obaid-al-mutairi/", bytes: 2027726912, on: true },
 ];
 function cfgSheikhsCard(){
   var list = S.cfg.doc.sheikhs || [];
@@ -4824,13 +4833,22 @@ function uploadFromForm(){
 }
 function deleteContent(path){
   var url = API + '/storage/v1/object/content/' + String(path).split('/').map(encodeURIComponent).join('/');
+  var hdr = { apikey: KEY, Authorization: 'Bearer ' + session.access_token };
+  var gone = true;
   return guard(fresh().then(function(){
-    return fetch(url, { method:'DELETE', headers:{ apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
-  }).then(function(){
-    return fetch(API + '/storage/v1/object/content/' + encodeURIComponent(path + '.gz'), { method:'DELETE', headers:{ apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
-  }).then(function(){
+    return fetch(url, { method:'DELETE', headers: hdr });
+  }).then(function(r){
+    // 404 معناها الملف أصلاً مش موجود — ده مش فشل، غير كده لازم نتأكد إن السيرفر رفض
+    if (!r.ok && r.status !== 404) throw new Error('الحذف فشل — السيرفر رد ' + r.status);
+    gone = r.ok || r.status === 404;
+    return fetch(API + '/storage/v1/object/content/' + encodeURIComponent(path + '.gz'), { method:'DELETE', headers: hdr });
+  }).then(function(r){
+    if (!r.ok && r.status !== 404) throw new Error('حذف النسخة المضغوطة فشل — السيرفر رد ' + r.status);
     return rest('PATCH','content_files?path=eq.' + encodeURIComponent(path), { deleted: true, version: 0, updated_at: new Date().toISOString() });
-  })).then(function(){ toast('اتحذف — دوس «نشر نسخة جديدة»'); loadContent(); });
+  })).then(function(){
+    if (!gone) { toast('الملف ماتحذفش — جرّب تانى', true); loadContent(); return; }
+    toast('اتحذف — دوس «نشر نسخة جديدة»'); loadContent();
+  });
 }
 function publishContent(){
   var v = Number((S.content && S.content.state && S.content.state.version) || 0) + 1;
