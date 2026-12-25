@@ -4034,6 +4034,15 @@ function libSecState(){
       S.libSecOn[k] = e.on !== false;
     });
   }
+  // لو ناقص قسم من أقسام التطبيق الحقيقية: بنعيد الترتيب على ترتيب التطبيق،
+  // والأقسام اللى ضافها هو بس بتفضل فى الآخر.
+  var mfNames = [];
+  (S.libManifest || []).forEach(function(sec){ if (sec.section) mfNames.push(sec.section); });
+  var missing = mfNames.filter(function(n){ return S.libSecOrder.indexOf(n) < 0; });
+  if (missing.length) {
+    var extra = S.libSecOrder.filter(function(n){ return mfNames.indexOf(n) < 0; });
+    S.libSecOrder = mfNames.concat(extra);
+  }
   all.forEach(function(n){
     if (S.libSecOrder.indexOf(n) < 0) S.libSecOrder.push(n);
     if (S.libSecOn[n] === undefined) S.libSecOn[n] = true;
