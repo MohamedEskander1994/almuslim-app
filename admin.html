@@ -2501,9 +2501,10 @@ function cfgNormalize(doc){
     src.forEach(function(e){
       if (!e || !e.key) return;
       var def = defs.filter(function(d){ return d[0] === e.key; })[0];
-      if (!def) return;
+      // المفاتيح المضافة من اللوحة (قارئ/تفسير جديد) مش في القايمة الأصلية — بتفضل زي ما هى
+      if (!def && !e.key) return;
       if (out.some(function(o){ return o.key === e.key; })) return;
-      out.push({ key: e.key, label: String(e.label || '').trim() || def[1], on: e.on !== false });
+      out.push({ key: e.key, label: String(e.label || '').trim() || (def ? def[1] : e.key), on: e.on !== false });
     });
     defs.forEach(function(d){
       if (!out.some(function(o){ return o.key === d[0]; })) out.push({ key: d[0], label: d[1], on: true });
