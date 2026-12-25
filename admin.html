@@ -2568,6 +2568,9 @@ function cfgNormalize(doc){
     tafsir_button: doc.tafsir_button === undefined ? true : !!doc.tafsir_button,
     // نسخ المصحف الاختيارية: تشغيل/إيقاف من غير نسخة جديدة
     mushaf_editions: listKeep('mushaf_editions', CFG_EDITIONS),
+    mushaf_custom: (Array.isArray(doc.mushaf_custom) ? doc.mushaf_custom : []).filter(function(e){ return e && e.id && e.base; }).map(function(e){
+      return { id: String(e.id), name: String(e.name || e.id), note: String(e.note || ''), base: String(e.base), ext: String(e.ext || 'png'), bytes: Number(e.bytes) || 0 };
+    }),
     // عناصر قائمة «المزيد» جوه المصحف
     more: list('more', CFG_MORE),
     hadith: cfgHadith(doc),
@@ -2703,9 +2706,25 @@ function cfgRows(kind){
         ? (e.key === 'sakina-hafs'
             ? '<span class="pill" title="النسخة المدمجة في التطبيق — مينفعش تتحذف">مدمجة</span>'
             : '<button class="b bad sm" type="button" data-act="edition-del" data-i="' + i + '">حذف</button>')
-        : '') +
+        : (kind === 'reciter' || kind === 'tafsir'
+            ? '<button class="b bad sm" type="button" data-act="cfg-del" data-kind="' + kind + '" data-i="' + i + '">حذف</button>'
+            : '')) +
       '</div>';
   }).join('');
+}
+
+/** نسخ المصحف المضافة من اللوحة (رابط مجلد الصفحات لكل واحدة). */
+function cfgCustomList(){ if (!Array.isArray(S.cfg.doc.mushaf_custom)) S.cfg.doc.mushaf_custom = []; return S.cfg.doc.mushaf_custom; }
+function cfgCustomEditionsCard(){
+  var l = cfgCustomList();
+  if (!l.length) return '<p class="mut" style="margin:8px 0 0">مفيش نسخ مضافة.</p>';
+  var h = '<div style="margin-top:8px"><b>النسخ المضافة</b></div>';
+  l.forEach(function(e, i){
+    h += '<div class="row" style="margin:5px 0"><div class="grow"><input value="' + esc(e.name || '') + '" oninput="cfgCustomList()[' + i + '].name=this.value"></div>' +
+      '<div class="grow" style="max-width:220px"><input dir="ltr" value="' + esc(e.base || '') + '" oninput="cfgCustomList()[' + i + '].base=this.value"></div>' +
+      '<button class="b bad sm" type="button" data-act="ed-del-custom" data-i="' + i + '">حذف</button></div>';
+  });
+  return h;
 }
 
 function cfgPapersCard(){
@@ -2827,8 +2846,18 @@ function cfgDefaultsCard(){
     '<div class="grow"><label for="d-kstart">صفحة بداية الختمة</label><input id="d-kstart" type="number" min="1" max="604" value="' + f.khatma_start_page + '"></div></div>' +
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-tafbtn" type="checkbox"' + ((S.cfg.doc.tafsir_button === false) ? '' : ' checked') + '> زر «تفسير الصفحة» ظاهر فى ترويسة المصحف</label></div>';
 
-  h += '<div class="card" id="cfgsec-reciters"><h3>القراء</h3><p class="mut">اقفل العلامة عشان تخفي قارئ من شاشة القراء، والترتيب بـ▲▼.</p>' + cfgRows('reciter') + '</div>';
-  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼.</p>' + cfgRows('tafsir') +
+  h += '<div class="card" id="cfgsec-reciters"><h3>القراء</h3><p class="mut">اقفل العلامة عشان تخفي قارئ من شاشة القراء، والترتيب بـ▲▼. «حذف» بيشيله من القايمة خالص.</p>' + cfgRows('reciter') +
+    '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ قارئ جديد</b>' +
+    '<div class="row" style="margin-top:6px"><div class="grow"><label>اسم القارئ</label><input id="rc-new-name" placeholder="اسم القارئ زي ما يظهر"></div>' +
+    '<div class="grow"><label>مجلد الصوت</label><input id="rc-new-id" dir="ltr" placeholder="Muhammad_Ayyoub_128kbps"></div></div>' +
+    '<p class="mut" style="margin:6px 0 0">مجلد الصوت هو اسم القارئ في everyayah.com، والملفات بتيجي منه على شكل 001001.mp3 (سورة + آية).</p>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="rec-add">إضافة القارئ</button></p></div></div>';
+  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼. «حذف» بيشيلها من القايمة خالص.</p>' + cfgRows('tafsir') +
+    '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ تفسير جديد</b>' +
+    '<div class="row" style="margin-top:6px"><div class="grow"><label>الاسم</label><input id="tf-new-name" placeholder="تفسير …"></div>' +
+    '<div class="grow"><label>المعرّف (slug)</label><input id="tf-new-slug" dir="ltr" placeholder="ar-tafsir-al-baghawi"></div></div>' +
+    '<p class="mut" style="margin:6px 0 0">المعرّف لازم يكون موجود في مستودع tafsir_api عشان النص ينزّل.</p>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="taf-add">إضافة التفسير</button></p></div>' +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="taf-open">تحرير نصوص التفسير الميسّر</button></p>' +
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
@@ -3354,6 +3383,15 @@ function renderConfig(){
     '<p style="margin:10px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="mushaf">رفع ملفات المصحف</button></p>' +
     '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — اقفل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
     cfgRows('edition') +
+    '<div class="card" style="padding:10px;background:#fbf8f3;margin-top:10px"><b>+ نسخة مصحف جديدة</b>' +
+    '<div class="row" style="margin-top:6px"><div class="grow"><label>الاسم</label><input id="ed-new-name" placeholder="نسخة …"></div>' +
+    '<div class="grow" style="max-width:120px"><label>الامتداد</label><input id="ed-new-ext" dir="ltr" value="png"></div></div>' +
+    '<label>رابط مجلد الصفحات</label><input id="ed-new-base" dir="ltr" placeholder="https://…/pages/">' +
+    '<label>وصف قصير (اختياري)</label><input id="ed-new-note" placeholder="العرض والطول وعدد الصفحات">' +
+    '<p class="mut" style="margin:6px 0 0">الصفحات بتيجي بترتيبها من 001 لـ604 بنفس الامتداد.</p>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="ed-add">إضافة النسخة</button></p>' +
+    cfgCustomEditionsCard() +
+    '</div>' +
     '<div style="margin-top:16px"><b>لينك صفحات المصحف</b></div>' +
     cfgEditionPages() +
     '</div>';
@@ -4805,6 +4843,58 @@ document.addEventListener('click', function(ev){
     return tasbihRender();
   }
   if (a === 'tb-save') { try { return saveTasbih(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'cfg-del') {
+    try { cfgCollect(); } catch (e) {}
+    var dk = t.dataset.kind, di2 = parseInt(t.dataset.i, 10);
+    var dl = cfgListOf(dk);
+    if (!dl || !dl[di2]) return;
+    if (!window.confirm('حذف «' + dl[di2].label + '»؟')) return;
+    dl.splice(di2, 1);
+    return renderConfig();
+  }
+  if (a === 'rec-add') {
+    try { cfgCollect(); } catch (e) {}
+    var rn = (document.getElementById('rc-new-name').value || '').trim();
+    var rid = (document.getElementById('rc-new-id').value || '').trim();
+    if (!rn || !rid) { toast('الاسم ومجلد الصوت مطلوبين', true); return; }
+    var rl = S.cfg.doc.reciters || [];
+    if (rl.some(function(x){ return x.key === rid; })) { toast('القارئ ده موجود بالفعل', true); return; }
+    rl.push({ key: rid, label: rn, on: true });
+    S.cfg.doc.reciters = rl;
+    toast('اتضاف القارئ');
+    return renderConfig();
+  }
+  if (a === 'taf-add') {
+    try { cfgCollect(); } catch (e) {}
+    var tn = (document.getElementById('tf-new-name').value || '').trim();
+    var ts = (document.getElementById('tf-new-slug').value || '').trim();
+    if (!tn || !ts) { toast('الاسم والمعرّف مطلوبين', true); return; }
+    var tl = S.cfg.doc.tafsir || [];
+    if (tl.some(function(x){ return x.key === ts; })) { toast('التفسير ده موجود بالفعل', true); return; }
+    tl.push({ key: ts, label: tn, on: true });
+    S.cfg.doc.tafsir = tl;
+    toast('اتضاف التفسير');
+    return renderConfig();
+  }
+  if (a === 'ed-add') {
+    try { cfgCollect(); } catch (e) {}
+    var en = (document.getElementById('ed-new-name').value || '').trim();
+    var eb = (document.getElementById('ed-new-base').value || '').trim();
+    var ee = (document.getElementById('ed-new-ext').value || 'png').trim().replace(/^\./, '');
+    if (!en || !eb) { toast('الاسم ورابط المجلد مطلوبين', true); return; }
+    if (!/^https?:\/\//.test(eb)) { toast('الرابط لازم يبدأ بـ https://', true); return; }
+    var eid = 'ed-' + Date.now().toString(36);
+    cfgCustomList().push({ id: eid, name: en, note: (document.getElementById('ed-new-note').value || '').trim(), base: eb, ext: ee || 'png', bytes: 0 });
+    toast('اتضافت النسخة');
+    return renderConfig();
+  }
+  if (a === 'ed-del-custom') {
+    var ec = cfgCustomList(), ei = parseInt(t.dataset.i, 10);
+    if (!ec[ei]) return;
+    if (!window.confirm('حذف النسخة «' + (ec[ei].name || '') + '»؟')) return;
+    ec.splice(ei, 1);
+    return renderConfig();
+  }
   if (a === 'edition-del') {
     var di = parseInt(t.dataset.i, 10);
     var ed = (S.cfg.doc.mushaf_editions || [])[di];
