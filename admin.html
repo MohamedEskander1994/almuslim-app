@@ -3876,12 +3876,65 @@ function renderLibrary(){
       '<label>الشرح</label><textarea data-lib="m" data-i="' + i + '" style="min-height:64px">' + esc(x.m) + '</textarea></div>';
   }).join('');
 
+  h += libSectionsCard();
   h += libExtraCard();
   shell(h);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-secon]'), function(el){
+    el.onchange = function(){
+      var i = Number(el.getAttribute('data-secon'));
+      var n = (S.libSecOrder || [])[i];
+      if (!n) return;
+      S.libSecOn[n] = !!el.checked;
+      toast(el.checked ? '«' + n + '» هيظهر — اضغط «نشر للتطبيق»' : '«' + n + '» هيتخفى — اضغط «نشر للتطبيق»');
+    };
+  });
   Array.prototype.forEach.call(document.querySelectorAll('[data-cover]'), function(el){
     el.onchange = function(){ S.libExtra = S.libExtra || []; var i = Number(el.getAttribute('data-cover')); if (S.libExtra[i]) { S.libExtra[i].cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «نشر للتطبيق»'); } };
   });
 }
+/* أقسام المكتبة: الترتيب والظهور من اللوحة (بيوصلوا مع «نشر للتطبيق»). */
+function libAllSections(){
+  var names = [];
+  function add(n){ n = String(n || '').trim(); if (n && names.indexOf(n) < 0) names.push(n); }
+  (S.libSections || []).forEach(add);
+  (S.libExtra || []).forEach(function(b){ add(b.section); });
+  (((S.cfg || {}).doc || {}).library_sections || []).forEach(function(e){ add(e.key || e.label); });
+  return names;
+}
+function libSecState(){
+  var all = libAllSections();
+  if (!S.libSecOrder) {
+    S.libSecOrder = []; S.libSecOn = {};
+    ((((S.cfg || {}).doc || {}).library_sections) || []).forEach(function(e){
+      var k = e.key || e.label;
+      if (!k) return;
+      if (S.libSecOrder.indexOf(k) < 0) S.libSecOrder.push(k);
+      S.libSecOn[k] = e.on !== false;
+    });
+  }
+  all.forEach(function(n){
+    if (S.libSecOrder.indexOf(n) < 0) S.libSecOrder.push(n);
+    if (S.libSecOn[n] === undefined) S.libSecOn[n] = true;
+  });
+  S.libSecOrder = S.libSecOrder.filter(function(n){ return all.indexOf(n) >= 0; });
+}
+function libSectionsCard(){
+  libSecState();
+  var h = '<div class="card" id="libsec-card"><h3>أقسام المكتبة</h3>' +
+    '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، وشيل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل لما تضيف كتاب وتختار «قسم جديد…».</p>';
+  S.libSecOrder.forEach(function(n, i){
+    var cnt = (S.libExtra || []).filter(function(b){ return String(b.section || '') === n; }).length;
+    h += '<div class="row" data-secrow="' + i + '" style="margin:5px 0">' +
+      '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-secon="' + i + '"' + (S.libSecOn[n] === false ? '' : ' checked') + '> ظاهر</label>' +
+      '<div class="grow"><input data-secname="' + i + '" value="' + esc(n) + '" readonly>' +
+      (cnt ? '<div class="mut" style="margin:4px 0 0">' + cnt + ' كتاب من اللوحة</div>' : '') + '</div>' +
+      '<button class="b sec sm" type="button" data-act="sec-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button class="b sec sm" type="button" data-act="sec-down" data-i="' + i + '"' + (i === S.libSecOrder.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '</div>';
+  });
+  return h + '<p class="mut" style="margin:10px 0 0">الحفظ بـ«نشر للتطبيق».</p></div>';
+}
+
 function libExtraCard(){
   var ex = S.libExtra || [];
   var secs = S.libSections || [];
@@ -3923,7 +3976,7 @@ function libMove(i, by){
   S.lib.dirty = true; libSaveDraft(); renderLibrary();
 }
 function publishLibrary(){
-  if (!S.lib.names.length && !(S.libExtra || []).length) { toast('مفيش حاجة تنشر', true); return; }
+  if (!S.lib.names.length && !(S.libExtra || []).length && !(S.libSecOrder || []).length) { toast('مفيش حاجة تنشر', true); return; }
   var doc = libDoc();
   (S.libExtra || []).forEach(function(b){
     doc.books.push({ id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), cover: String(b.cover || ''), list: b.list || [] });
@@ -3933,6 +3986,8 @@ function publishLibrary(){
     var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
     var cfg = row ? parseJson(row.value, {}) : {};
     cfg.libraryVersion = (Number(cfg.libraryVersion) || 0) + 1;
+    libSecState();
+    cfg.library_sections = (S.libSecOrder || []).map(function(n){ return { key: n, label: n, on: S.libSecOn[n] !== false }; });
     cfg.version = (Number(cfg.version) || 0) + 1;
     var stamp = new Date().toISOString();
     var payload = [
@@ -4442,6 +4497,12 @@ document.addEventListener('click', function(ev){
     var bCover = String((document.getElementById('bk-cover') || {}).value || '').trim();
     S.libExtra.push({ id: nid, name: bName, author: bAuthor, section: bSec, src: '', cover: bCover, list: parts.map(function(t, k){ return { p: k + 1, t: t }; }) });
     toast('اتضاف — اضغط «نشر للتطبيق» عشان يوصل.');
+    return renderLibrary();
+  }
+  if (a === 'sec-up' || a === 'sec-down') {
+    var si = Number(t.dataset.i), sj = si + (a === 'sec-up' ? -1 : 1);
+    if (!S.libSecOrder || sj < 0 || sj >= S.libSecOrder.length) return;
+    var tmp = S.libSecOrder[si]; S.libSecOrder[si] = S.libSecOrder[sj]; S.libSecOrder[sj] = tmp;
     return renderLibrary();
   }
   if (a === 'book-cover') {
