@@ -3865,22 +3865,30 @@ function renderLibrary(){
     '<button class="b sec" data-act="lib-add" type="button">اسم جديد</button></div>' +
     '<p class="mut">«نشر للتطبيق» بيزوّد رقم نسخة المكتبة، والتطبيقات بتاخد التعديل أول ما تفتح وهي متصلة.</p></div>';
 
+  h += libSectionsCard();
+
   h += '<div class="card"><h3>المقدمة (الصفحة ١)</h3>' +
     '<textarea id="lib-intro" data-lib="intro" style="min-height:170px">' + esc(L.intro) + '</textarea>' +
     '<label for="lib-src">سطر المصدر اللي تحت كل اسم</label>' +
     '<input id="lib-src" data-lib="src" value="' + esc(L.src) + '"></div>';
 
-  h += L.names.map(function(x, i){
-    return '<div class="card"><div class="row"><span class="pill grow">' + (i + 1) + '</span>' +
-      '<button class="b sec sm" data-act="lib-up" data-id="' + i + '" type="button"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
-      '<button class="b sec sm" data-act="lib-down" data-id="' + i + '" type="button"' + (i === L.names.length - 1 ? ' disabled' : '') + '>▼</button>' +
-      '<button class="b bad sm" data-act="lib-del" data-id="' + i + '" type="button">حذف</button></div>' +
-      '<label>الاسم</label><input data-lib="n" data-i="' + i + '" value="' + esc(x.n) + '">' +
-      '<label>الشرح</label><textarea data-lib="m" data-i="' + i + '" style="min-height:64px">' + esc(x.m) + '</textarea></div>';
-  }).join('');
+  // صفحات الكتاب مقفولة افتراضيًا — الصفحة تبقى قصيرة والأقسام توصل بسرعة
+  var pagesOpen = !!S.libOpen;
+  h += '<div class="card"><div class="row"><div class="grow"><h3 style="margin:0">صفحات الكتاب (' + L.names.length + ' صفحة)</h3>' +
+    '<p class="mut" style="margin:4px 0 0">كل صفحة فيها الاسم والشرح وسطر المصدر. افتحها بس لما تحب تعدّل.</p></div>' +
+    '<button class="b sec sm" type="button" data-act="lib-toggle">' + (pagesOpen ? 'اقفل الصفحات' : 'افتح الصفحات') + '</button></div></div>';
+  if (pagesOpen) {
+    h += L.names.map(function(x, i){
+      return '<div class="card"><div class="row"><span class="pill grow">' + (i + 1) + '</span>' +
+        '<button class="b sec sm" data-act="lib-up" data-id="' + i + '" type="button"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" data-act="lib-down" data-id="' + i + '" type="button"' + (i === L.names.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b bad sm" data-act="lib-del" data-id="' + i + '" type="button">حذف</button></div>' +
+        '<label>الاسم</label><input data-lib="n" data-i="' + i + '" value="' + esc(x.n) + '">' +
+        '<label>الشرح</label><textarea data-lib="m" data-i="' + i + '" style="min-height:64px">' + esc(x.m) + '</textarea></div>';
+    }).join('');
+  }
 
   h += libExtraCard();
-  h += libSectionsCard();
   shell(h);
   Array.prototype.forEach.call(document.querySelectorAll('[data-secon]'), function(el){
     el.onchange = function(){
@@ -4570,7 +4578,8 @@ document.addEventListener('click', function(ev){
     toast('اتشال — اضغط «نشر للتطبيق» عشان يتنشر');
     return renderLibrary();
   }
-  if (a === 'lib-add') { S.lib.names.push({ n: '', m: '' }); S.lib.dirty = true; libSaveDraft(); return renderLibrary(); }
+  if (a === 'lib-toggle') { S.libOpen = !S.libOpen; return renderLibrary(); }
+  if (a === 'lib-add') { S.libOpen = true; S.lib.names.push({ n: '', m: '' }); S.lib.dirty = true; libSaveDraft(); return renderLibrary(); }
   if (a === 'lib-del') { if (!window.confirm('حذف الاسم؟')) return; S.lib.names.splice(Number(id), 1); S.lib.dirty = true; libSaveDraft(); return renderLibrary(); }
   if (a === 'lib-up') return libMove(Number(id), -1);
   if (a === 'lib-down') return libMove(Number(id), 1);
