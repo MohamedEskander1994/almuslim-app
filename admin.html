@@ -3814,7 +3814,7 @@ function loadLibrary(){
     var row = rows.filter(function(x){ return x.key === 'app_library'; })[0];
     var pubDoc = row ? parseJson(row.value, null) : null;
     S.libExtra = (pubDoc && Array.isArray(pubDoc.books)) ? pubDoc.books.filter(function(b){ return Number(b.id) !== LIB_BOOK; }).map(function(b){
-      return { id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), list: Array.isArray(b.list) ? b.list : [] };
+      return { id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), cover: String(b.cover || ''), list: Array.isArray(b.list) ? b.list : [] };
     }) : [];
     S.libSections = ((r[2] && r[2].sections) || []).map(function(x){ return x.section; });
     var published = pubDoc ? libFromDoc(pubDoc) : null;
@@ -3855,6 +3855,9 @@ function renderLibrary(){
 
   h += libExtraCard();
   shell(h);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cover]'), function(el){
+    el.onchange = function(){ S.libExtra = S.libExtra || []; var i = Number(el.getAttribute('data-cover')); if (S.libExtra[i]) { S.libExtra[i].cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «نشر للتطبيق»'); } };
+  });
 }
 function libExtraCard(){
   var ex = S.libExtra || [];
@@ -3862,9 +3865,19 @@ function libExtraCard(){
   var h = '<div class="card"><h3>كتب مضافة من اللوحة</h3>' +
     '<p class="mut">الكتب اللي تضيفها هنا بتظهر في المكتبة جوه التطبيق جنب الكتب الأصلية. اكتب كل صفحة، وافصل بين كل صفحة والتانية بسطر <span dir="ltr">---</span>.</p>';
   ex.forEach(function(b, i){
+    var cov = String(b.cover || '');
     h += '<div class="card" style="padding:10px"><div class="row"><div class="grow"><b>' + esc(b.name || '(من غير عنوان)') + '</b>' +
       '<div class="mut">' + esc(b.section || 'من غير قسم') + (b.author ? ' · ' + esc(b.author) : '') + ' · ' + (b.list || []).length + ' صفحة</div></div>' +
-      '<button class="b bad sm" type="button" data-act="book-del" data-i="' + i + '">حذف</button></div></div>';
+      '<button class="b bad sm" type="button" data-act="book-del" data-i="' + i + '">حذف</button></div>' +
+      '<div class="row" style="margin-top:8px;align-items:flex-start;gap:10px">' +
+        '<div style="flex:0 0 auto">' +
+          (cov ? '<img src="' + esc(cov) + '" alt="" style="width:64px;height:92px;object-fit:cover;border-radius:10px;border:1px solid rgba(201,162,74,.35)">'
+               : '<div style="width:64px;height:92px;border-radius:10px;border:1px dashed rgba(201,162,74,.45);display:flex;align-items:center;justify-content:center;font-size:11px;color:#8b93a5">مفيش غلاف</div>') +
+        '</div>' +
+        '<div class="grow" style="min-width:0"><label style="margin:0 0 4px">غلاف الكتاب (لينك)</label>' +
+          '<input dir="ltr" data-cover="' + i + '" value="' + esc(cov) + '" placeholder="https://…/cover.jpg">' +
+          '<p class="mut" style="margin:6px 0 0">ارفع الصورة من «الملفات» ← أغلفة الكتب، وانسخ اللينك والصقه هنا.</p></div>' +
+      '</div></div>';
   });
   h += '<div class="card" style="padding:10px">' +
     '<div class="row"><div class="grow"><label for="bk-name">عنوان الكتاب</label><input id="bk-name" placeholder="مثال: مختصر الفقه"></div>' +
@@ -3873,6 +3886,9 @@ function libExtraCard(){
     secs.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') +
     '<option value="__new">قسم جديد…</option></select>' +
     '<input id="bk-newsec" placeholder="اسم القسم الجديد" style="display:none;margin-top:6px">' +
+    '<label for="bk-cover">غلاف الكتاب (لينك — اختيارى)</label>' +
+    '<input id="bk-cover" dir="ltr" placeholder="https://…/cover.jpg">' +
+    '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="covers">رفع غلاف من الملفات</button></p>' +
     '<label for="bk-pages">الصفحات</label><textarea id="bk-pages" style="min-height:150px" placeholder="الصفحة الأولى...&#10;---&#10;الصفحة التانية..."></textarea>' +
     '<p style="margin:10px 0 0"><button class="b" type="button" data-act="book-add">إضافة الكتاب</button></p></div></div>';
   return h;
@@ -3887,7 +3903,7 @@ function publishLibrary(){
   if (!S.lib.names.length && !(S.libExtra || []).length) { toast('مفيش حاجة تنشر', true); return; }
   var doc = libDoc();
   (S.libExtra || []).forEach(function(b){
-    doc.books.push({ id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), list: b.list || [] });
+    doc.books.push({ id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), cover: String(b.cover || ''), list: b.list || [] });
   });
   toast('بيتم النشر…');
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
@@ -4400,9 +4416,17 @@ document.addEventListener('click', function(ev){
     var used = (S.libExtra || []).map(function(b){ return Number(b.id); }).concat([LIB_BOOK]);
     var nid = 9300; while (used.indexOf(nid) >= 0) nid++;
     S.libExtra = S.libExtra || [];
-    S.libExtra.push({ id: nid, name: bName, author: bAuthor, section: bSec, src: '', list: parts.map(function(t, k){ return { p: k + 1, t: t }; }) });
+    var bCover = String((document.getElementById('bk-cover') || {}).value || '').trim();
+    S.libExtra.push({ id: nid, name: bName, author: bAuthor, section: bSec, src: '', cover: bCover, list: parts.map(function(t, k){ return { p: k + 1, t: t }; }) });
     toast('اتضاف — اضغط «نشر للتطبيق» عشان يوصل.');
     return renderLibrary();
+  }
+  if (a === 'book-cover') {
+    var ci = Number(t.dataset.i);
+    if (!(S.libExtra || [])[ci]) return;
+    S.libExtra[ci].cover = String(t.value || '').trim();
+    toast('الغلاف اتظبط — اضغط «نشر للتطبيق»');
+    return;
   }
   if (a === 'book-del') {
     var bi = Number(t.dataset.i);
