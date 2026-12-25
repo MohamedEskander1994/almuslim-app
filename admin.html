@@ -3834,8 +3834,15 @@ function loadLibrary(){
   guard(Promise.all([
     rest('GET','app_settings?select=key,value&key=eq.app_library'),
     fetch('panel/library-9200.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
-    fetch('panel/library-manifest.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+    fetch('panel/library-manifest.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+    rest('GET','app_settings?select=key,value&key=eq.app_config')
   ])).then(function(r){
+    // إعدادات التطبيق: منها قايمة الأقسام (المضافة والمخفية والمحذوفة)
+    var cfgRow = ((r[3] || [])).filter(function(x){ return x.key === 'app_config'; })[0];
+    var cfgDoc = cfgRow ? parseJson(cfgRow.value, {}) : {};
+    S.cfg = S.cfg || { doc: {} };
+    S.cfg.doc = cfgDoc || {};
+    S.libSecOrder = null; S.libSecOn = null; S.libSecGone = null;
     var rows = r[0] || [];
     var row = rows.filter(function(x){ return x.key === 'app_library'; })[0];
     var pubDoc = row ? parseJson(row.value, null) : null;
@@ -3899,7 +3906,7 @@ function renderLibrary(){
       var n = (S.libSecOrder || [])[i];
       if (!n) return;
       S.libSecOn[n] = !!el.checked;
-      toast(el.checked ? '«' + n + '» هيظهر — اضغط «نشر للتطبيق»' : '«' + n + '» هيتخفى — اضغط «نشر للتطبيق»');
+      libSaveSections();
     };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-cover]'), function(el){
@@ -3930,6 +3937,30 @@ function libBookRows(){
     });
   });
   return out;
+}
+
+/* حفظ قايمة الأقسام على السيرفر على طول — مش مستنية «نشر للتطبيق» */
+function libSaveSections(){
+  libSecState();
+  var sections = (S.libSecOrder || []).map(function(n){ return { key: n, label: n, on: S.libSecOn[n] !== false }; });
+  var gone = Object.keys(S.libSecGone || {});
+  toast('بيتم الحفظ…');
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
+    var cfg = row ? parseJson(row.value, {}) : {};
+    cfg.library_sections = sections;
+    cfg.library_sections_gone = gone;
+    cfg.version = (Number(cfg.version) || 0) + 1;
+    if (S.cfg && S.cfg.doc) { S.cfg.doc.library_sections = sections; S.cfg.doc.library_sections_gone = gone; S.cfg.doc.version = cfg.version; }
+    var stamp = new Date().toISOString();
+    return rest('POST','app_settings?on_conflict=key', [
+      { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
+      { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
+    ], 'resolution=merge-duplicates,return=minimal');
+  }).then(function(){
+    toast('اتحفظت الأقسام');
+    renderLibrary();
+  });
 }
 
 function libBooksCard(){
@@ -4028,7 +4059,7 @@ function libSectionsCard(){
   h += '<div class="row" style="margin:12px 0 0;align-items:flex-end">' +
     '<div class="grow"><label for="sec-new">قسم جديد</label><input id="sec-new" placeholder="اسم القسم"></div>' +
     '<button class="b sec" type="button" data-act="lsec-add">إضافة قسم</button></div>';
-  return h + '<p class="mut" style="margin:10px 0 0">الحفظ بـ«نشر للتطبيق». الحذف بيشيل القسم من المكتبة، والكتب اللى جواه مش بتتمسح — بتختفى مع القسم وترجع لو رجّعت قسم بنفس الاسم. و«ظاهر» بيخفى القسم من غير ما يشيله.</p></div>';
+  return h + '<p class="mut" style="margin:10px 0 0">التغييرات بتتحفظ على طول لما تعملها. الحذف بيشيل القسم من المكتبة، والكتب اللى جواه مش بتتمسح — بتختفى مع القسم وترجع لو رجّعت قسم بنفس الاسم. و«ظاهر» بيخفى القسم من غير ما يشيله.</p></div>';
 }
 
 function libExtraCard(){
@@ -4628,8 +4659,7 @@ document.addEventListener('click', function(ev){
     S.libSecGone[dn] = true;
     S.libSecOrder.splice(di, 1);
     delete S.libSecOn[dn];
-    toast('اتحذف قسم «' + dn + '» — اضغط «نشر للتطبيق»');
-    return renderLibrary();
+    return libSaveSections();
   }
   if (a === 'lsec-add') {
     var sn = String((document.getElementById('sec-new') || {}).value || '').trim();
@@ -4638,14 +4668,13 @@ document.addEventListener('click', function(ev){
     if (S.libSecOrder.indexOf(sn) >= 0) { toast('القسم ده موجود بالفعل', true); return; }
     S.libSecOrder.push(sn);
     S.libSecOn[sn] = true;
-    toast('اتضاف قسم «' + sn + '» — اضغط «نشر للتطبيق»');
-    return renderLibrary();
+    return libSaveSections();
   }
   if (a === 'lsec-up' || a === 'lsec-down') {
     var si = Number(t.dataset.i), sj = si + (a === 'lsec-up' ? -1 : 1);
     if (!S.libSecOrder || sj < 0 || sj >= S.libSecOrder.length) return;
     var tmp = S.libSecOrder[si]; S.libSecOrder[si] = S.libSecOrder[sj]; S.libSecOrder[sj] = tmp;
-    return renderLibrary();
+    return libSaveSections();
   }
   if (a === 'book-cover') {
     var ci = Number(t.dataset.i);
