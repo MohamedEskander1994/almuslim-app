@@ -709,19 +709,30 @@ function saveTafsirEdits(){
 }
 
 /* ---------------- تحرير نصوص الحديث ---------------- */
-var HAD = { col: 'bukhari', book: 1, books: [], items: [], ov: {}, version: 0 };
+var HAD = { col: 'bukhari', book: 1, books: [], items: [], ov: {}, version: 0,
+            extra: [], gone: [], order: {}, xver: 0 };
+var HAD_KEYS = 'in.(app_hadith_overrides,app_hadith_version,app_hadith_extra,app_hadith_gone,app_hadith_order,app_hadith_extra_version)';
 function openHadithEditor(){ S.tab = 'hadithedit'; loadHadithEdit(true); }
 function loadHadithEdit(resetBook){
   var col = HAD.col || 'bukhari';
   guard(Promise.all([
-    rest('GET','app_settings?select=key,value&key=in.(app_hadith_overrides,app_hadith_version)'),
+    rest('GET','app_settings?select=key,value&key=' + HAD_KEYS),
     fetch('panel/hadith/' + col + '/index.json', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
   ])).then(function(r){
     var rows = r[0] || [];
-    var ovRow = rows.filter(function(x){ return x.key === 'app_hadith_overrides'; })[0];
-    var verRow = rows.filter(function(x){ return x.key === 'app_hadith_version'; })[0];
+    function row(k){ return rows.filter(function(x){ return x.key === k; })[0]; }
+    var ovRow = row('app_hadith_overrides'), verRow = row('app_hadith_version');
+    var exRow = row('app_hadith_extra'), goRow = row('app_hadith_gone');
+    var orRow = row('app_hadith_order'), xvRow = row('app_hadith_extra_version');
     HAD.ov = ovRow ? parseJson(ovRow.value, {}) : {};
     HAD.version = verRow ? (parseInt(verRow.value, 10) || 0) : 0;
+    var ex = exRow ? parseJson(exRow.value, []) : [];
+    HAD.extra = Array.isArray(ex) ? ex.filter(function(x){ return x && typeof x === 'object'; }) : [];
+    var go = goRow ? parseJson(goRow.value, []) : [];
+    HAD.gone = Array.isArray(go) ? go.filter(function(x){ return typeof x === 'string' && x; }) : [];
+    var or = orRow ? parseJson(orRow.value, {}) : {};
+    HAD.order = (or && typeof or === 'object' && !Array.isArray(or)) ? or : {};
+    HAD.xver = xvRow ? (parseInt(xvRow.value, 10) || 0) : 0;
     HAD.books = (r[1] && r[1].books) ? r[1].books : [];
     if (resetBook || !HAD.books.some(function(b){ return Number(b.b) === Number(HAD.book); })) {
       HAD.book = HAD.books.length ? Number(HAD.books[0].b) : 1;
@@ -738,27 +749,72 @@ function loadHadithBook(){
       renderHadithEdit();
     });
 }
+/* الأحاديث اللى بتظهر دلوقتى: الأصلى ناقص اللى اتشال، زايد المضاف، بترتيب اللوحة. */
+function hadList(){
+  var c = HAD.col, b = Number(HAD.book), gone = {};
+  (HAD.gone || []).forEach(function(k){ gone[String(k)] = true; });
+  var base = (HAD.items || []).filter(function(it){ return !gone[c + '/' + it.n]; })
+    .map(function(it){ return { n: String(it.n), t: String(it.t || '') }; });
+  var extra = (HAD.extra || []).filter(function(x){ return String(x.c) === String(c) && Number(x.b) === b; })
+    .map(function(x){ return { n: String(x.n), t: String(x.t || ''), add: true }; });
+  var all = base.concat(extra);
+  var ord = (HAD.order || {})[c + '/' + b] || [];
+  if (ord && ord.length) {
+    var byN = {}, out = [];
+    all.forEach(function(it){ byN[it.n] = it; });
+    ord.forEach(function(n){ var k = String(n); if (byN[k]) { out.push(byN[k]); delete byN[k]; } });
+    all.forEach(function(it){ if (byN[it.n]) { out.push(byN[it.n]); delete byN[it.n]; } });
+    all = out;
+  }
+  return all;
+}
+function hadNextNumber(){
+  var max = 0;
+  (HAD.items || []).forEach(function(it){ var n = parseInt(it.n, 10); if (n > max) max = n; });
+  (HAD.extra || []).filter(function(x){ return String(x.c) === String(HAD.col) && Number(x.b) === Number(HAD.book); })
+    .forEach(function(x){ var n = parseInt(x.n, 10); if (n > max) max = n; });
+  return max + 1;
+}
+function hadRememberOrder(list){
+  HAD.order = HAD.order || {};
+  HAD.order[HAD.col + '/' + HAD.book] = list.map(function(it){ return String(it.n); });
+}
 function renderHadithEdit(){
   var cols = cfgListOf('hadith') || [];
   var colName = (cols.filter(function(c){ return c.key === HAD.col; })[0] || {}).label || HAD.col;
-  var edited = HAD.items.filter(function(it){ return HAD.ov[HAD.col + '/' + it.n]; }).length;
+  var list = hadList();
+  var edited = list.filter(function(it){ return !it.add && HAD.ov[HAD.col + '/' + it.n]; }).length;
+  var addedN = list.filter(function(it){ return it.add; }).length;
+  var goneN = (HAD.gone || []).filter(function(k){ return String(k).indexOf(HAD.col + '/') === 0; }).length;
   var h = '<div class="card"><h2>تحرير نصوص الحديث</h2>' +
-    '<p class="mut">تختار الكتاب والكتاب الفرعي، تعدّل نص الحديث، وتحفظ. التعديل بيوصل للتطبيق من غير نسخة جديدة، وأي حديث ما اتلمستش بيفضل زي ما هو.</p>' +
+    '<p class="mut">تختار الكتاب والكتاب الفرعي، تعدّل أو تضيف أو تشيل أو ترتّب، وبعدها تحفظ مرة واحدة. التعديل بيوصل للتطبيق من غير نسخة جديدة، والحديث اللى ما اتلمسش بيفضل زي ما هو.</p>' +
     '<div class="row"><div class="grow"><label for="had-col">الكتاب</label><select id="had-col">' +
     cols.map(function(c){ return '<option value="' + esc(c.key) + '"' + (c.key === HAD.col ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') +
     '</select></div><div class="grow"><label for="had-book">الكتاب الفرعي</label><select id="had-book">' +
     HAD.books.map(function(b){ return '<option value="' + b.b + '"' + (Number(b.b) === Number(HAD.book) ? ' selected' : '') + '>' + b.b + ' · ' + esc(b.t) + ' (' + (b.n || 0) + ')</option>'; }).join('') +
     '</select></div></div>' +
-    '<p class="mut" style="margin-top:8px">' + esc(colName) + ' · ' + HAD.items.length + ' حديث في الكتاب الفرعي ده · معدّل منها ' + edited + ' · نسخة التعديلات المنشورة: <b>' + HAD.version + '</b></p></div>';
-  if (!HAD.items.length) h += '<div class="card"><p class="mut">مفيش أحاديث متاحة للكتاب الفرعي ده.</p></div>';
-  HAD.items.forEach(function(it){
+    '<p class="mut" style="margin-top:8px">' + esc(colName) + ' · ' + list.length + ' حديث · معدّل ' + edited + ' · مضاف ' + addedN + ' · مشال ' + goneN + ' · نسخة النشر: <b>' + Math.max(Number(HAD.version) || 0, Number(HAD.xver) || 0) + '</b></p></div>';
+  if (!list.length) h += '<div class="card"><p class="mut">مفيش أحاديث متاحة للكتاب الفرعي ده.</p></div>';
+  list.forEach(function(it, i){
     var key = HAD.col + '/' + it.n;
-    var ov = HAD.ov[key];
+    var ov = it.add ? it.t : HAD.ov[key];
+    var more = S.hadMore === key;
     h += '<div class="card" style="padding:10px">' +
-      '<div class="row"><span class="pill">حديث ' + esc(it.n) + '</span>' + (ov ? '<span class="pill">معدّل</span>' : '') +
-      '<button class="b sec sm" type="button" data-act="had-reset" data-k="' + esc(key) + '">رجّع الأصلي</button></div>' +
-      '<textarea data-had="' + esc(key) + '" style="min-height:110px">' + esc(ov || it.t || '') + '</textarea></div>';
+      '<div class="row"><span class="pill">حديث ' + esc(it.n) + '</span>' +
+      (it.add ? '<span class="pill">مضاف</span>' : (ov ? '<span class="pill">معدّل</span>' : '')) +
+      '<span class="grow"></span>' +
+      '<button class="b sec sm" type="button" data-act="had-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="فوق">▲</button>' +
+      '<button class="b sec sm" type="button" data-act="had-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + ' aria-label="تحت">▼</button>' +
+      '<button class="b sec sm" type="button" data-act="had-more" data-k="' + esc(key) + '">' + (more ? 'أقل' : 'المزيد') + '</button></div>' +
+      (more ? '<div class="row" style="margin:6px 0 2px">' +
+        (it.add ? '' : '<button class="b sec sm" type="button" data-act="had-reset" data-k="' + esc(key) + '">رجّع الأصلي</button>') +
+        '<button class="b bad sm" type="button" data-act="had-del" data-i="' + i + '">شيل الحديث</button></div>' : '') +
+      '<textarea data-had="' + esc(key) + '" data-add="' + (it.add ? '1' : '') + '" style="min-height:110px">' + esc(ov || it.t || '') + '</textarea></div>';
   });
+  h += '<div class="card"><h3>أضف حديث</h3>' +
+    '<p class="mut">الحديث الجديد بيتضاف لآخر الكتاب الفرعي ده برقم ' + hadNextNumber() + '، وبعدها تقدر ترتّبه بـ▲▼.</p>' +
+    '<textarea id="had-new" style="min-height:110px" placeholder="نص الحديث"></textarea>' +
+    '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="had-add">إضافة</button></p></div>';
   h += '<div class="card"><p><button class="b" type="button" data-act="had-save">حفظ ونشر للتطبيق</button></p><p class="mut" id="had-msg"></p></div>';
   shell(h);
   var cs = document.getElementById('had-col');
@@ -766,27 +822,63 @@ function renderHadithEdit(){
   var bs = document.getElementById('had-book');
   if (bs) bs.onchange = function(){ HAD.book = Number(this.value) || 1; loadHadithBook(); };
 }
+function hadReadBoxes(){
+  var boxes = {};
+  Array.prototype.forEach.call(document.querySelectorAll('[data-had]'), function(el){
+    boxes[el.getAttribute('data-had')] = { v: String(el.value || '').trim(), add: el.getAttribute('data-add') === '1' };
+  });
+  return boxes;
+}
+function hadStashBoxes(){
+  var boxes = hadReadBoxes();
+  var byN = {};
+  HAD.items.forEach(function(it){ byN[HAD.col + '/' + it.n] = String(it.t || '').trim(); });
+  Object.keys(boxes).forEach(function(k){
+    var b = boxes[k];
+    if (b.add) {
+      (HAD.extra || []).forEach(function(x){
+        if (String(x.c) + '/' + String(x.n) === k && Number(x.b) === Number(HAD.book)) x.t = b.v;
+      });
+    } else {
+      if (!b.v || b.v === byN[k]) delete HAD.ov[k]; else HAD.ov[k] = b.v;
+    }
+  });
+}
 function saveHadithEdits(){
+  var c = HAD.col;
   var next = {};
   Object.keys(HAD.ov).forEach(function(k){ next[k] = HAD.ov[k]; });
   var byN = {};
-  HAD.items.forEach(function(it){ byN[HAD.col + '/' + it.n] = String(it.t || '').trim(); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-had]'), function(el){
-    var k = el.getAttribute('data-had');
-    var v = String(el.value || '').trim();
-    if (!v || v === byN[k]) delete next[k]; else next[k] = v;
+  HAD.items.forEach(function(it){ byN[c + '/' + it.n] = String(it.t || '').trim(); });
+  var boxes = hadReadBoxes();
+  var addedText = {};
+  Object.keys(boxes).forEach(function(k){
+    var b = boxes[k];
+    if (b.add) { addedText[k] = b.v; return; }
+    if (!b.v || b.v === byN[k]) delete next[k]; else next[k] = b.v;
   });
+  var extra = (HAD.extra || []).map(function(x){ return { c: String(x.c), b: Number(x.b), n: String(x.n), t: String(x.t || '') }; });
+  extra.forEach(function(x){
+    var k = x.c + '/' + x.n;
+    if (addedText[k] !== undefined) x.t = addedText[k];
+  });
+  extra = extra.filter(function(x){ return String(x.t || '').trim() !== ''; });
   var ver = (parseInt(HAD.version, 10) || 0) + 1;
+  var xver = (parseInt(HAD.xver, 10) || 0) + 1;
   var stamp = new Date().toISOString();
   var rows = [
     { key: 'app_hadith_overrides', value: JSON.stringify(next), updated_at: stamp },
-    { key: 'app_hadith_version', value: String(ver), updated_at: stamp }
+    { key: 'app_hadith_version', value: String(ver), updated_at: stamp },
+    { key: 'app_hadith_extra', value: JSON.stringify(extra), updated_at: stamp },
+    { key: 'app_hadith_gone', value: JSON.stringify(HAD.gone || []), updated_at: stamp },
+    { key: 'app_hadith_order', value: JSON.stringify(HAD.order || {}), updated_at: stamp },
+    { key: 'app_hadith_extra_version', value: String(xver), updated_at: stamp }
   ];
   toast('بيتم النشر…');
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
-    HAD.ov = next; HAD.version = ver;
-    toast('اتحفظ — ' + Object.keys(next).length + ' حديث معدّل. التطبيقات هتاخدها أول ما تفتح.');
-    renderHadithEdit();
+    HAD.ov = next; HAD.version = ver; HAD.extra = extra; HAD.xver = xver;
+    toast('اتحفظ ونُشر — التطبيقات هتاخده أول ما تفتح.');
+    return loadHadithBook();
   });
 }
 
@@ -4043,17 +4135,36 @@ function libImportRun(){
 }
 
 /* نشر كتاب واحد للتطبيق: بيحط باتشه فى app_library وبيزوّد رقم نسخة المكتبة */
+/* باتش الصفحات: بيقارن صفحات الكتاب المعدّلة بأصلها اللى جوه التطبيق،
+   وبيبعت الصفحات اللى اتغيرت بس. لو عدد الصفحات اتغير (زيادة/حذف) بنبعت الكتاب كله. */
+function libPatchFor(entry){
+  var orig = (S.libOrigDocs || {})[Number(entry.id)];
+  if (!orig || !orig.length || !entry.list || !entry.list.length) return null;
+  if (entry.list.length !== orig.length) return null;
+  var pages = {}, n = 0;
+  entry.list.forEach(function(pg, j){
+    var nv = String(pg.t || '').trim(), ov = String(orig[j] || '').trim();
+    if (nv !== ov) { pages[String(j + 1)] = nv; n++; }
+  });
+  return { pages: pages, count: n };
+}
+function libBookEntry(b, patch){
+  var out = { id: Number(b.id) };
+  if (patch) out.pages = patch.pages;
+  else out.list = b.list || [];
+  out.name = String(b.name || ''); out.author = String(b.author || '');
+  out.section = String(b.section || ''); out.src = String(b.src || ''); out.cover = String(b.cover || '');
+  return out;
+}
 function libPublishBook(entry){
   if (!entry) return Promise.resolve();
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_library')).then(function(rows){
     var row = (rows || []).filter(function(x){ return x.key === 'app_library'; })[0];
     var doc = row ? parseJson(row.value, { books: [] }) : { books: [] };
     doc.books = (doc.books || []).filter(function(b){ return Number(b.id) !== Number(entry.id); });
-    doc.books.push({
-      id: Number(entry.id), name: String(entry.name || ''), author: String(entry.author || ''),
-      section: String(entry.section || ''), src: String(entry.src || ''), cover: String(entry.cover || ''),
-      list: entry.list || []
-    });
+    var patch = libPatchFor(entry);
+    if (patch) doc.books.push(libBookEntry(entry, patch));
+    else doc.books.push(libBookEntry(entry, null));
     return rest('GET','app_settings?select=key,value&key=eq.app_config').then(function(r2){
       var rw = (r2 || []).filter(function(x){ return x.key === 'app_config'; })[0];
       var cfg = rw ? parseJson(rw.value, {}) : {};
@@ -4072,6 +4183,22 @@ function libPublishBook(entry){
 }
 
 /* الكتاب المفتوح: لو مش موجود كباتش، بنعمل نسخة قابلة للتعديل من محتواه المستورد */
+/* قسم الكتاب الحقيقى: من اللوحة، أو من مانيفست التطبيق لو الكتاب من التطبيق. */
+function libManifestSection(id){
+  var secs = S.libManifest || [];
+  for (var i = 0; i < secs.length; i++) {
+    var bs = secs[i].books || [];
+    for (var j = 0; j < bs.length; j++) {
+      if (Number(bs[j].id) === Number(id)) return String(secs[i].section || '');
+    }
+  }
+  return '';
+}
+function libBookSectionOf(id, b, doc){
+  var s = b ? String(b.section || '') : (doc ? String(doc.section || '') : '');
+  if (!s) s = libManifestSection(id);
+  return s;
+}
 function libEditEntry(){
   var id = Number(S.libEdit);
   if (!id) return null;
@@ -4081,7 +4208,8 @@ function libEditEntry(){
   if (!doc) return null;
   S.libExtra = S.libExtra || [];
   var entry = {
-    id: id, name: doc.name || '', author: doc.author || '', section: doc.section || '',
+    id: id, name: doc.name || '', author: doc.author || '',
+    section: String(doc.section || '') || libManifestSection(id),
     src: '', cover: '',
     list: (doc.pages || []).map(function(t, j){ return { p: j + 1, t: t }; })
   };
@@ -4102,18 +4230,32 @@ function libBookEditorCard(){
       '<p><button class="b sec" type="button" data-act="book-close">إغلاق</button></p></div>';
   }
   var name = b ? (b.name || '') : (doc ? (doc.name || '') : '');
-  var section = b ? (b.section || '') : (doc ? (doc.section || '') : '');
+  var section = libBookSectionOf(id, b, doc);
   var author = b ? (b.author || '') : (doc ? (doc.author || '') : '');
   var cover = b ? (b.cover || '') : '';
   var src = b ? (b.src || '') : '';
   var pages = b ? (b.list || []) : ((doc && doc.pages) ? doc.pages.map(function(t, j){ return { p: j + 1, t: t }; }) : []);
+  var origPages = (S.libOrigDocs || {})[id];
+  var patched = 0;
+  if (origPages && origPages.length === pages.length) {
+    pages.forEach(function(pg, j){ if (String(pg.t || '').trim() !== String(origPages[j] || '').trim()) patched++; });
+  }
+  var patchNote = origPages
+    ? (patched ? patched + ' صفحة معدّلة — بيتنشر الباتش بس' : 'مفيش صفحة متعدّلة — الباتش بيتشال لو مفيش تغيير')
+    : 'كتاب من اللوحة — بيتنشر كله';
   var h = '<div class="card" id="libbookedit-card"><div class="row"><div class="grow"><h3 style="margin:0">تعديل: ' + esc(name || '(من غير عنوان)') + '</h3>' +
-    '<p class="mut" style="margin:4px 0 0">' + pages.length + ' صفحة · ' + esc(section || 'من غير قسم') + (b ? '' : ' · من محتوى التطبيق') + '</p></div>' +
+    '<p class="mut" style="margin:4px 0 0">' + pages.length + ' صفحة · ' + esc(section || 'من غير قسم') + ' · ' + esc(patchNote) + '</p></div>' +
     '<button class="b sec sm" type="button" data-act="book-close">إغلاق</button></div>' +
     '<div class="row"><div class="grow"><label>العنوان</label><input id="be-name" value="' + esc(name) + '"></div>' +
     '<div class="grow"><label>المؤلف</label><input id="be-author" value="' + esc(author) + '"></div></div>' +
     '<label for="be-section">القسم</label><select id="be-section">' +
-      (S.libSecOrder || []).map(function(n){ return '<option value="' + esc(n) + '"' + (n === section ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      '<option value=""' + (section ? '' : ' selected') + '>بدون قسم</option>' +
+      (function(){
+        var secs = (S.libSecOrder || []).slice();
+        // قسم الكتاب الحقيقى لازم يبقى فى القايمة، حتى لو مش من أقسام اللوحة
+        if (section && secs.indexOf(section) < 0) secs.unshift(section);
+        return secs.map(function(n){ return '<option value="' + esc(n) + '"' + (n === section ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      })() +
     '</select>' +
     '<label for="be-cover">غلاف الكتاب (لينك)</label><input id="be-cover" dir="ltr" value="' + esc(cover) + '">' +
     '<label for="be-src">سطر المصدر</label><input id="be-src" value="' + esc(src) + '">' +
@@ -4234,7 +4376,7 @@ function publishLibrary(){
   if (!S.lib.names.length && !(S.libExtra || []).length && !(S.libSecOrder || []).length) { toast('مفيش حاجة تنشر', true); return; }
   var doc = libDoc();
   (S.libExtra || []).forEach(function(b){
-    doc.books.push({ id: Number(b.id), name: String(b.name || ''), author: String(b.author || ''), section: String(b.section || ''), src: String(b.src || ''), cover: String(b.cover || ''), list: b.list || [] });
+    doc.books.push(libBookEntry(b, libPatchFor(b)));
   });
   toast('بيتم النشر…');
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
@@ -4558,6 +4700,52 @@ document.addEventListener('click', function(ev){
     toast('رجعت للأصل — اضغط حفظ عشان يتنشر');
     return;
   }
+  if (a === 'had-more') {
+    hadStashBoxes();
+    S.hadMore = (S.hadMore === t.dataset.k) ? null : t.dataset.k;
+    return renderHadithEdit();
+  }
+  if (a === 'had-add') {
+    var nv = String((document.getElementById('had-new') || {}).value || '').trim();
+    if (!nv) { toast('اكتب نص الحديث', true); return; }
+    hadStashBoxes();
+    var num = hadNextNumber();
+    HAD.extra = (HAD.extra || []).slice();
+    HAD.extra.push({ c: HAD.col, b: Number(HAD.book), n: String(num), t: nv });
+    hadRememberOrder(hadList());
+    toast('اتضاف — اضغط «حفظ ونشر للتطبيق»');
+    return renderHadithEdit();
+  }
+  if (a === 'had-del') {
+    var dlist = hadList(), dit = dlist[Number(t.dataset.i)];
+    if (!dit) return;
+    if (!window.confirm('تشيل الحديث ' + dit.n + ' من الكتاب الفرعي ده؟')) return;
+    hadStashBoxes();
+    var key0 = HAD.col + '/' + dit.n;
+    if (dit.add) {
+      HAD.extra = (HAD.extra || []).filter(function(x){
+        return !(String(x.c) === String(HAD.col) && Number(x.b) === Number(HAD.book) && String(x.n) === String(dit.n));
+      });
+    } else {
+      HAD.gone = (HAD.gone || []).slice();
+      if (HAD.gone.indexOf(key0) < 0) HAD.gone.push(key0);
+    }
+    var dl = dlist.filter(function(x){ return String(x.n) !== String(dit.n); });
+    if (dl.length) hadRememberOrder(dl);
+    else if (HAD.order) delete HAD.order[HAD.col + '/' + HAD.book];
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderHadithEdit();
+  }
+  if (a === 'had-up' || a === 'had-down') {
+    var hi = Number(t.dataset.i), hj = hi + (a === 'had-up' ? -1 : 1);
+    hadStashBoxes();
+    var hl = hadList();
+    if (hj < 0 || hj >= hl.length) return;
+    var tmpH = hl[hi]; hl[hi] = hl[hj]; hl[hj] = tmpH;
+    hadRememberOrder(hl);
+    toast('الترتيب اتغير — اضغط «حفظ ونشر للتطبيق»');
+    return renderHadithEdit();
+  }
   if (a === 'taf-open') { return openTafsirEditor(); }
   if (a === 'taf-save') { try { return saveTafsirEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'taf-reset') {
@@ -4840,6 +5028,10 @@ document.addEventListener('click', function(ev){
         S.libEditLoading = false;
         S.libEditPages = (doc && doc.pages) ? doc.pages : null;
         S.libEditDoc = doc || null;
+        if (doc && doc.pages) {
+          S.libOrigDocs = S.libOrigDocs || {};
+          S.libOrigDocs[bid] = doc.pages.slice();
+        }
         renderLibrary();
       });
       return;
@@ -4865,7 +5057,8 @@ document.addEventListener('click', function(ev){
     if (!bk) return;
     bk.name = String((document.getElementById('be-name') || {}).value || '').trim();
     bk.author = String((document.getElementById('be-author') || {}).value || '').trim();
-    bk.section = String((document.getElementById('be-section') || {}).value || '').trim();
+    var secSel = document.getElementById('be-section');
+    bk.section = secSel ? String(secSel.value || '').trim() : String(bk.section || '');
     bk.cover = String((document.getElementById('be-cover') || {}).value || '').trim();
     bk.src = String((document.getElementById('be-src') || {}).value || '').trim();
     toast('بيتنشر…');
