@@ -3899,6 +3899,8 @@ function libAllSections(){
   (S.libSections || []).forEach(add);
   (S.libExtra || []).forEach(function(b){ add(b.section); });
   (((S.cfg || {}).doc || {}).library_sections || []).forEach(function(e){ add(e.key || e.label); });
+  // أى قسم اتضاف من اللوحة بيفضل موجود حتى لو لسه من غير كتب
+  (S.libSecOrder || []).forEach(add);
   return names;
 }
 function libSecState(){
