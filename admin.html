@@ -2388,7 +2388,7 @@ function cfgEditionPages(){
       '<input id="' + id + '" data-edpages="' + e[0] + '" dir="ltr" placeholder="https://" value="' + esc(pages[e[0]] || '') + '">';
   }).join('');
   return rows +
-    '<p class="mut">سيب الخانة فاضية والتطبيق هيجيب الصفحات من مكانه الأصلى. لو حطيت لينك مجلد الصفحات — من قسم الملفات، مجلد mushaf — التطبيق هيجيب الصفحات من عندك. نسخة «حفص — مجمع الملك فهد» صفحاتها جوه التطبيق مش بتتنزّل.</p>';
+    '<p class="mut">سيب الخانة فاضية والتطبيق هيستورد الصفحات من مكانه الأصلى. لو حطيت لينك مجلد الصفحات — من قسم الملفات، مجلد mushaf — التطبيق هيستورد الصفحات من عندك. نسخة «حفص — مجمع الملك فهد» صفحاتها جوه التطبيق مش بتتنزّل.</p>';
 }
 var CFG_MORE = [['papers','خلفية الصفحة'],['editions','نسخ المصحف'],['tafsir','التفسير'],['khatma','تذكير ورد الختمة'],['kahf','تذكير سورة الكهف']];
 /* ألوان الواجهة: مفتاح ← [التسمية، لون النهار، لون الليل]. القيم دى هى الافتراضى بالحرف. */
@@ -2922,10 +2922,10 @@ function pdSeriesBlock(i){
   var h = '<div style="margin-top:10px;border-top:1px dashed #e2d8c6;padding-top:8px">' +
     '<div class="row"><b style="font-size:13px">الحلقات والترتيب</b><span class="grow"></span>' +
     '<span class="pill">' + l.length + ' سلسلة</span>' +
-    (pdCard.feed ? '<button class="b sec sm" type="button" data-act="pd-import" data-i="' + i + '">جيب الحلقات من الرابط</button>' : '') +
+    (pdCard.feed ? '<button class="b sec sm" type="button" data-act="pd-import" data-i="' + i + '">استيراد الحلقات من الرابط</button>' : '') +
     '</div>';
   h += '<p class="mut" style="margin:6px 0 0">ترتيب الحلقات هنا هو ترتيب ظهورها في التطبيق. ▲▼ بيحرّكوا الحلقة فوق وتحت، × بيحذفها، وكل خانة (رقم/عنوان/رابط) بتتعدّل بالكتابة. لو فيه حلقات معرّفة هنا، هي المصدر والتطبيق مش بيقرا الـRSS.</p><div style="margin-top:6px">';
-  if (!l.length) h += '<p class="mut">مفيش حلقات لسه — «جيب الحلقات من الرابط» أو «+ سلسلة».</p>';
+  if (!l.length) h += '<p class="mut">مفيش حلقات لسه — «استيراد الحلقات من الرابط» أو «+ سلسلة».</p>';
   l.forEach(function(s, si){
     if (!Array.isArray(s.episodes)) s.episodes = [];
     h += '<div class="card" style="padding:8px;background:#fbf8f3">' +
@@ -2964,7 +2964,7 @@ function pdLoadFeed(i){
   if (!pd.feed) { box.innerHTML = '<p class="mut" style="margin:6px 0 0">مفيش رابط RSS للبودكاست ده.</p>'; return; }
   var cached = PD_FEED[pd.feed];
   if (cached) { pdDrawFeed(i, box, cached); return; }
-  box.innerHTML = '<p class="mut" style="margin:6px 0 0">بيجيب حلقات الرابط…</p>';
+  box.innerHTML = '<p class="mut" style="margin:6px 0 0">بيستورد حلقات الرابط…</p>';
   fetch(pd.feed, { cache: 'no-store' })
     .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(txt){
@@ -2998,7 +2998,7 @@ async function pdImport(i, btn){
   var pd = (S.cfg.doc.podcasts || [])[i];
   if (!pd || !pd.feed) return;
   var old = btn.textContent;
-  btn.disabled = true; btn.textContent = 'بيجيب…';
+  btn.disabled = true; btn.textContent = 'بيستورد…';
   try {
     var r = await fetch(pd.feed, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -3788,7 +3788,7 @@ function filesLoad(){
     filesPaint();
   }).catch(function(e){
     var b2 = document.getElementById('files-list');
-    if (b2) b2.innerHTML = '<p class="mut">مش قادر أجيب الملفات: ' + esc((e && e.message) || 'خطأ') + '</p>';
+    if (b2) b2.innerHTML = '<p class="mut">مش قادر أستورد الملفات: ' + esc((e && e.message) || 'خطأ') + '</p>';
   });
 }
 function filesPaint(){
@@ -4815,9 +4815,9 @@ document.addEventListener('click', function(ev){
     return renderConfig();
   }
   if (a === 'site-refresh') {
-    toast('بيجيب آخر إصدار…');
+    toast('بيستورد آخر إصدار…');
     return fetchLatestRelease().then(function(rel){
-      if (!rel) { toast('مش قادر أجيب الإصدارات من GitHub', true); return; }
+      if (!rel) { toast('مش قادر أستورد الإصدارات من GitHub', true); return; }
       S.site.version = rel.version;
       S.site.sizeMb = rel.sizeMb;
       S.site.url = rel.url;
