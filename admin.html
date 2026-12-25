@@ -3926,18 +3926,25 @@ function libSectionsCard(){
     '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، وشيل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل لما تضيف كتاب وتختار «قسم جديد…».</p>';
   S.libSecOrder.forEach(function(n, i){
     var cnt = (S.libExtra || []).filter(function(b){ return String(b.section || '') === n; }).length;
+    var inApp = (S.libSections || []).indexOf(n) >= 0;
+    var del = inApp
+      ? '<span class="pill" title="القسم جوه التطبيق — استخدم «ظاهر» لإخفائه">فى التطبيق</span>'
+      : (cnt
+          ? '<span class="pill" title="فيه كتب — انقل الكتب لقسم تانى الأول">فيه كتب</span>'
+          : '<button class="b bad sm" type="button" data-act="lsec-del" data-i="' + i + '">حذف</button>');
     h += '<div class="row" data-secrow="' + i + '" style="margin:5px 0">' +
       '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-secon="' + i + '"' + (S.libSecOn[n] === false ? '' : ' checked') + '> ظاهر</label>' +
       '<div class="grow"><input data-secname="' + i + '" value="' + esc(n) + '" readonly>' +
       (cnt ? '<div class="mut" style="margin:4px 0 0">' + cnt + ' كتاب من اللوحة</div>' : '') + '</div>' +
       '<button class="b sec sm" type="button" data-act="lsec-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
       '<button class="b sec sm" type="button" data-act="lsec-down" data-i="' + i + '"' + (i === S.libSecOrder.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      del +
       '</div>';
   });
   h += '<div class="row" style="margin:12px 0 0;align-items:flex-end">' +
     '<div class="grow"><label for="sec-new">قسم جديد</label><input id="sec-new" placeholder="اسم القسم"></div>' +
     '<button class="b sec" type="button" data-act="lsec-add">إضافة قسم</button></div>';
-  return h + '<p class="mut" style="margin:10px 0 0">الحفظ بـ«نشر للتطبيق».</p></div>';
+  return h + '<p class="mut" style="margin:10px 0 0">الحفظ بـ«نشر للتطبيق». الأقسام اللى جوه التطبيق مينفعش تتحذف — تخفيها بـ«ظاهر». والقسم اللى فيه كتب لازم تنقل كتبه الأول، عشان مفيش كتاب يضيع.</p></div>';
 }
 
 function libExtraCard(){
@@ -4502,6 +4509,19 @@ document.addEventListener('click', function(ev){
     var bCover = String((document.getElementById('bk-cover') || {}).value || '').trim();
     S.libExtra.push({ id: nid, name: bName, author: bAuthor, section: bSec, src: '', cover: bCover, list: parts.map(function(t, k){ return { p: k + 1, t: t }; }) });
     toast('اتضاف — اضغط «نشر للتطبيق» عشان يوصل.');
+    return renderLibrary();
+  }
+  if (a === 'lsec-del') {
+    libSecState();
+    var di = Number(t.dataset.i), dn = S.libSecOrder[di];
+    if (!dn) return;
+    if ((S.libSections || []).indexOf(dn) >= 0) { toast('القسم ده جوه التطبيق — تقدر تخفيه بدل ما تحذفه', true); return; }
+    var dbooks = (S.libExtra || []).filter(function(b){ return String(b.section || '') === dn; }).length;
+    if (dbooks) { toast('فيه ' + dbooks + ' كتاب — انقلهم لقسم تانى الأول', true); return; }
+    if (!window.confirm('حذف قسم «' + dn + '»؟ القسم فاضى من الكتب، فمفيش أى كتاب هيتمسح.')) return;
+    S.libSecOrder.splice(di, 1);
+    delete S.libSecOn[dn];
+    toast('اتحذف قسم «' + dn + '» — اضغط «نشر للتطبيق»');
     return renderLibrary();
   }
   if (a === 'lsec-add') {
