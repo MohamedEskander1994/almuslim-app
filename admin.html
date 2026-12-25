@@ -54,6 +54,10 @@ input[type=checkbox]{width:auto;accent-color:var(--gold2)}
 .epbtns{display:flex;gap:6px;align-items:center;padding-bottom:1px}
 @media (max-width:680px){
   .eprow{grid-template-columns:68px minmax(0,1fr)}
+  /* أزرار ▲▼× تفضل مع بعض فى سطر واحد تحت الخانات */
+  .eprow .epbtns{grid-column:1/-1;justify-content:flex-start;flex-wrap:nowrap}
+  .serow{grid-template-columns:minmax(0,1fr) 34px 34px auto;gap:4px}
+  .serow .b{padding:6px 7px}
   .eprow .epurl{grid-column:1 / -1}
   .eprow .epbtns{grid-column:1 / -1; justify-content:flex-start}
 }
@@ -966,7 +970,6 @@ function loadAdhkar(){
 }
 function renderAdhkar(){
   if (S.openCat) return renderItems();
-  var adhkarDefaults = (S.cfg && S.cfg.doc) ? cfgAdhkarCard() : '';
   var secCards = S.cats.map(function(c, i){
     var n = S.items.filter(function(x){ return x.category_id === c.id; }).length;
     return '<div class="card acat" data-cat="' + esc(c.id) + '"><div class="row"><h3 class="grow" style="margin:0">' + esc(c.title) + '</h3><span class="pill' + (c.active?'':' off') + '">' + (c.active?'ظاهر':'مخفي') + '</span>' +
@@ -991,7 +994,6 @@ function renderAdhkar(){
   h += adhkarIconsCard();
   h += adhkarHintsCard();
   h += adhkarPublishCard();
-  h += adhkarDefaults;
   h += secCards;
   h += newCard;
 
@@ -2203,17 +2205,19 @@ function saveAppDefaults(){
     khatma[k] = Math.max(0, Math.min(100, parseInt(el ? el.value : 0, 10) || 0));
   });
   var hidden = [];
-  Array.prototype.forEach.call(document.querySelectorAll('[data-lib]'), function(el){
+  var libEls = document.querySelectorAll('[data-lib]');
+  Array.prototype.forEach.call(libEls, function(el){
     if (!el.checked) hidden.push(Number(el.getAttribute('data-lib')));
   });
   var nextVersion = (parseInt(appSetting(o,'app_defaults_version'), 10) || 0) + 1;
   var stamp = new Date().toISOString();
   var rows = [
     { key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp },
-    { key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp },
     { key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp },
     { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
   ];
+  // الكتب المخفية بتتكتب بس لو القايمة ظهرت فعلاً — لو التحميل فشل منمسحش القديم
+  if (libEls.length) rows.push({ key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp });
   toast('بيتم الحفظ…');
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')
     .then(function(){
@@ -2351,7 +2355,8 @@ var CFG_APP = {
 };
 var CFG_METHODS = [['egypt','الهيئة المصرية العامة للمساحة'],['umm_alqura','أم القرى'],['mwl','رابطة العالم الإسلامي'],['isna','أمريكا الشمالية (ISNA)'],['karachi','كراتشي'],['dubai','دبي'],['kuwait','الكويت'],['qatar','قطر'],['turkey','تركيا'],['singapore','سنغافورة'],['tehran','طهران']];
 var CFG_PRAYERS = [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
-var CFG_RECITERS = [['Alafasy_128kbps','مشاري العفاسي'],['Husary_128kbps','محمود خليل الحصري'],['Minshawy_Murattal_128kbps','محمد صديق المنشاوي'],['Abdul_Basit_Murattal_192kbps','عبدالباسط عبدالصمد'],['Abdurrahmaan_As-Sudais_192kbps','عبدالرحمن السديس'],['MaherAlMuaiqly128kbps','ماهر المعيقلي'],['Yasser_Ad-Dussary_128kbps','ياسر الدوسري'],['Nasser_Alqatami_128kbps','ناصر القطامي'],['Hudhaify_128kbps','علي الحذيفي'],['Husary_Mujawwad_64kbps','الحصري مجوّد'],['Minshawy_Teacher_128kbps','المنشاوي معلّم'],['Ghamadi_40kbps','سعد الغامدي']];
+// قايمة القراء واحدة للاتنين — منعاً لتلخبط القارئ الافتراضى
+var CFG_RECITERS = RECITERS;
 var CFG_TAFSIR = [['ar-tafsir-muyassar','التفسير الميسر'],['ar-tafseer-al-saddi','تفسير السعدي'],['ar-tafsir-al-wasit','التفسير الوسيط'],['ar-tafsir-al-baghawi','تفسير البغوي'],['ar-tafsir-al-tabari','تفسير الطبري'],['ar-tafseer-al-qurtubi','تفسير القرطبي'],['ar-tafsir-ibn-kathir','تفسير ابن كثير']];
 var CFG_FONTS = [['kfgqpc','خط مجمع الملك فهد (عثماني)'],['amiri','أميري نسخ']];
 var CFG_PAPERS = [['white','أبيض ناصع'],['cream','ورق كريمي'],['parchment','ورق دافئ'],['green','أخضر هادي'],['grey','رمادي فاتح']];
