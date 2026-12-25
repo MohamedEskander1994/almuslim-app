@@ -2918,12 +2918,14 @@ function pdEp(i, si, ei, f, v){
 function pdSeriesBlock(i){
   var l = pdList(i);
   if (!l) return '';
-  var open = S.pdOpen === i;
-  var h = '<div class="row" style="margin-top:6px"><button class="b sec sm" type="button" data-act="pd-series" data-i="' + i + '">' +
-    (open ? '▲ إخفاء السلاسل' : '▼ السلاسل والحلقات') + ' (' + l.length + ')</button></div>';
-  if (!open) return h;
-  h += '<p class="mut" style="margin:6px 0 0">لو مليت سلاسل هنا، دى بتبقى المصدر فى التطبيق (والترتيب زى ما هو من فوق لتحت)، ولو فاضية التطبيق بيقرا الـRSS.</p><div style="margin-top:6px">';
-  if (!l.length) h += '<p class="mut">مفيش سلاسل لسه.</p>';
+  var pdCard = (S.cfg.doc.podcasts || [])[i] || {};
+  var h = '<div style="margin-top:10px;border-top:1px dashed #e2d8c6;padding-top:8px">' +
+    '<div class="row"><b style="font-size:13px">الحلقات والترتيب</b><span class="grow"></span>' +
+    '<span class="pill">' + l.length + ' سلسلة</span>' +
+    (pdCard.feed ? '<button class="b sec sm" type="button" data-act="pd-import" data-i="' + i + '">جيب الحلقات من الرابط</button>' : '') +
+    '</div>';
+  h += '<p class="mut" style="margin:6px 0 0">ترتيب الحلقات هنا هو ترتيب ظهورها في التطبيق. ▲▼ بيحرّكوا الحلقة فوق وتحت، × بيحذفها، وكل خانة (رقم/عنوان/رابط) بتتعدّل بالكتابة. لو فيه حلقات معرّفة هنا، هي المصدر والتطبيق مش بيقرا الـRSS.</p><div style="margin-top:6px">';
+  if (!l.length) h += '<p class="mut">مفيش حلقات لسه — «جيب الحلقات من الرابط» أو «+ سلسلة».</p>';
   l.forEach(function(s, si){
     if (!Array.isArray(s.episodes)) s.episodes = [];
     h += '<div class="card" style="padding:8px;background:#fbf8f3">' +
@@ -2945,7 +2947,79 @@ function pdSeriesBlock(i){
     h += '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="pd-e-add" data-i="' + i + '" data-s="' + si + '">+ حلقة</button></p></div>';
   });
   h += '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="pd-s-add" data-i="' + i + '">+ سلسلة</button></p></div>';
+  h += '<div class="pdfeed" id="pd-feed-' + i + '"></div></div>';
+  setTimeout(function(){ pdLoadFeed(i); }, 0);
   return h;
+}
+
+/* ---------------- حلقات البودكاست من الـRSS ----------------
+   اللوحة بتقرا الفيد بنفسها وتعرض الحلقات الحقيقية اللي التطبيق شايفها،
+   وبزرار واحد بتحوّلها لقايمة قابلة للترتيب/الحذف/التعديل. */
+var PD_FEED = {};
+function pdFmt(n){ return String(n).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(c)); }); }
+function pdLoadFeed(i){
+  var pd = (S.cfg.doc.podcasts || [])[i];
+  var box = document.getElementById('pd-feed-' + i);
+  if (!pd || !box) return;
+  if (!pd.feed) { box.innerHTML = '<p class="mut" style="margin:6px 0 0">مفيش رابط RSS للبودكاست ده.</p>'; return; }
+  var cached = PD_FEED[pd.feed];
+  if (cached) { pdDrawFeed(i, box, cached); return; }
+  box.innerHTML = '<p class="mut" style="margin:6px 0 0">بيجيب حلقات الرابط…</p>';
+  fetch(pd.feed, { cache: 'no-store' })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function(txt){
+      var xml = new DOMParser().parseFromString(txt, 'text/xml');
+      var items = Array.prototype.slice.call(xml.querySelectorAll('item')).map(function(it, k){
+        var tt = it.querySelector('title');
+        var enc = it.querySelector('enclosure');
+        return { title: tt ? tt.textContent.trim() : '', number: k + 1, url: enc ? (enc.getAttribute('url') || '') : '' };
+      }).filter(function(e){ return e.url; });
+      PD_FEED[pd.feed] = items;
+      pdDrawFeed(i, box, items);
+    })
+    .catch(function(){
+      box.innerHTML = '<p class="mut" style="margin:6px 0 0">الرابط ده مش بيسمح للوحة تقرا حلقاته من المتصفح — ضيفها بـ«+ حلقة».</p>';
+    });
+}
+function pdDrawFeed(i, box, items){
+  if (!items || !items.length) { box.innerHTML = '<p class="mut" style="margin:6px 0 0">الرابط مفيهوش حلقات.</p>'; return; }
+  var h = '<p class="mut" style="margin:6px 0 0">دى حلقات الرابط زي ما التطبيق بيقراها (' + pdFmt(items.length) + ' حلقة):</p>' +
+    '<div class="pdfeedlist">';
+  items.slice(0, 40).forEach(function(e, k){
+    h += '<div class="pdfeedrow"><span class="pdfeednum">' + pdFmt(k + 1) + '</span><span class="pdfeedtitle">' + esc(e.title) + '</span></div>';
+  });
+  if (items.length > 40) h += '<p class="mut" style="margin:4px 0 0">و' + pdFmt(items.length - 40) + ' حلقة كمان…</p>';
+  h += '</div><p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="pd-take" data-i="' + i + '">حوّلها لقايمة قابلة للترتيب</button></p>';
+  box.innerHTML = h;
+}
+
+/** بيقرا حلقات البودكاست من رابط الـRSS بتاعه ويحطها قايمة قابلة للترتيب. */
+async function pdImport(i, btn){
+  var pd = (S.cfg.doc.podcasts || [])[i];
+  if (!pd || !pd.feed) return;
+  var old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'بيجيب…';
+  try {
+    var r = await fetch(pd.feed, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    var items = Array.prototype.slice.call(xml.querySelectorAll('item'));
+    var eps = items.map(function(it, k){
+      var tt = it.querySelector('title');
+      var enc = it.querySelector('enclosure');
+      return { title: tt ? tt.textContent.trim() : '', number: k + 1, url: enc ? (enc.getAttribute('url') || '') : '' };
+    }).filter(function(e){ return e.url; });
+    if (!eps.length) throw new Error('empty');
+    var l = pdList(i);
+    l.length = 0;
+    l.push({ name: pd.name || '', order: 1, episodes: eps });
+    S.pdOpen = i;
+    toast('اتجابت ' + eps.length + ' حلقة');
+    renderConfig();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = old;
+    toast('الرابط ده مش بيسمح للوحة تقرا حلقاته — ضيفها بـ«+ حلقة»', true);
+  }
 }
 
 // شيوخ «الصوتيات»: الاسم + مجلد السورات على mp3quran + الحجم بالبايت
@@ -3086,6 +3160,8 @@ function cfgPodcastsCard(){
   h += '</div>';
   return h;
 }
+
+(function(){ var st = document.createElement('style'); st.textContent = '.pdfeedlist{margin-top:6px;max-height:260px;overflow:auto;border:1px solid #e6ddcb;border-radius:10px;background:#fffdf8}' + '.pdfeedrow{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-bottom:1px solid #f0e9db;font-size:12.5px}' + '.pdfeedrow:last-child{border-bottom:0}' + '.pdfeednum{color:#a9873f;font-weight:700;min-width:24px}' + '.pdfeedtitle{color:#3a3226}'; (document.head || document.documentElement).appendChild(st); })();
 
 /* ---------------- الثيمات ---------------- */
 function thDef(id, key, mode){
@@ -5010,6 +5086,25 @@ document.addEventListener('click', function(ev){
     sl2.push({ id: sid, name: sn, server: sserver, bytes: sbytes, on: true });
     S.cfg.doc.sheikhs = sl2;
     return renderConfig();
+  }
+  if (a === 'pd-take') {
+    try { cfgCollect(); } catch (e) {}
+    var pti = Number(t.dataset.i);
+    var ptd = (S.cfg.doc.podcasts || [])[pti];
+    if (!ptd) return;
+    var items = PD_FEED[ptd.feed] || [];
+    if (!items.length) { toast('مفيش حلقات مقروءة من الرابط', true); return; }
+    var ptl = pdList(pti);
+    ptl.length = 0;
+    ptl.push({ name: ptd.name || '', order: 1, episodes: items.map(function(e){ return { title: e.title, number: e.number, url: e.url }; }) });
+    S.pdOpen = pti;
+    toast('اتحوّلت ' + items.length + ' حلقة لقايمة');
+    return renderConfig();
+  }
+  if (a === 'pd-import') {
+    try { cfgCollect(); } catch (e) {}
+    pdImport(Number(t.dataset.i), t);
+    return;
   }
   if (a === 'pd-series') {
     try { cfgCollect(); } catch (e) {}
