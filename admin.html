@@ -574,6 +574,7 @@ function goNav(key){
   var hit = PANEL_NAV.filter(function(x){ return x[0] === key; })[0];
   if (!hit) return;
   S.nav = hit[0]; S.currentSection = hit[0]; S.view = 'group'; S.pageAnim = '';
+  S.onlyCard = hit[4] || null;
   S.lastByGroup = S.lastByGroup || {}; S.lastByGroup[groupOfNav(hit[0]) || ''] = hit[0];
   S.openCat = null; S.openSec = null; S.editItem = null;
   S.anchor = null;
@@ -631,6 +632,14 @@ function shell(inner){
   if (keepY >= 0) { try { window.scrollTo(0, keepY); } catch (e) {} }
   else if (!S.anchor) { try { window.scrollTo(0, 0); } catch (e) {} }
   arabizeDigits(main);
+  var onlyId = S.onlyCard || null; S.onlyCard = null;
+  if (onlyId) {
+    var pg = main.querySelector('.gpage');
+    if (pg) Array.prototype.forEach.call(pg.querySelectorAll('.card'), function(c){
+      if (c.id && c.id !== onlyId) c.style.display = 'none';
+    });
+    S.anchor = onlyId;
+  }
   var oldBar = document.getElementById('savebar');
   if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
   if (saveAct) {
