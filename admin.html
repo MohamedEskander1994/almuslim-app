@@ -479,14 +479,14 @@ var PANEL_NAV = [
   ['nav-papers','الورق','config','papers','cfgsec-papers'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
-  ['nav-khatma','الختمة','config','khatma','cfgsec-khatma'],
+  ['nav-khatma','الختمة','app','','cfgsec-khatma'],
   ['nav-audio','الشيوخ والصوتيات','config','audio','cfgsec-audio'],
   ['nav-prayer','الصلاة والأذان','config','prayer','cfgsec-prayer'],
-  ['nav-prefs','افتراضيات المواقيت','config','prefs','cfgsec-prefs'],
+  ['nav-prefs','افتراضيات المواقيت','app','','cfgsec-prefs'],
   ['nav-adhkar','الأذكار','adhkar','',''],
-  ['nav-tasbeeh','المسبحة','config','tasbih','cfgsec-tasbih'],
+  ['nav-tasbeeh','المسبحة','app','','cfgsec-tasbih'],
   ['nav-library','المكتبة','library','',''],
-  ['nav-libhidden','كتب مخفية','config','libhidden','cfgsec-libhidden'],
+  ['nav-libhidden','كتب مخفية','app','','cfgsec-libhidden'],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
   ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
   ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
@@ -3318,6 +3318,7 @@ function renderConfig(){
 }
 
 function cfgCollect(){
+  try { if (typeof libTafsirCollect === 'function') libTafsirCollect(); } catch (e) {}
   Array.prototype.forEach.call(document.querySelectorAll('[data-cfg]'), function(row){
     var kind = row.getAttribute('data-cfg'), i = Number(row.getAttribute('data-i'));
     var list = cfgListOf(kind);
@@ -4010,9 +4011,31 @@ function loadLibrary(){
     renderLibrary();
   });
 }
+/* سطر التفسير فى المكتبة: إظهار/إخفاء + غلاف — بيتحفظ فى نصوص التطبيق */
+function libTafsirCard(){
+  var st = ((S.cfg || {}).doc || {}).strings || {};
+  var hidden = String(st['tafsir_row'] || '') === 'off';
+  var cover = String(st['tafsir_cover'] || '');
+  return '<div class="card" id="libtafsir-card"><h3>سطر التفسير فى المكتبة</h3>' +
+    '<p class="mut">السطر اللى بيفتح التفاسير السبعة جوه المكتبة. تقدر تخفيه أو تحط له غلاف.</p>' +
+    '<label class="row" style="font-weight:400"><input type="checkbox" id="tf-hidden"' + (hidden ? ' checked' : '') + '> إخفاء السطر من المكتبة</label>' +
+    '<label for="tf-cover">غلاف السطر (لينك صورة — اختيارى)</label>' +
+    '<input id="tf-cover" dir="ltr" value="' + esc(cover) + '" placeholder="https://…/tafsir.jpg">' +
+    '<p class="mut">فاضى = أيقونة المصحف المذهبة.</p></div>';
+}
+function libTafsirCollect(){
+  var hid = document.getElementById('tf-hidden');
+  var cov = document.getElementById('tf-cover');
+  if (!hid && !cov) return;
+  S.cfg = S.cfg || { doc: {} };
+  S.cfg.doc.strings = S.cfg.doc.strings || {};
+  S.cfg.doc.strings['tafsir_row'] = (hid && hid.checked) ? 'off' : '';
+  S.cfg.doc.strings['tafsir_cover'] = cov ? String(cov.value || '').trim() : '';
+}
 function renderLibrary(){
   var h = '';
   h += libSectionsCard();
+  h += libTafsirCard();
   h += libBookEditorCard();
   h += libBooksCard();
   h += libExtraCard();
