@@ -4009,7 +4009,10 @@ function libImportCard(){
     h += '<p class="mut"><b>' + esc(st.msg || 'شغال…') + '</b>' + (st.total ? ' · ' + st.done + ' من ' + st.total : '') + '</p>' +
       '<p><button class="b bad" type="button" data-act="lib-import-stop">وقّف</button></p>';
   } else {
-    h += '<p><button class="b" type="button" data-act="lib-import">استيراد محتوى الكتب</button></p>' +
+    h += '<label for="lib-import-file">ملف محتوى الكتب (library-content.json)</label>' +
+      '<input id="lib-import-file" type="file" accept=".json,application/json">' +
+      '<p style="margin:10px 0 0"><button class="b" type="button" data-act="lib-import">استيراد من الملف</button></p>' +
+      '<p class="mut" style="margin:6px 0 0">نزّل ملف المحتوى على تليفونك الأول، وبعدها اختاره من هنا. الملف بيترفع كتاب كتاب، ولو وقف يكمّل من مكانه.</p>' +
       (st && st.msg ? '<p class="mut">' + esc(st.msg) + '</p>' : '');
   }
   return h + '</div>';
@@ -4017,12 +4020,24 @@ function libImportCard(){
 
 function libImportRun(){
   if (S.libImport && S.libImport.running) return;
-  S.libImport = { running:true, done:0, total:0, msg:'بينزّل ملف المحتوى…', stop:false };
+  var fileEl = document.getElementById('lib-import-file');
+  var file = fileEl && fileEl.files && fileEl.files[0];
+  if (!file) { toast('اختار ملف المحتوى الأول', true); return; }
+  S.libImport = { running:true, done:0, total:0, msg:'بيقرا الملف…', stop:false };
   renderLibrary();
   var have = {};
+  var readDoc = new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){
+      try { resolve(JSON.parse(String(fr.result))); }
+      catch (e) { reject(new Error('الملف مش مقروء — تأكد إنه library-content.json الصح')); }
+    };
+    fr.onerror = function(){ reject(new Error('مش قادر أقرا الملف من التليفون')); };
+    fr.readAsText(file);
+  });
   guard(rest('GET','content_files?select=path,bytes,deleted&path=like.data/library*')).then(function(rows){
     (rows || []).forEach(function(r){ if (!r.deleted) have[r.path.replace(/^data\//, '')] = Number(r.bytes) || 0; });
-    return fetch(LIB_CONTENT_URL).then(function(r){ if (!r.ok) throw new Error('مش قادر أجيب ملف المحتوى'); return r.json(); });
+    return readDoc;
   }).then(function(doc){
     var books = (doc && doc.books) || [];
     S.libImport.total = books.length;
@@ -4041,15 +4056,18 @@ function libImportRun(){
     return chain;
   }).then(function(){
     if (S.libImport && S.libImport.stop) { S.libImport.running = false; S.libImport.msg = 'اتوقف — دوس تانى يكمّل'; toast('اتوقف الاستيراد'); renderLibrary(); return; }
-    return publishContent().then(function(){
-      S.libImport.running = false;
-      S.libImport.msg = 'خلص — ' + S.libImport.done + ' كتاب على السيرفر';
-      toast('خلص استيراد محتوى الكتب');
-      renderLibrary();
-    });
+    var v = Number((S.content && S.content.state && S.content.state.version) || 0) + 1;
+    return guard(rest('PATCH','content_state?id=eq.1', { version: v, published_at: new Date().toISOString() }))
+      .then(function(){ return rest('PATCH','content_files?version=eq.0', { version: v }); })
+      .then(function(){
+        S.libImport.running = false;
+        S.libImport.msg = 'خلص — ' + S.libImport.done + ' من ' + S.libImport.total + ' كتاب على السيرفر';
+        toast('خلص استيراد محتوى الكتب');
+        renderLibrary();
+      });
   }).catch(function(e){
     if (S.libImport) { S.libImport.running = false; S.libImport.msg = ''; }
-    toast('الاستيراد وقف: ' + ((e && e.message) || 'خطأ'), true);
+    toast('الاستيراد وقف. اتأكد إنك اختارت ملف library-content.json الصح وإن النت شغال، وبعدين دوس تانى — هيكمّل من مكانه.', true);
     renderLibrary();
   });
 }
