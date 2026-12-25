@@ -508,6 +508,9 @@ var PANEL_NAV = [
   ['nav-features','تشغيل الميزات','config','features','cfgsec-features'],
   ['nav-files','الملفات','config','files','cfgsec-files'],
   ['nav-stats','الإحصائيات','stats','',''],
+  ['nav-qibla','القبلة','config','qibla','cfgsec-qibla'],
+  ['nav-drive','النسخ الاحتياطى','config','drive','cfgsec-drive'],
+  ['nav-cloud','الحساب والمزامنة','config','cloud','cfgsec-cloud'],
   ['nav-account','كلمة السر','account','','']
 ];
 
@@ -523,11 +526,11 @@ var PNAV_ICONS = {
 /* المجموعات الست: كل زرار بيفتح قسمه هو بس */
 var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-more','nav-ann','nav-maint','nav-features']],
-  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
+  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-reciters','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
   ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
-  ['التطبيق والتواصل', ['nav-contact','nav-update','nav-general']],
+  ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
 ];
 function applyJump(want, focusId){
@@ -2309,7 +2312,7 @@ var CFG_SECTIONS = [['home','الرئيسية'],['prayer','الصلاة والت
 var CFG_MAINT_MSG = 'التطبيق متوقف مؤقتًا للصيانة. جرّب تفتحه تانى بعد شوية.';
 var CFG_GOV = ["شمال سيناء","جنوب سيناء","أسوان","البحر الأحمر","مطروح","الوادي الجديد","الإسكندرية","الإسماعيلية","السويس","الغربية","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","الجيزة","المنوفية","البحيرة","القاهرة","القليوبية","الدقهلية","دمياط","كفر الشيخ","بورسعيد","الشرقية"];
 var CFG_FEATURES = [
-  ['adhkar','الأذكار'],['tasbeeh','المسبحة'],['qibla','القبلة'],['radio','الإذاعة'],
+  ['adhkar','الأذكار'],['tasbeeh','المسبحة'],['radio','الإذاعة'],
   ['podcast','البودكاست'],['library','المكتبة'],['hadith','الحديث'],['tasmee','التسميع'],
   ['khatma','الختمة'],['announcements','الإعلانات']
 ];
@@ -3211,6 +3214,23 @@ function renderConfig(){
     '<p style="margin:6px 0 14px"><button type="button" id="bigmaint" data-act="maint-toggle" class="b' + (d.maint.off ? ' bad' : '') + '" style="padding:12px 22px;font-size:14px;font-weight:800;border-radius:999px">' + (d.maint.off ? 'التطبيق موقوف — اضغط للتشغيل' : 'التطبيق شغال — اضغط للإيقاف') + '</button></p>' +
     '<label for="cfg-maintmsg">الرسالة اللي تظهر للمستخدم وهو موقوف</label>' +
     '<textarea id="cfg-maintmsg" rows="3">' + esc(d.maint.msg) + '</textarea></div>';
+  h += '<div class="card" id="cfgsec-qibla"><h3>القبلة</h3>' +
+    '<p class="mut">دايرة القبلة اللي في الرئيسية، والنص اللي يظهر جوه شاشتها.</p>' +
+    '<label class="row" style="font-weight:400"><input id="qib-on" type="checkbox"' + ((d.app.qibla !== 'off') ? ' checked' : '') + '> إظهار دايرة القبلة في الرئيسية</label>' +
+    '<label for="qib-note">نص شرح شاشة القبلة (فاضي = النص الافتراضي)</label>' +
+    '<input id="qib-note" value="' + esc(d.app.qiblaNote || '') + '" placeholder="حرّك الموبايل لحد ما السهم يتوسّط الكعبة">' +
+    '<label for="qib-btn">نص زرار المعايرة</label>' +
+    '<input id="qib-btn" value="' + esc(d.app.qiblaButton || '') + '" placeholder="معايرة البوصلة"></div>';
+  h += '<div class="card" id="cfgsec-drive"><h3>النسخ الاحتياطي على درايف</h3>' +
+    '<p class="mut">نسخة من بيانات المستخدم (العلامات، الموضع، الإعدادات) على حساب جوجل بتاعه، ويرجّعها لو غيّر الموبايل.</p>' +
+    '<label class="row" style="font-weight:400"><input id="dr-on" type="checkbox"' + ((d.app.drive !== 'off') ? ' checked' : '') + '> تشغيل النسخ الاحتياطي</label>' +
+    '<label for="dr-note">نص الشرح اللي يظهر للمستخدم</label>' +
+    '<input id="dr-note" value="' + esc(d.app.driveNote || '') + '" placeholder="بنحفظ نسخة من بياناتك على حسابك في جوجل، ونرجّعها لو غيّرت الموبايل."></div>';
+  h += '<div class="card" id="cfgsec-cloud"><h3>الحساب والمزامنة</h3>' +
+    '<p class="mut">مزامنة بيانات المستخدم بين أجهزته من غير ما يعمل حاجة.</p>' +
+    '<label class="row" style="font-weight:400"><input id="cl-on" type="checkbox"' + ((d.app.cloud !== 'off') ? ' checked' : '') + '> تشغيل المزامنة</label>' +
+    '<label for="cl-note">نص الشرح اللي يظهر للمستخدم</label>' +
+    '<input id="cl-note" value="' + esc(d.app.cloudNote || '') + '" placeholder="بياناتك بتتزامن لوحدها بين أجهزتك."></div>';
   h += '<div class="card" id="cfgsec-log"><h3>سجل التغييرات</h3>' +
     '<p class="mut">آخر ٣ نسخ محفوظة قبل الحالية. «رجوع» بيرجّع كل الإعدادات زي ما كانت في النسخة دي.</p>' +
     ((S.cfg.log && S.cfg.log.length) ? S.cfg.log.map(function(e, i){
@@ -3359,6 +3379,22 @@ function cfgCollect(){
   var upver = document.getElementById('cfg-upver');
   if (upver) S.cfg.doc.app.versionLabel = upver.value.trim();
   if (upbtn && upprompt) S.cfg.doc.app.updates = (upbtn.checked || upprompt.checked) ? 'on' : 'off';
+  var qibOn = document.getElementById('qib-on');
+  if (qibOn) {
+    S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
+    S.cfg.doc.app.qiblaNote = (document.getElementById('qib-note').value || '').trim();
+    S.cfg.doc.app.qiblaButton = (document.getElementById('qib-btn').value || '').trim();
+  }
+  var drOn = document.getElementById('dr-on');
+  if (drOn) {
+    S.cfg.doc.app.drive = drOn.checked ? 'on' : 'off';
+    S.cfg.doc.app.driveNote = (document.getElementById('dr-note').value || '').trim();
+  }
+  var clOn = document.getElementById('cl-on');
+  if (clOn) {
+    S.cfg.doc.app.cloud = clOn.checked ? 'on' : 'off';
+    S.cfg.doc.app.cloudNote = (document.getElementById('cl-note').value || '').trim();
+  }
   var locAuto = document.getElementById('cfg-locauto');
   if (locAuto) S.cfg.doc.location_auto = !!locAuto.checked;
   var dv = {};
@@ -4115,7 +4151,8 @@ function libBooksCard(){
       '<div class="grow"><input value="' + esc(b.name) + '" readonly>' +
       (b.from === 'panel' ? '<div class="mut" style="margin:4px 0 0">من اللوحة</div>' : '') + '</div>' +
       '<button class="b sec sm" type="button" data-act="book-open" data-id="' + b.id + '">تعديل</button>' +
-      (b.from === 'panel' ? '<button class="b bad sm" type="button" data-act="book-del" data-i="' + b.patch + '">حذف</button>' : '') +
+      (b.from === 'panel' ? '<button class="b bad sm" type="button" data-act="book-del" data-i="' + b.patch + '">حذف</button>'
+                          : '<button class="b bad sm" type="button" data-act="book-del-stored" data-id="' + b.id + '">حذف</button>') +
       '</div>';
   });
   return h + '</div>';
@@ -4234,12 +4271,40 @@ function libBookEntry(b, patch){
   out.section = String(b.section || ''); out.src = String(b.src || ''); out.cover = String(b.cover || '');
   return out;
 }
+/* حذف كتاب مخزّن: بيتحط فى gone جوه app_library، والتطبيق بيخفيه خالص */
+function libDeleteStored(id){
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_library')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_library'; })[0];
+    var doc = row ? parseJson(row.value, { books: [] }) : { books: [] };
+    doc.books = (doc.books || []).filter(function(b){ return Number(b.id) !== Number(id); });
+    var gone = (doc.gone || []).map(Number).filter(function(x){ return x !== Number(id); });
+    gone.push(Number(id));
+    doc.gone = gone;
+    return rest('GET','app_settings?select=key,value&key=eq.app_config').then(function(r2){
+      var rw = (r2 || []).filter(function(x){ return x.key === 'app_config'; })[0];
+      var cfg = rw ? parseJson(rw.value, {}) : {};
+      cfg.libraryVersion = (Number(cfg.libraryVersion) || 0) + 1;
+      cfg.version = (Number(cfg.version) || 0) + 1;
+      var stamp = new Date().toISOString();
+      return rest('POST','app_settings?on_conflict=key', [
+        { key: 'app_library', value: JSON.stringify(doc), updated_at: stamp },
+        { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
+        { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
+      ], 'resolution=merge-duplicates,return=minimal');
+    });
+  }).then(function(){
+    toast('اتحذف من المكتبة');
+    if (S.cfg) S.cfg.loaded = false;
+    renderLibrary();
+  });
+}
 function libPublishBook(entry){
   if (!entry) return Promise.resolve();
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_library')).then(function(rows){
     var row = (rows || []).filter(function(x){ return x.key === 'app_library'; })[0];
     var doc = row ? parseJson(row.value, { books: [] }) : { books: [] };
     doc.books = (doc.books || []).filter(function(b){ return Number(b.id) !== Number(entry.id); });
+    doc.gone = (doc.gone || []).map(Number).filter(function(x){ return x !== Number(entry.id); });
     var patch = libPatchFor(entry);
     if (patch) doc.books.push(libBookEntry(entry, patch));
     else doc.books.push(libBookEntry(entry, null));
@@ -5083,6 +5148,13 @@ document.addEventListener('click', function(ev){
     S.libExtra[ci].cover = String(t.value || '').trim();
     toast('الغلاف اتظبط — اضغط «نشر للتطبيق»');
     return;
+  }
+  if (a === 'book-del-stored') {
+    var sid = Number(id);
+    var nm = '';
+    (S.libRows || []).forEach(function(r){ if (Number(r.id) === sid) nm = r.name || ''; });
+    if (!window.confirm('حذف الكتاب «' + nm + '» من المكتبة لكل المستخدمين؟')) return;
+    return libDeleteStored(sid);
   }
   if (a === 'book-del') {
     var bi = Number(t.dataset.i);
