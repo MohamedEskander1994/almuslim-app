@@ -2581,7 +2581,17 @@ function cfgNormalize(doc){
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     theme: cfgTheme(doc),
     announce: String(doc.announce || ''),
-    defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {}
+    defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {},
+    // حقول بيكتبها محرر المكتبة وكارت الثيمات وصفحات المصحف وعدّادات النشر.
+    // لازم تعدّى من هنا زي theme و defaults، وإلا أى «حفظ ونشر للتطبيق» بيمسحها ويرجّع الافتراضيات.
+    themes: (doc.themes && typeof doc.themes === 'object') ? doc.themes : undefined,
+    library_sections: Array.isArray(doc.library_sections) ? doc.library_sections : undefined,
+    library_sections_gone: Array.isArray(doc.library_sections_gone) ? doc.library_sections_gone : undefined,
+    libraryVersion: (doc.libraryVersion === undefined || doc.libraryVersion === null) ? undefined : (Number(doc.libraryVersion) || 0),
+    mushaf_pages: (doc.mushaf_pages && typeof doc.mushaf_pages === 'object') ? doc.mushaf_pages : undefined,
+    adhkarVersion: (doc.adhkarVersion === undefined || doc.adhkarVersion === null) ? undefined : (Number(doc.adhkarVersion) || 0),
+    announcementsVersion: (doc.announcementsVersion === undefined || doc.announcementsVersion === null) ? undefined : (Number(doc.announcementsVersion) || 0),
+    adhkarLibraryCard: doc.adhkarLibraryCard === false ? false : (doc.adhkarLibraryCard === true ? true : undefined)
   };
 }
 
@@ -2770,20 +2780,69 @@ function cfgAdhkarCard(){
 function cfgStringsCard(){
   var over = S.cfg.doc.strings || {};
   var q = (S.cfg.q || '').trim();
-  var edited = Object.keys(over).length;
-  var keys = S.cfg.strings.filter(function(k){ return !q || k.indexOf(q) >= 0 || String(over[k] || '').indexOf(q) >= 0; });
+  var base = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
+  /* نصوص مضافة من اللوحة (مش من قايمة التطبيق) — بتظهر فوق عشان تتعرف وتتعدل وتتشال */
+  var added = Object.keys(over).filter(function(k){ return base.indexOf(k) < 0; });
+  var edited = Object.keys(over).filter(function(k){ return base.indexOf(k) >= 0; }).length;
+  var all = added.concat(base);
+  var keys = all.filter(function(k){ return !q || k.indexOf(q) >= 0 || String(over[k] || '').indexOf(q) >= 0; });
   var h = '<div class="card" id="cfgsec-strings"><h3>نصوص الواجهة</h3>' +
-    '<p class="mut">' + S.cfg.strings.length + ' نص في التطبيق، معدّل منها ' + edited + '. سيب الخانة فاضية عشان النص يفضل زي ما هو. اكتب في الخانة عشان تغيّره في كل الشاشات.</p>' +
+    '<p class="mut">' + arNum(base.length) + ' نص في التطبيق، معدّل منها ' + arNum(edited) + (added.length ? '، ومضاف ' + arNum(added.length) : '') + '. سيب الخانة فاضية عشان النص يفضل زي ما هو. اكتب في الخانة عشان تغيّره في كل الشاشات.</p>' +
+    '<div style="border:1px dashed rgba(22,35,60,.22);border-radius:12px;padding:10px 10px 2px;margin:0 0 12px">' +
+      '<div style="font-weight:800;margin:0 0 6px">إضافة نص جديد</div>' +
+      '<p class="mut" style="margin:0 0 8px">اكتب النص الأصلى بالحرف زى ما هو ظاهر في التطبيق، والنص الجديد اللي يظهر مكانه.</p>' +
+      '<label for="str-newkey">النص الأصلى في التطبيق</label><input id="str-newkey" placeholder="مثال: جارى التحميل">' +
+      '<label for="str-newval">النص الجديد</label><input id="str-newval" placeholder="مثال: بيتم التحميل">' +
+      '<p style="margin:8px 0 6px"><button class="b" type="button" data-act="str-add">إضافة النص</button></p>' +
+      '<p class="mut" style="margin:0 0 8px">لو النص اللي عايز تضيفه موجود في القايمة تحت، عدّله من خانته على طول.</p>' +
+    '</div>' +
     '<label for="cfg-q">دوّر على نص</label><input id="cfg-q" placeholder="مثال: المصحف" value="' + esc(q) + '">' +
     '<div style="max-height:420px;overflow:auto;margin-top:10px">';
   if (!keys.length) h += '<p class="mut">مفيش نص بالكلمة دي.</p>';
   keys.forEach(function(k){
     var v = over[k] || '';
-    h += '<div data-strrow style="margin:0 0 6px"><div class="mut" style="margin-bottom:2px">' + esc(k) + '</div>' +
-      '<input data-str="' + esc(k) + '" value="' + esc(v) + '" placeholder="' + esc(k) + '"></div>';
+    var isNew = added.indexOf(k) >= 0;
+    h += '<div data-strrow style="margin:0 0 8px"><div class="mut" style="margin-bottom:2px">' + esc(k) +
+      (isNew ? ' <span style="background:#e8f0e7;color:#2f5d3a;border-radius:6px;padding:1px 6px;font-size:11px">مضاف</span>' : '') + '</div>' +
+      '<div class="row"><input data-str="' + esc(k) + '" value="' + esc(v) + '" placeholder="' + esc(k) + '">' +
+      (isNew ? '<button class="b bad sm" type="button" data-act="str-del" data-k="' + esc(k) + '">حذف</button>' : '') +
+      '</div></div>';
   });
   h += '</div><p class="mut" id="cfg-qinfo" style="margin:6px 0 0"></p></div>';
   return h;
+}
+
+/* إضافة نص واجهة جديد: بيتحفظ في نفس خريطة نصوص التطبيق، فالتطبيق بياخده من غير نسخة جديدة. */
+function cfgStringAdd(){
+  var kEl = document.getElementById('str-newkey'), vEl = document.getElementById('str-newval');
+  if (!kEl || !vEl) return;
+  var k = String(kEl.value || '').trim().replace(/\s+/g, ' ');
+  var v = String(vEl.value || '').trim();
+  if (!k) { toast('اكتب النص الأصلى زى ما هو في التطبيق', true); return; }
+  if (!v) { toast('اكتب النص الجديد', true); return; }
+  if (v === k) { toast('النص الجديد هو هو الأصلى — مفيش تغيير', true); return; }
+  var base = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
+  var over = S.cfg.doc.strings || {};
+  if (over[k]) {
+    toast('النص ده موجود في القايمة — عدّله من خانته', true);
+    return;
+  }
+  S.cfg.doc.strings = over;
+  over[k] = v;
+  S.cfg.q = '';
+  S.keepScroll = true;
+  renderConfig();
+  toast('اتضاف ✓ — اضغط «حفظ ونشر للتطبيق» عشان يوصل');
+}
+
+/* شيل نص مضاف من اللوحة (النصوص الأصلية بتترجع بمسح خانتها). */
+function cfgStringDel(k){
+  if (!k) return;
+  if (!confirm('تشيل النص المضاف «' + k + '»؟')) return;
+  if (S.cfg.doc.strings) delete S.cfg.doc.strings[k];
+  S.keepScroll = true;
+  renderConfig();
+  toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
 }
 
 function cfgDef(){
@@ -3627,12 +3686,15 @@ function cfgCollect(){
     CFG_FEATURES.forEach(function(f){ fmap[f[0]] = on('ft-' + f[0]); });
     S.cfg.doc.features = fmap;
   }
-  var strings = {};
-  Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
-    var key = el.getAttribute('data-str'), v = el.value.trim();
-    if (v && v !== key) strings[key] = v;
-  });
-  S.cfg.doc.strings = strings;
+  // كارت نصوص الواجهة لازم يكون ظاهر في الصفحة، وإلا الجمع بيمسح كل النصوص المحفوظة
+  if (document.getElementById('cfgsec-strings')) {
+    var strings = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
+      var key = el.getAttribute('data-str'), v = el.value.trim();
+      if (v && v !== key) strings[key] = v;
+    });
+    S.cfg.doc.strings = strings;
+  }
   var tday = {}, tnight = {};
   Array.prototype.forEach.call(document.querySelectorAll('[data-col]'), function(el){
     var k = el.getAttribute('data-col'), mode = el.getAttribute('data-mode');
@@ -3873,9 +3935,24 @@ function filesDelete(path){
   return fresh().then(function(){
     return fetch(filesUrl(path), { method: 'DELETE', headers: storageHeaders() });
   }).then(function(r){
-    return r.text().then(function(t){ if (!r.ok) throw new Error(String(t || ('خطأ ' + r.status)).slice(0, 160)); });
+    return r.text().then(function(t){
+      if (r.ok) return;
+      var body = String(t || '').replace(/\s+/g, ' ').slice(0, 300);
+      var perm = r.status === 401 || r.status === 403 || /row-level security|AccessDenied|Unauthorized|denied|policy/i.test(body);
+      var e = new Error(perm
+        ? 'التخزين رافض الحذف (' + r.status + '): ' + (body || 'مفيش صلاحية حذف')
+        : 'خطأ ' + r.status + ': ' + (body || 'مفيش رد من السيرفر'));
+      e.perm = perm;
+      throw e;
+    });
   }).then(function(){ toast('اتحذف ✓'); return filesLoad(); })
-   .catch(function(e){ toast('ماحصلش الحذف: ' + ((e && e.message) || 'خطأ'), true); });
+   .catch(function(e){
+     toast('ماحصلش الحذف: ' + ((e && e.message) || 'خطأ'), true);
+     if (e && e.perm) {
+       var b2 = document.getElementById('files-msg');
+       if (b2) b2.textContent = 'الحذف محتاج صلاحية على التخزين — السبب فوق.';
+     }
+   });
 }
 function filesCopy(path){
   var url = filesPublic(path);
@@ -3898,7 +3975,9 @@ function cfgSearchRun(q){
   CFG_GOV.forEach(function(g){ if (String(g).indexOf(q) >= 0) ids.push('nav-gov'); });
   ids = ids.filter(function(v, i){ return ids.indexOf(v) === i; }).slice(0, 8);
   var secs = ids.map(function(id){ var n = PANEL_NAV.filter(function(x){ return x[0] === id; })[0]; return n || [id, id]; });
-  var strs = (S.cfg.strings || []).filter(function(k){ return String(k).indexOf(q) >= 0; }).slice(0, 8);
+  var baseKeys = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
+  var addedKeys = Object.keys(S.cfg.doc.strings || {}).filter(function(k){ return baseKeys.indexOf(k) < 0; });
+  var strs = addedKeys.concat(baseKeys).filter(function(k){ return String(k).indexOf(q) >= 0; }).slice(0, 8);
   var h = '';
   if (secs.length) {
     h += '<div class="mut" style="margin:0 0 6px">أقسام</div><div class="gchips" style="padding:0">' +
@@ -4970,6 +5049,8 @@ document.addEventListener('click', function(ev){
   if (a === 'files-pick') { var fp = document.getElementById('files-input'); if (fp) fp.click(); return; }
   if (a === 'files-copy') { return filesCopy(t.dataset.p); }
   if (a === 'files-del') { return filesDelete(t.dataset.p); }
+  if (a === 'str-add') { return cfgStringAdd(); }
+  if (a === 'str-del') { return cfgStringDel(t.dataset.k); }
   if (a === 'files-goto') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
   if (a === 'acat-toggle') {
     var cid = t.dataset.id, card = null;
