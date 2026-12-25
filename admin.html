@@ -3876,6 +3876,7 @@ function renderLibrary(){
   h += libSectionsCard();
   h += libBookEditorCard();
   h += libBooksCard();
+  h += libImportCard();
 
   h += '<div class="card"><h3>المقدمة (الصفحة ١)</h3>' +
     '<textarea id="lib-intro" data-lib="intro" style="min-height:170px">' + esc(L.intro) + '</textarea>' +
@@ -3970,44 +3971,143 @@ function libBooksCard(){
   var cur = '';
   rows.forEach(function(b){
     if (b.section !== cur) { cur = b.section; h += '<div class="mut" style="margin:12px 0 4px"><b>' + esc(cur) + '</b></div>'; }
-    var canEdit = b.id === LIB_BOOK || b.patch >= 0;
     h += '<div class="row" data-bookrow="' + b.id + '" style="margin:5px 0">' +
       '<div class="grow"><input value="' + esc(b.name) + '" readonly>' +
-      (canEdit ? '' : '<div class="mut" style="margin:4px 0 0">جوه التطبيق</div>') + '</div>' +
-      (canEdit
-        ? '<button class="b sec sm" type="button" data-act="book-open" data-id="' + b.id + '">تعديل</button>'
-        : '<span class="pill">جوه التطبيق</span>') +
+      (b.from === 'panel' ? '<div class="mut" style="margin:4px 0 0">من اللوحة</div>' : '') + '</div>' +
+      '<button class="b sec sm" type="button" data-act="book-open" data-id="' + b.id + '">تعديل</button>' +
       (b.from === 'panel' ? '<button class="b bad sm" type="button" data-act="book-del" data-i="' + b.patch + '">حذف</button>' : '') +
       '</div>';
   });
   return h + '</div>';
 }
 
+/* ---------------- استيراد محتوى الكتب من ملف على GitHub إلى التخزين ---------------- */
+var LIB_CONTENT_URL = 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/library-content-v1/library-content.json';
+
+function libStoreUrl(id){ return API + '/storage/v1/object/public/content/library/' + id + '.json'; }
+
+/* بيقرا محتوى كتاب من التخزين — عادى أو مضغوط */
+function libReadStore(id){
+  function plain(){
+    return fetch(libStoreUrl(id), { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  return plain().then(function(doc){
+    if (doc) return doc;
+    if (!window.DecompressionStream) return null;
+    return fetch(libStoreUrl(id) + '.gz', { cache:'no-store' }).then(function(r){
+      if (!r.ok) return null;
+      return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+    }).catch(function(){ return null; });
+  });
+}
+
+function libImportCard(){
+  var st = S.libImport || null;
+  var h = '<div class="card" id="libimport-card"><h3>محتوى الكتب</h3>' +
+    '<p class="mut">محتوى الكتب الأصلية جوه التطبيق. الاستيراد بيرفعه على السيرفر مرة واحدة عشان تقدر تفتح أى كتاب وتعدّل صفحاته من هنا. لو وقف فى النص، دوس تانى وهو بيكمّل من مكانه.</p>';
+  if (st && st.running) {
+    h += '<p class="mut"><b>' + esc(st.msg || 'شغال…') + '</b>' + (st.total ? ' · ' + st.done + ' من ' + st.total : '') + '</p>' +
+      '<p><button class="b bad" type="button" data-act="lib-import-stop">وقّف</button></p>';
+  } else {
+    h += '<p><button class="b" type="button" data-act="lib-import">استيراد محتوى الكتب</button></p>' +
+      (st && st.msg ? '<p class="mut">' + esc(st.msg) + '</p>' : '');
+  }
+  return h + '</div>';
+}
+
+function libImportRun(){
+  if (S.libImport && S.libImport.running) return;
+  S.libImport = { running:true, done:0, total:0, msg:'بينزّل ملف المحتوى…', stop:false };
+  renderLibrary();
+  var have = {};
+  guard(rest('GET','content_files?select=path,bytes,deleted&path=like.data/library*')).then(function(rows){
+    (rows || []).forEach(function(r){ if (!r.deleted) have[r.path.replace(/^data\//, '')] = Number(r.bytes) || 0; });
+    return fetch(LIB_CONTENT_URL).then(function(r){ if (!r.ok) throw new Error('مش قادر أجيب ملف المحتوى'); return r.json(); });
+  }).then(function(doc){
+    var books = (doc && doc.books) || [];
+    S.libImport.total = books.length;
+    var chain = Promise.resolve();
+    books.forEach(function(b){
+      chain = chain.then(function(){
+        if (!S.libImport || S.libImport.stop) return;
+        var blob = new Blob([JSON.stringify(b)], { type:'application/json' });
+        var path = 'library/' + b.id + '.json';
+        if (have[path] && have[path] === blob.size) { S.libImport.done++; S.libImport.msg = 'اتخطى: ' + b.name; renderLibrary(); return; }
+        S.libImport.msg = 'بيرفع: ' + b.name;
+        renderLibrary();
+        return uploadBlob(path, blob, 'application/json').then(function(){ S.libImport.done++; });
+      });
+    });
+    return chain;
+  }).then(function(){
+    if (S.libImport && S.libImport.stop) { S.libImport.running = false; S.libImport.msg = 'اتوقف — دوس تانى يكمّل'; toast('اتوقف الاستيراد'); renderLibrary(); return; }
+    return publishContent().then(function(){
+      S.libImport.running = false;
+      S.libImport.msg = 'خلص — ' + S.libImport.done + ' كتاب على السيرفر';
+      toast('خلص استيراد محتوى الكتب');
+      renderLibrary();
+    });
+  }).catch(function(e){
+    if (S.libImport) { S.libImport.running = false; S.libImport.msg = ''; }
+    toast('الاستيراد وقف: ' + ((e && e.message) || 'خطأ'), true);
+    renderLibrary();
+  });
+}
+
+/* الكتاب المفتوح: لو مش موجود كباتش، بنعمل نسخة قابلة للتعديل من محتواه المستورد */
+function libEditEntry(){
+  var id = Number(S.libEdit);
+  if (!id || id === LIB_BOOK) return null;
+  var idx = (S.libExtra || []).map(function(b){ return Number(b.id); }).indexOf(id);
+  if (idx >= 0) return S.libExtra[idx];
+  var doc = S.libEditDoc;
+  if (!doc) return null;
+  S.libExtra = S.libExtra || [];
+  var entry = {
+    id: id, name: doc.name || '', author: doc.author || '', section: doc.section || '',
+    src: '', cover: '',
+    list: (doc.pages || []).map(function(t, j){ return { p: j + 1, t: t }; })
+  };
+  S.libExtra.push(entry);
+  return entry;
+}
+
 function libBookEditorCard(){
   var id = Number(S.libEdit);
   if (!id || id === LIB_BOOK) return '';
   var i = (S.libExtra || []).map(function(b){ return Number(b.id); }).indexOf(id);
-  if (i < 0) return '';
-  var b = S.libExtra[i];
-  var pages = b.list || [];
-  var h = '<div class="card" id="libbookedit-card"><div class="row"><div class="grow"><h3 style="margin:0">تعديل: ' + esc(b.name || '(من غير عنوان)') + '</h3>' +
-    '<p class="mut" style="margin:4px 0 0">' + pages.length + ' صفحة · ' + esc(b.section || 'من غير قسم') + '</p></div>' +
+  var b = i >= 0 ? S.libExtra[i] : null;
+  var doc = S.libEditDoc || null;
+  if (!b && !doc) {
+    if (S.libEditLoading) return '<div class="card" id="libbookedit-card"><p class="mut">بيفتح الكتاب…</p></div>';
+    return '<div class="card" id="libbookedit-card"><h3>تعديل الكتاب</h3>' +
+      '<p class="mut">محتوى الكتاب ده لسه مش على السيرفر. دوس «استيراد محتوى الكتب» تحت الأول، وبعدها افتحه تانى.</p>' +
+      '<p><button class="b sec" type="button" data-act="book-close">إغلاق</button></p></div>';
+  }
+  var name = b ? (b.name || '') : (doc ? (doc.name || '') : '');
+  var section = b ? (b.section || '') : (doc ? (doc.section || '') : '');
+  var author = b ? (b.author || '') : (doc ? (doc.author || '') : '');
+  var cover = b ? (b.cover || '') : '';
+  var src = b ? (b.src || '') : '';
+  var pages = b ? (b.list || []) : ((doc && doc.pages) ? doc.pages.map(function(t, j){ return { p: j + 1, t: t }; }) : []);
+  var h = '<div class="card" id="libbookedit-card"><div class="row"><div class="grow"><h3 style="margin:0">تعديل: ' + esc(name || '(من غير عنوان)') + '</h3>' +
+    '<p class="mut" style="margin:4px 0 0">' + pages.length + ' صفحة · ' + esc(section || 'من غير قسم') + (b ? '' : ' · من محتوى التطبيق') + '</p></div>' +
     '<button class="b sec sm" type="button" data-act="book-close">إغلاق</button></div>' +
-    '<div class="row"><div class="grow"><label>العنوان</label><input id="be-name" value="' + esc(b.name || '') + '"></div>' +
-    '<div class="grow"><label>المؤلف</label><input id="be-author" value="' + esc(b.author || '') + '"></div></div>' +
+    '<div class="row"><div class="grow"><label>العنوان</label><input id="be-name" value="' + esc(name) + '"></div>' +
+    '<div class="grow"><label>المؤلف</label><input id="be-author" value="' + esc(author) + '"></div></div>' +
     '<label for="be-section">القسم</label><select id="be-section">' +
-      (S.libSecOrder || []).map(function(n){ return '<option value="' + esc(n) + '"' + (n === b.section ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+      (S.libSecOrder || []).map(function(n){ return '<option value="' + esc(n) + '"' + (n === section ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
     '</select>' +
-    '<label for="be-cover">غلاف الكتاب (لينك)</label><input id="be-cover" dir="ltr" value="' + esc(b.cover || '') + '">' +
-    '<label for="be-src">سطر المصدر</label><input id="be-src" value="' + esc(b.src || '') + '">' +
-    '<p class="mut" style="margin:14px 0 4px"><b>الصفحات</b></p>';
+    '<label for="be-cover">غلاف الكتاب (لينك)</label><input id="be-cover" dir="ltr" value="' + esc(cover) + '">' +
+    '<label for="be-src">سطر المصدر</label><input id="be-src" value="' + esc(src) + '">' +
+    '<p class="mut" style="margin:14px 0 4px"><b>الصفحات</b> — عدّل النص، وبعدها «حفظ التعديل» ثم «نشر للتطبيق».</p>';
   pages.forEach(function(pg, j){
     h += '<div class="card" style="padding:8px"><div class="row"><span class="pill grow">صفحة ' + (j + 1) + '</span>' +
-      '<button class="b bad sm" type="button" data-act="bpage-del" data-i="' + i + '" data-j="' + j + '">حذف</button></div>' +
+      '<button class="b bad sm" type="button" data-act="bpage-del" data-j="' + j + '">حذف</button></div>' +
       '<textarea data-bpage="' + j + '" style="min-height:90px">' + esc(pg.t || '') + '</textarea></div>';
   });
-  h += '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="bpage-add" data-i="' + i + '">إضافة صفحة</button>' +
-    ' <button class="b" type="button" data-act="book-save" data-i="' + i + '">حفظ التعديل</button></p></div>';
+  h += '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="bpage-add">إضافة صفحة</button>' +
+    ' <button class="b" type="button" data-act="book-save">حفظ التعديل</button></p></div>';
   return h;
 }
 
@@ -4052,7 +4152,7 @@ function libSecState(){
 function libSectionsCard(){
   libSecState();
   var h = '<div class="card" id="libsec-card"><h3>أقسام المكتبة</h3>' +
-    '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، وشيل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل لما تضيف كتاب وتختار «قسم جديد…».</p>';
+    '<p class="mut">ده ترتيب الأقسام جوه المكتبة فى التطبيق. ▲▼ بترتّب، وشيل العلامة يخفى القسم بكتبه. وقسم جديد بيتعمل من هنا بالخانة اللى تحت.</p>';
   S.libSecOrder.forEach(function(n, i){
     var cnt = (S.libExtra || []).filter(function(b){ return String(b.section || '') === n; }).length;
     var del = '<button class="b bad sm" type="button" data-act="lsec-del" data-i="' + i + '">حذف</button>';
@@ -4073,7 +4173,7 @@ function libSectionsCard(){
 
 function libExtraCard(){
   var ex = S.libExtra || [];
-  // كل الأقسام: الأصلية واللى اتضافت من اللوحة، بترتيب اللوحة — و«قسم جديد…» فى الآخر
+  // كل الأقسام: الأصلية واللى اتضافت من اللوحة، بترتيب اللوحة
   libSecState();
   var secs = (S.libSecOrder || []).slice();
   var h = '<div class="card"><h3>كتب مضافة من اللوحة</h3>' +
@@ -4098,8 +4198,8 @@ function libExtraCard(){
     '<div class="grow"><label for="bk-author">المؤلف</label><input id="bk-author" placeholder="اختياري"></div></div>' +
     '<label for="bk-section">القسم</label><select id="bk-section">' +
     secs.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') +
-    '<option value="__new">قسم جديد…</option></select>' +
-    '<input id="bk-newsec" placeholder="اسم القسم الجديد" style="display:none;margin-top:6px">' +
+    '</select>' +
+    '<p class="mut" style="margin:6px 0 0">عايز قسم جديد؟ ضيفه من كارت «أقسام المكتبة» تحت، وبعدها اختاره من هنا.</p>' +
     '<label for="bk-cover">غلاف الكتاب (لينك — اختيارى)</label>' +
     '<input id="bk-cover" dir="ltr" placeholder="https://…/cover.jpg">' +
     '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="covers">رفع غلاف من الملفات</button></p>' +
@@ -4274,9 +4374,9 @@ function findItem(id){ return S.items.filter(function(i){ return String(i.id) ==
 document.addEventListener('input', function(ev){
   var bp = ev.target.closest('[data-bpage]');
   if (bp && S.libEdit) {
-    var bi2 = (S.libExtra || []).map(function(b){ return Number(b.id); }).indexOf(Number(S.libEdit));
+    var eb3 = libEditEntry();
     var pj = Number(bp.getAttribute('data-bpage'));
-    if (bi2 >= 0 && S.libExtra[bi2].list && S.libExtra[bi2].list[pj]) S.libExtra[bi2].list[pj].t = bp.value;
+    if (eb3 && eb3.list[pj]) eb3.list[pj].t = bp.value;
     return;
   }
   var el = ev.target.closest('[data-lib]');
@@ -4635,9 +4735,8 @@ document.addEventListener('click', function(ev){
     var bName = (document.getElementById('bk-name').value || '').trim();
     if (!bName) { toast('اكتب عنوان الكتاب', true); return; }
     var bAuthor = (document.getElementById('bk-author').value || '').trim();
-    var bSec = document.getElementById('bk-section').value;
-    if (bSec === '__new') bSec = (document.getElementById('bk-newsec').value || '').trim();
-    if (!bSec) { toast('اكتب اسم القسم', true); return; }
+    var bSec = String((document.getElementById('bk-section') || {}).value || '').trim();
+    if (!bSec) { toast('اختار القسم', true); return; }
     var raw = String(document.getElementById('bk-pages').value || '');
     var parts = raw.split(/^\s*---\s*$/m).map(function(x){ return x.trim(); }).filter(Boolean);
     if (!parts.length) { toast('اكتب صفحة واحدة على الأقل', true); return; }
@@ -4700,24 +4799,40 @@ document.addEventListener('click', function(ev){
     toast('اتشال — اضغط «نشر للتطبيق» عشان يتنشر');
     return renderLibrary();
   }
-  if (a === 'book-open') { S.libEdit = Number(id); return renderLibrary(); }
+  if (a === 'lib-import') { return libImportRun(); }
+  if (a === 'lib-import-stop') { if (S.libImport) S.libImport.stop = true; return renderLibrary(); }
+  if (a === 'book-open') {
+    S.libEdit = Number(id); S.libEditPages = null; S.libEditLoading = false;
+    var bid = Number(id);
+    var hasPatch = (S.libExtra || []).some(function(b){ return Number(b.id) === bid; });
+    if (bid !== LIB_BOOK && !hasPatch) {
+      S.libEditLoading = true; renderLibrary();
+      libReadStore(bid).then(function(doc){
+        S.libEditLoading = false;
+        S.libEditPages = (doc && doc.pages) ? doc.pages : null;
+        S.libEditDoc = doc || null;
+        renderLibrary();
+      });
+      return;
+    }
+    return renderLibrary();
+  }
   if (a === 'book-close') { S.libEdit = null; return renderLibrary(); }
   if (a === 'bpage-add') {
-    var bi = Number(t.dataset.i);
-    if (!(S.libExtra || [])[bi]) return;
-    S.libExtra[bi].list = S.libExtra[bi].list || [];
-    S.libExtra[bi].list.push({ p: S.libExtra[bi].list.length + 1, t: '' });
+    var eb = libEditEntry();
+    if (!eb) return;
+    eb.list.push({ p: eb.list.length + 1, t: '' });
     return renderLibrary();
   }
   if (a === 'bpage-del') {
-    var bj = Number(t.dataset.i), bjj = Number(t.dataset.j);
-    if (!(S.libExtra || [])[bj] || !S.libExtra[bj].list) return;
+    var eb2 = libEditEntry(), bjj = Number(t.dataset.j);
+    if (!eb2) return;
     if (!window.confirm('حذف الصفحة ' + (bjj + 1) + '؟')) return;
-    S.libExtra[bj].list.splice(bjj, 1);
+    eb2.list.splice(bjj, 1);
     return renderLibrary();
   }
   if (a === 'book-save') {
-    var si2 = Number(t.dataset.i), bk = (S.libExtra || [])[si2];
+    var bk = libEditEntry();
     if (!bk) return;
     bk.name = String((document.getElementById('be-name') || {}).value || '').trim();
     bk.author = String((document.getElementById('be-author') || {}).value || '').trim();
