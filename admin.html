@@ -5840,6 +5840,24 @@ function renderSite(){
 var APK_CHUNK = 45 * 1024 * 1024;
 var apkPollTimer = null;
 function apkPartUrl(id, i){ return API + '/storage/v1/object/content/apk-pending/' + id + '/part-' + String(i).padStart(3, '0'); }
+/* رفع جزء مع متابعة البايتات أثناء الرفع نفسه (fetch مابيديش تقدم) */
+function apkPutPart(url, blob, token, onProgress){
+  return new Promise(function(resolve, reject){
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('apikey', KEY);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    xhr.setRequestHeader('x-upsert', 'true');
+    if (xhr.upload && xhr.upload.onprogress) {
+      xhr.upload.onprogress = function(e){ if (e.lengthComputable && onProgress) onProgress(e.loaded, e.total); };
+    }
+    xhr.onload = function(){ resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status }); };
+    xhr.onerror = function(){ reject(new Error('الاتصال اتقطع أثناء رفع الجزء')); };
+    xhr.ontimeout = function(){ reject(new Error('الرفع خد وقت أطول من المسموح')); };
+    xhr.send(blob);
+  });
+}
 function apkSetState(t){ var e = document.getElementById('apk-state'); if (e) e.textContent = t || ''; }
 function apkProgress(pct, txt){
   var box = document.getElementById('apk-prog'), bar = document.getElementById('apk-bar'), lab = document.getElementById('apk-pct');
@@ -5878,14 +5896,16 @@ async function apkUpload(){
   try {
     await fresh();
     for (var i = 1; i <= parts; i++) {
-      var pct = Math.round(((i - 1) / parts) * 100);
       apkSetState('جارى الرفع');
-      apkProgress(pct, 'جارى الرفع… ' + arNum(pct) + '٪ — الجزء ' + arNum(i) + ' من ' + arNum(parts));
       var blob = file.slice((i - 1) * APK_CHUNK, i * APK_CHUNK);
-      var r = await fetch(apkPartUrl(id, i), {
-        method: 'POST',
-        headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' },
-        body: blob
+      var lastShown = -1;
+      var r = await apkPutPart(apkPartUrl(id, i), blob, session.access_token, function(loaded, total){
+        var done = Math.min(file.size, (i - 1) * APK_CHUNK + loaded);
+        var pct = Math.floor((done / file.size) * 100);
+        if (pct === lastShown) return;
+        lastShown = pct;
+        var mb = Math.round(done / 1048576), allMb = Math.round(file.size / 1048576);
+        apkProgress(pct, 'جارى الرفع… ' + arNum(pct) + '٪ (' + arNum(mb) + ' من ' + arNum(allMb) + ' ميجا) — الجزء ' + arNum(i) + ' من ' + arNum(parts));
       });
       if (!r.ok) throw new Error('فشل رفع الجزء ' + i + ' — السيرفر رد ' + r.status);
       var done = Math.round((i / parts) * 100);
