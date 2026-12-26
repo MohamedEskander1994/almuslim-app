@@ -493,7 +493,6 @@ var PANEL_NAV = [
   ['nav-ann','الإعلانات','ann','',''],
   ['nav-quran','المصحف','config','quran','cfgsec-quran'],
   ['nav-qurandef','افتراضيات القراءة','config','qurandefaults','cfgsec-qurandefaults'],
-  ['nav-reciters','القراء','config','reciters','cfgsec-reciters'],
   ['nav-papers','الورق','config','papers','cfgsec-papers'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
@@ -2927,12 +2926,6 @@ function cfgDefaultsCard(){
     '<div class="grow"><label for="d-kstart">صفحة بداية الختمة</label><input id="d-kstart" type="number" min="1" max="604" value="' + f.khatma_start_page + '"></div></div>' +
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-tafbtn" type="checkbox"' + ((S.cfg.doc.tafsir_button === false) ? '' : ' checked') + '> زر «تفسير الصفحة» ظاهر فى ترويسة المصحف</label></div>';
 
-  h += '<div class="card" id="cfgsec-reciters"><h3>القراء</h3><p class="mut">اقفل العلامة عشان تخفي قارئ من شاشة القراء، والترتيب بـ▲▼. «حذف» بيشيله من القايمة خالص.</p>' + cfgRows('reciter') +
-    '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ قارئ جديد</b>' +
-    '<div class="row" style="margin-top:6px"><div class="grow"><label>اسم القارئ</label><input id="rc-new-name" placeholder="اسم القارئ زي ما يظهر"></div>' +
-    '<div class="grow"><label>مجلد الصوت</label><input id="rc-new-id" dir="ltr" placeholder="Muhammad_Ayyoub_128kbps"></div></div>' +
-    '<p class="mut" style="margin:6px 0 0">مجلد الصوت هو اسم القارئ في everyayah.com، والملفات بتيجي منه على شكل 001001.mp3 (سورة + آية).</p>' +
-    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="rec-add">إضافة القارئ</button></p></div></div>';
   h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼. «حذف» بيشيلها من القايمة خالص.</p>' + cfgRows('tafsir') +
     '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ تفسير جديد</b>' +
     '<p class="mut" style="margin:6px 0 0">الأسهل: اختار من النسخ الموجودة عند المصدر نفسه.</p>' +
@@ -5103,18 +5096,6 @@ document.addEventListener('click', function(ev){
     if (!dl || !dl[di2]) return;
     if (!window.confirm('حذف «' + dl[di2].label + '»؟')) return;
     dl.splice(di2, 1);
-    return renderConfig();
-  }
-  if (a === 'rec-add') {
-    try { cfgCollect(); } catch (e) {}
-    var rn = (document.getElementById('rc-new-name').value || '').trim();
-    var rid = (document.getElementById('rc-new-id').value || '').trim();
-    if (!rn || !rid) { toast('الاسم ومجلد الصوت مطلوبين', true); return; }
-    var rl = S.cfg.doc.reciters || [];
-    if (rl.some(function(x){ return x.key === rid; })) { toast('القارئ ده موجود بالفعل', true); return; }
-    rl.push({ key: rid, label: rn, on: true });
-    S.cfg.doc.reciters = rl;
-    toast('اتضاف القارئ');
     return renderConfig();
   }
   if (a === 'taf-add') {
