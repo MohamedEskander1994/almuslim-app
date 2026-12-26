@@ -4291,7 +4291,12 @@ function seedContent(){
       var p = todo[i++];
       c.seed = { msg: 'بيتم الرفع ' + i + ' من ' + todo.length + ' · نجح ' + ok + ' · فشل ' + bad };
       if (i % 5 === 1) renderContent();
-      return fetch('panel/content/' + p, { cache:'no-store' }).then(function(r){
+      // ملفات الحديث بقت من مصدرها الواحد panel/hadith (بدل النسخة المكررة)،
+      // ما عدا manifest.json المنشور — ده بيفضل نسخته المنشورة (من غير مسند أحمد اللى مش مرفوع)
+      var src = (p.indexOf('data/hadith/') === 0 && p !== 'data/hadith/manifest.json')
+        ? 'panel/hadith/' + p.slice('data/hadith/'.length)
+        : 'panel/content/' + p;
+      return fetch(src, { cache:'no-store' }).then(function(r){
         if (!r.ok) throw new Error(p + ': ' + r.status);
         return r.blob();
       }).then(function(b){ return uploadBlob(p, b, 'application/octet-stream'); })
