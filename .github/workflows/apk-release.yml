@@ -59,4 +59,22 @@ jobs:
           subprocess.run(["gh","release","create",tag,out+"#almuslim-"+version+".apk",
                           "--title",version,"--notes","تحديث مرفوع من لوحة التحكم.","--latest"],check=True)
           print("RELEASED",tag)
+          # تحديث تفاضلى: patch بين آخر إصدار قبل الجديد والجديد، يتنشر جنب الـAPK
+          try:
+              rels=_j.loads(_sp.check_output(["gh","release","list","--json","tagName","--limit","30"]).decode())
+              prev=[r["tagName"] for r in rels if r["tagName"].startswith("v") and r["tagName"]!=tag]
+              prev=sorted(prev,key=_num)[-1] if prev else ""
+              if prev:
+                  import tempfile, hashlib
+                  pdir=tempfile.mkdtemp()
+                  _sp.run(["gh","release","download",prev,"-p","*.apk","-D",pdir],check=True)
+                  oldapk=[os.path.join(pdir,f) for f in os.listdir(pdir) if f.endswith(".apk")][0]
+                  patch=os.path.join(pdir,"almuslim-%s.patch"%version)
+                  _sp.run(["python3","tools/apk-delta.py",oldapk,out,patch],check=True)
+                  _sp.run(["gh","release","upload",tag,patch,"--clobber"],check=True)
+                  print("PATCH",patch,"from",prev,"size",os.path.getsize(patch))
+                  print("SHA256_NEW",hashlib.sha256(open(out,"rb").read()).hexdigest())
+                  print("PATCH_FROM",prev.lstrip("v"))
+          except Exception as ex:
+              print("patch skipped:", ex)
           PY
