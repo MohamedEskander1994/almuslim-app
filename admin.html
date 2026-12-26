@@ -255,6 +255,14 @@ html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
 /* إيقاع موحّد لكل الأقسام */
 .card{padding:16px!important;margin:0 0 12px;overflow:clip}
 .card .row{max-width:100%}
+/* الموبايل: الصفوف اللى فيها أزرار (المحطات/البودكاست/الشيوخ/النسخ/التفسير) تفضل سطر واحد والحذف على الشمال */
+@media (max-width:430px){
+  .card .row:has(> .b){flex-wrap:nowrap}
+  .card .row:has(> .b) > .grow{min-width:0}
+  .card .row:has(> .b) input{min-width:0}
+  .card .row:has(> .b) .b.sm{padding:6px 7px;font-size:11.5px}
+  .card .row > .b.bad{margin-inline-start:auto}
+}
 .card .row input,.card .row select,.card .row textarea{min-width:0}
 .card h2{font-size:16.5px;margin:0 0 8px}
 .card h3{font-size:15px;margin:0 0 8px}
@@ -484,6 +492,7 @@ function start(){
     S.view = 'home'; S.pageAnim = ''; S.nav = ''; S.jump = null; S.anchor = null;
     S.openCat = null; S.openSec = null; S.editItem = null; S.picked = false;
     renderHome('');
+    apkAutoClean();
   }).catch(function(e){ renderLogin(e.message); });
 }
 /* شريط أقسام التطبيق فوق: كل زرار بيفتح قسمه على طول. [المفتاح، الاسم، التبويب، مجموعة القسم، الكارت] */
@@ -2572,12 +2581,20 @@ function cfgNormalize(doc){
       updates: (app.updates === 'off' || (app.updates === undefined && app.updatePrompt === 'off' && app.updateButton === 'off')) ? 'off' : 'on',
       updateAuto: (app.updateAuto === 'auto') ? 'auto' : 'manual',
       downloadUrl: String(app.downloadUrl || '').trim(),
-      versionLabel: String(app.versionLabel || '').trim()
+      versionLabel: String(app.versionLabel || '').trim(),
+      // القبلة والدرايف والمزامنة: كانت بتتمسح من المستند عند أى حفظ فترجع مفتوحة
+      qibla: (app.qibla === 'off') ? 'off' : 'on',
+      qiblaNote: (app.qiblaNote === undefined || app.qiblaNote === null) ? '' : String(app.qiblaNote).trim(),
+      qiblaButton: (app.qiblaButton === undefined || app.qiblaButton === null) ? '' : String(app.qiblaButton).trim(),
+      drive: (app.drive === 'off') ? 'off' : 'on',
+      driveNote: (app.driveNote === undefined || app.driveNote === null) ? '' : String(app.driveNote).trim(),
+      cloud: (app.cloud === 'off') ? 'off' : 'on',
+      cloudNote: (app.cloudNote === undefined || app.cloudNote === null) ? '' : String(app.cloudNote).trim()
     },
     circles: list('circles', CFG_CIRCLES),
     tabs: list('tabs', CFG_TABS),
-    reciters: list('reciters', CFG_RECITERS),
-    tafsir: list('tafsir', CFG_TAFSIR),
+    reciters: listKeep('reciters', CFG_RECITERS),
+    tafsir: listKeep('tafsir', CFG_TAFSIR),
     papers: listKeep('papers', CFG_PAPERS),
     paper_colors: cfgPaperColors(doc),
     // المكان تلقائى من الـGPS للمستخدم الجديد (المستخدم يقدر يغيّره من التطبيق)
@@ -2632,6 +2649,10 @@ function loadConfig(){
       version: ver ? String(ver.value) : '0',
       q: ''
     };
+    // كتب الحديث بقت فى مفتاح لوحدها (app_hadith_books) — من غير تحميلها الكارت بيبقى فاضى وأول إضافة بتمسح الموجود
+    var hbRow = rows.filter(function(x){ return x.key === 'app_hadith_books'; })[0];
+    var hb = hbRow ? parseJson(hbRow.value, null) : null;
+    if (Array.isArray(hb)) S.cfg.doc.hadith_books = hb;
     renderConfig();
   });
 }
@@ -3751,7 +3772,8 @@ function cfgCollect(){
       on: box.querySelector('[data-f=on]').checked
     });
   });
-  if (shl.length) S.cfg.doc.sheikhs = shl;
+  // الكارت نفسه هو الشرط — عشان حذف آخر شيخ يثبت بدل ما القايمة القديمة تفضل
+  if (document.getElementById('cfgsec-audio')) S.cfg.doc.sheikhs = shl;
   var maintMsg = document.getElementById('cfg-maintmsg');
   if (maintMsg) {
     S.cfg.doc.maint = { off: val('cfg-maintstate') === 'off', msg: (maintMsg.value || '').trim() || CFG_MAINT_MSG };
@@ -3825,7 +3847,7 @@ function setUpdInputs(on){
 }
 /* كتابة مباشرة لمفاتيح التحديث بس — مش بتلمس باقى النموذج ولا بتتحقق منه */
 function saveUpdateSwitch(next){
-  var d = JSON.parse(JSON.stringify(S.cfg.doc || {}));
+  var d = keepCounters(JSON.parse(JSON.stringify(S.cfg.doc || {})));
   d.app = d.app || {};
   d.app.updates = next ? 'on' : 'off';
   d.app.updateButton = next ? 'on' : 'off';
@@ -3883,7 +3905,7 @@ function paintMaint(off){
   btn.className = off ? 'b bad' : 'b';
 }
 function saveMaint(off, msg){
-  var d = JSON.parse(JSON.stringify(S.cfg.doc || {}));
+  var d = keepCounters(JSON.parse(JSON.stringify(S.cfg.doc || {})));
   d.maint = { off: !!off, msg: String(msg || '').trim() || CFG_MAINT_MSG };
   var ver = (parseInt(S.cfg.version, 10) || 0) + 1;
   d.version = ver;
@@ -4076,7 +4098,7 @@ function cfgSearchRun(q){
 function rollbackCfg(i){
   var e = (S.cfg.log || [])[i];
   if (!e || !e.doc) { toast('النسخة دي مش موجودة', true); return; }
-  var doc = JSON.parse(JSON.stringify(e.doc));
+  var doc = keepCounters(JSON.parse(JSON.stringify(e.doc)));
   var next = (parseInt(S.cfg.version, 10) || 0) + 1;
   doc.version = next;
   var stamp = new Date().toISOString();
@@ -5921,6 +5943,14 @@ async function apkListParts(id){
     return (arr || []).map(function(x){ return String(x.name || ''); });
   } catch (e) { return []; }
 }
+function cmpVer(a, b){
+  var A = String(a).split('.').map(Number), B = String(b).split('.').map(Number);
+  for (var i = 0; i < Math.max(A.length, B.length); i++) {
+    var x = A[i] || 0, y = B[i] || 0;
+    if (x !== y) return x < y ? -1 : 1;
+  }
+  return 0;
+}
 async function apkUpload(){
   var inp = document.getElementById('st-apk');
   var file = inp && inp.files && inp.files[0];
@@ -5928,6 +5958,14 @@ async function apkUpload(){
   var ver = (verEl && verEl.value || '').trim().replace(/^v/i, '');
   if (!file) { toast('اختار ملف الـAPK الأول', true); return; }
   if (!/^\d+(\.\d+){1,3}$/.test(ver)) { toast('اكتب رقم إصدار صح، زى 2.11.75', true); return; }
+  // لو الرقم ده اتنشر قبل كده: GitHub هيتجاهل الطلب، فالأفضل نقولها من الأول
+  try {
+    var rel0 = await fetchLatestRelease();
+    if (rel0 && rel0.version) {
+      if (cmpVer(ver, String(rel0.version)) === 0) { toast('الإصدار ' + ver + ' اتنشر قبل كده — غيّر رقم الإصدار لرقم أكبر', true); return; }
+      if (cmpVer(ver, String(rel0.version)) < 0) { toast('الإصدار ' + ver + ' أقدم من المنشور (' + rel0.version + ') — ارفع رقم أكبر', true); return; }
+    }
+  } catch (e0) {}
   var parts = Math.ceil(file.size / APK_CHUNK);
   var prev = apkStateGet();
   var resume = prev && prev.name === file.name && Number(prev.size) === file.size && prev.id;
@@ -5996,6 +6034,30 @@ function apkPoll(id, ver, parts){
       }
     });
   }, 60000);
+}
+/* تنظيف تلقائى عند فتح اللوحة: طلب قديم أو إصداره اتنشر خلاص = أجزاؤه بتتشال من غير ما حد يفتح تبويب الموقع */
+async function apkAutoClean(){
+  try {
+    await fresh();
+    var r = await fetch(API + '/rest/v1/app_settings?select=value,updated_at&key=eq.apk_upload_request', { headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
+    if (!r.ok) return;
+    var rows = await r.json();
+    if (!rows || !rows.length) return;
+    var req = {}; try { req = JSON.parse(rows[0].value); } catch (e) { return; }
+    if (!req || !req.id) return;
+    var age = Date.now() - Date.parse(rows[0].updated_at || req.created || 0);
+    var rel = null; try { rel = await fetchLatestRelease(); } catch (e) {}
+    var done = !!(rel && rel.version && String(rel.version) === String(req.version));
+    if (!done && !(age > 30 * 60000)) return;   // لسه بيتنفذ — مانلمسش
+    var names = await apkListParts(req.id);
+    for (var k = 0; k < names.length; k++) {
+      await fetch(API + '/storage/v1/object/content/' + encodeURIComponent('apk-pending/' + req.id + '/' + names[k]), { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
+    }
+    await rest('DELETE', 'app_settings?key=eq.apk_upload_request');
+    apkStateSet(null);
+    var box = document.getElementById('apk-pending');
+    if (box) box.style.display = 'none';
+  } catch (e) {}
 }
 async function apkCleanup(id, parts){
   try {
