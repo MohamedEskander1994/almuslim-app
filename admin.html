@@ -2593,6 +2593,8 @@ function cfgNormalize(doc){
     // عناصر قائمة «المزيد» جوه المصحف
     more: list('more', CFG_MORE),
     hadith: cfgHadith(doc),
+    // كتب حديث كاملة مضافة من اللوحة — لازم تعدّى من غير ما تتمسح وقت الحفظ
+    hadith_books: Array.isArray(doc.hadith_books) ? doc.hadith_books : undefined,
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
     podcasts: cfgPodcasts(doc),
@@ -2944,6 +2946,7 @@ function cfgDefaultsCard(){
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
   h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">اقفل العلامة عشان تخفي كتاب حديث من المكتبة، والترتيب بـ▲▼.</p>' + cfgRows('hadith') +
+    hadithBooksCard() +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
     '<p class="mut">بتعدّل نص الحديث كتاب كتاب، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-more"><h3>عناصر «المزيد» جوه المصحف</h3>' +
@@ -2976,6 +2979,39 @@ function cfgSurahsCard(){
   });
   h += '</div></div>';
   return h;
+}
+
+
+/** كتب حديث كاملة مضافة من اللوحة — بتوصل التطبيق من غير نسخة جديدة. */
+function hadithBooksLocal(){ return (S.cfg.doc.hadith_books || []); }
+function hadithBooksCard(){
+  var books = hadithBooksLocal();
+  var h = '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ كتاب حديث جديد</b>' +
+    '<p class="mut" style="margin:6px 0 0">الكتاب الجديد بيظهر فى المكتبة عند المستخدم بعد الحفظ، من غير نسخة جديدة من التطبيق. اكتب الأحاديث سطر لكل حديث بالشكل: <bdi dir="ltr">1|نص الحديث</bdi></p>';
+  if (books.length) {
+    h += '<div style="margin:8px 0 4px">' + books.map(function(b, i){
+      return '<div class="row brow" style="margin:4px 0"><div class="grow"><b>' + esc(b.name || b.id) + '</b>' +
+        '<span class="mut"> · ' + arNum((b.books || []).reduce(function(n, x){ return n + ((x.h || []).length); }, 0)) + ' حديث</span></div>' +
+        '<button class="b bad sm" type="button" data-act="hb-del" data-i="' + i + '">حذف</button></div>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="row" style="margin-top:6px"><div class="grow"><label>اسم الكتاب</label><input id="hb-name" placeholder="الأربعون النووية"></div>' +
+    '<div class="grow"><label>المؤلف</label><input id="hb-author" placeholder="الإمام النووي"></div></div>' +
+    '<label>المعرّف (حروف إنجليزية بدون مسافات)</label><input id="hb-id" dir="ltr" placeholder="nawawi40">' +
+    '<label>اسم القسم داخل الكتاب</label><input id="hb-sec" placeholder="الأحاديث">' +
+    '<label>الأحاديث (سطر لكل حديث: رقم|النص)</label><textarea id="hb-text" style="min-height:120px" placeholder="1|إنما الأعمال بالنيات...&#10;2|الإسلام أن تشهد..."></textarea>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="hb-add">إضافة الكتاب وحفظه</button></p></div>';
+  return h;
+}
+function hadithBooksSave(){
+  var books = hadithBooksLocal();
+  var o = S.overview || {};
+  var ver = (parseInt(appSetting(o, 'app_hadith_extra_version'), 10) || 0) + 1;
+  var stamp = new Date().toISOString();
+  return guard(rest('POST','app_settings?on_conflict=key', [
+    { key: 'app_hadith_books', value: JSON.stringify(books), updated_at: stamp },
+    { key: 'app_hadith_extra_version', value: String(ver), updated_at: stamp }
+  ], 'resolution=merge-duplicates,return=minimal'));
 }
 
 function cfgStationsCard(){
@@ -3100,7 +3136,7 @@ function pdDrawFeed(i, box, items){
     h += '<div class="pdfeedrow"><span class="pdfeednum">' + pdFmt(k + 1) + '</span><span class="pdfeedtitle">' + esc(e.title) + '</span></div>';
   });
   if (items.length > 40) h += '<p class="mut" style="margin:4px 0 0">و' + pdFmt(items.length - 40) + ' حلقة كمان…</p>';
-  h += '</div><p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="pd-take" data-i="' + i + '">حوّلها لقايمة قابلة للترتيب</button></p>';
+  h += '</div>';
   box.innerHTML = h;
 }
 
@@ -3111,9 +3147,13 @@ async function pdImport(i, btn){
   var old = btn.textContent;
   btn.disabled = true; btn.textContent = 'بيستورد…';
   try {
-    var r = await fetch(pd.feed, { cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    var xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    var r;
+    try { r = await fetch(pd.feed, { cache: 'no-store' }); }
+    catch (net) { throw new Error('مش قادر أوصل للرابط (الشبكة أو الموقع رافض القراءة من المتصفح)'); }
+    if (!r.ok) throw new Error('السيرفر رد ' + r.status + (r.status === 404 ? ' — الرابط مش فيد' : ''));
+    var raw = await r.text();
+    var xml = new DOMParser().parseFromString(raw, 'text/xml');
+    if (xml.querySelector('parsererror')) throw new Error('الرابط مش فيد RSS صالح');
     var items = Array.prototype.slice.call(xml.querySelectorAll('item'));
     var eps = items.map(function(it, k){
       var tt = it.querySelector('title');
@@ -3123,16 +3163,16 @@ async function pdImport(i, btn){
     // خانة «تصفية»: لو مكتوب فيها نص، بناخد الحلقات اللي عنوانها فيه بس
     var flt = String(pd.filter || '').trim();
     if (flt) eps = eps.filter(function(e){ return String(e.title || '').indexOf(flt) >= 0; });
-    if (!eps.length) throw new Error('empty');
+    if (!eps.length) throw new Error('مفيش حلقات' + (flt ? ' عنوانها فيه «' + flt + '»' : '') + ' فى الرابط');
     var l = pdList(i);
     l.length = 0;
     l.push({ name: pd.name || '', order: 1, episodes: eps });
     S.pdOpen = i;
-    toast('اتجابت ' + eps.length + ' حلقة');
+    toast('تم الاستيراد بنجاح');
     renderConfig();
   } catch (e) {
     btn.disabled = false; btn.textContent = old;
-    toast('الرابط ده مش بيسمح للوحة تقرا حلقاته — ضيفها بـ«+ حلقة»', true);
+    toast('الاستيراد فشل: ' + (e && e.message ? e.message : 'سبب غير معروف'), true);
   }
 }
 
@@ -4964,6 +5004,41 @@ document.addEventListener('click', function(ev){
     return tasbihRender();
   }
   if (a === 'tb-save') { try { return saveTasbih(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'hb-add') {
+    function v(id){ var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
+    var name = v('hb-name'), id = v('hb-id').replace(/[^A-Za-z0-9_-]/g, ''), author = v('hb-author'), sec = v('hb-sec') || 'الأحاديث';
+    var raw = v('hb-text');
+    if (!name || !id) { toast('اكتب اسم الكتاب والمعرّف', true); return; }
+    var hs = [];
+    raw.split(/\n+/).forEach(function(ln){
+      ln = ln.trim(); if (!ln) return;
+      var k = ln.indexOf('|');
+      var n = k > 0 ? ln.slice(0, k).trim() : String(hs.length + 1);
+      var t = k > 0 ? ln.slice(k + 1).trim() : ln;
+      if (t) hs.push({ n: n, t: t });
+    });
+    if (!hs.length) { toast('مفيش أحاديث — اكتب سطر لكل حديث', true); return; }
+    var books = hadithBooksLocal();
+    if (books.some(function(b){ return b.id === id; })) { toast('المعرّف ده مستخدم قبل كده', true); return; }
+    books.push({ id: id, name: name, author: author, books: [{ b: 1, t: sec, h: hs }] });
+    S.cfg.doc.hadith_books = books;
+    toast('بيتحفظ…');
+    return hadithBooksSave().then(function(){
+      toast('اتضاف «' + name + '» — هيظهر فى المكتبة عند المستخدم أول ما يفتح التطبيق');
+      S.overview = S.overview || {};
+      (S.overview.settings = S.overview.settings || []).push({ key: 'app_hadith_extra_version', value: String((parseInt(appSetting(S.overview,'app_hadith_extra_version'),10)||0)+1) });
+      renderConfig();
+    }).catch(function(e){ toast(e.message || 'فشل الحفظ', true); });
+  }
+  if (a === 'hb-del') {
+    var bi = parseInt(t.dataset.i, 10);
+    var bl = hadithBooksLocal();
+    if (!bl[bi]) return;
+    if (!window.confirm('حذف «' + (bl[bi].name || bl[bi].id) + '» من التطبيق؟')) return;
+    bl.splice(bi, 1);
+    S.cfg.doc.hadith_books = bl;
+    return hadithBooksSave().then(function(){ toast('اتحذف'); renderConfig(); });
+  }
   if (a === 'taf-list') {
     var box = document.getElementById('tf-pick');
     if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">بيجيب القايمة…</p>';
@@ -5333,20 +5408,6 @@ document.addEventListener('click', function(ev){
     if (sl2.some(function(x){ return x.id === sid; })) { toast('المعرّف ده مستخدم قبل كده', true); return; }
     sl2.push({ id: sid, name: sn, server: sserver, bytes: sbytes, on: true });
     S.cfg.doc.sheikhs = sl2;
-    return renderConfig();
-  }
-  if (a === 'pd-take') {
-    try { cfgCollect(); } catch (e) {}
-    var pti = Number(t.dataset.i);
-    var ptd = (S.cfg.doc.podcasts || [])[pti];
-    if (!ptd) return;
-    var items = PD_FEED[ptd.feed] || [];
-    if (!items.length) { toast('مفيش حلقات مقروءة من الرابط', true); return; }
-    var ptl = pdList(pti);
-    ptl.length = 0;
-    ptl.push({ name: ptd.name || '', order: 1, episodes: items.map(function(e){ return { title: e.title, number: e.number, url: e.url }; }) });
-    S.pdOpen = pti;
-    toast('اتحوّلت ' + items.length + ' حلقة لقايمة');
     return renderConfig();
   }
   if (a === 'pd-import') {
@@ -5741,11 +5802,6 @@ function renderSite(){
     '<label for="st-title">عنوان الصفحة</label><input id="st-title" value="' + esc(siteVal('title')) + '" placeholder="المُسْلِم">' +
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
-  h += '<div class="card"><h3>رفع تحديث من اللوحة</h3>' +
-    '<p class="mut">لما يتظبط مكان تخزين الملفات، هيبقى هنا اختيار الـAPK وزرار واحد يرفعه وينشر الإصدار ويحدّث الموقع. دلوقتى التخزين لسه مش متظبط، فالرفع مقفول — تقدر تغيّر رقم الإصدار واللينك يدويًا من فوق.</p>' +
-    '<input type="file" id="st-file" accept=".apk,application/vnd.android.package-archive" disabled style="display:none">' +
-    '<p><button class="b sec" type="button" disabled style="opacity:.5;cursor:not-allowed">اختيار ملف الـAPK</button> <span class="mut">مقفول لحد ما التخزين يتظبط</span></p>' +
-    '<p><button class="b" type="button" disabled style="opacity:.5;cursor:not-allowed">ارفع تحديث</button> <span class="mut">التخزين لسه مش متظبط</span></p></div>';
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
