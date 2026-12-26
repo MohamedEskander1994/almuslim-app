@@ -5817,6 +5817,12 @@ function renderSite(){
     '<label for="st-title">عنوان الصفحة</label><input id="st-title" value="' + esc(siteVal('title')) + '" placeholder="المُسْلِم">' +
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
+  h += '<div class="card"><h3>رفع تحديث من اللوحة</h3>' +
+    '<p class="mut">لما يتظبط مكان تخزين الملفات، هيبقى هنا اختيار الـAPK وزرار واحد يرفعه وينشر الإصدار ويحدّث الموقع. دلوقتى التخزين لسه مش متظبط، فالرفع مقفول — تقدر تغيّر رقم الإصدار واللينك يدويًا من فوق.</p>' +
+    '<p class="mut">الرفع من هنا محتاج مفتاح GitHub بصلاحية كتابة، والمفتاح مش متخزّن فى اللوحة ولا فى السيرفر.</p>' +
+    '<input type="file" id="st-file" accept=".apk,application/vnd.android.package-archive" disabled style="display:none">' +
+    '<p><button class="b sec" type="button" disabled style="opacity:.5;cursor:not-allowed">اختيار ملف الـAPK</button> <span class="mut">مقفول لحد ما التخزين يتظبط</span></p>' +
+    '<p><button class="b" type="button" disabled style="opacity:.5;cursor:not-allowed">ارفع تحديث</button> <span class="mut">التخزين لسه مش متظبط</span></p></div>';
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
