@@ -5903,7 +5903,7 @@ async function apkClean(){
     await rest('DELETE', 'app_settings?key=eq.apk_upload_request');
     apkStateSet(null);
     if (box) box.style.display = 'none';
-    toast('اتنضف');
+    toast('تم التنظيف بنجاح');
   } catch (e) { toast(e && e.message ? e.message : 'التنضيف فشل', true); }
 }
 function apkShowResume(){
