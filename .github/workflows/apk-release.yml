@@ -33,6 +33,17 @@ jobs:
           size=int(req.get("size") or 0)
           if not version:
               print("NO_VERSION"); sys.exit(1)
+          # حماية: نتجاهل أى إصدار أقدم من آخر إصدار منشور
+          import json as _j, subprocess as _sp
+          try:
+              rel=_j.loads(_sp.check_output(["gh","release","list","--json","tagName","--limit","30"]).decode())
+              def _num(v):
+                  return tuple(int(x) for x in v.lstrip("vV").split(".") if x.isdigit())
+              latest=max((_num(r["tagName"]) for r in rel if r.get("tagName","").startswith("v")), default=())
+              if latest and _num(version) <= latest:
+                  print("SKIP older than latest", latest); sys.exit(0)
+          except Exception as ex:
+              print("guard skipped:", ex)
           out="/tmp/upload.apk"
           with open(out,"wb") as f:
               for i in range(1,parts+1):
