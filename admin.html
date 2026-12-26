@@ -5826,18 +5826,30 @@ function renderSite(){
   h += '<div class="card"><h3>رفع تحديث</h3>' +
     '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتطلب من GitHub ينشئ الإصدار. الإصدار بيظهر خلال ربع ساعة بحد أقصى، وصفحة التحميل بتتحدّث لوحدها.</p>' +
     '<label for="st-ver">رقم الإصدار (زى 2.11.75)</label><input id="st-ver" dir="ltr" placeholder="2.11.75">' +
-    '<input type="file" id="st-apk" accept=".apk,application/vnd.android.package-archive" style="display:none">' +
+    '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">مفيش ملف مختار</span></p>' +
     '<p><button class="b" type="button" data-act="apk-upload">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p></div>';
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
+  apkBindInput();
 }
 /** رفع الـAPK على أجزاء أقل من ٥٠ ميجا، وتسجيل طلب رفع يقراه GitHub Action. */
 var APK_CHUNK = 45 * 1024 * 1024;
 var apkPollTimer = null;
 function apkPartUrl(id, i){ return API + '/storage/v1/object/content/apk-pending/' + id + '/part-' + String(i).padStart(3, '0'); }
 function apkSetState(t){ var e = document.getElementById('apk-state'); if (e) e.textContent = t || ''; }
+function apkBindInput(){
+  var inp = document.getElementById('st-apk');
+  if (!inp || inp.dataset.bound) return;
+  inp.dataset.bound = '1';
+  inp.addEventListener('change', function(){
+    var f = inp.files && inp.files[0];
+    var lbl = document.getElementById('apk-file-name');
+    if (lbl) lbl.textContent = f ? (f.name + ' · ' + (Math.round(f.size / 1048576)) + ' ميجا') : 'مفيش ملف مختار';
+    apkSetState('');
+  });
+}
 async function apkUpload(){
   var inp = document.getElementById('st-apk');
   var file = inp && inp.files && inp.files[0];
