@@ -63,14 +63,14 @@ input[type=checkbox]{width:auto;accent-color:var(--gold2)}
   .row .grow{min-width:0;flex:1 1 0}
   /* صفوف الأزرار: سطر واحد، والأزرار تصغر شوية بدل ما تتكسّر */
   .brow{flex-wrap:nowrap}
-  .brow>.b{padding:6px 8px;font-size:11.5px}
+  .brow>.b{padding:5px 6px;font-size:11px}
   /* صف «الحلقات والترتيب»: العنوان والعدّاد فى سطر، والزرار سطر لوحده بعرض الكارت */
   .prow{flex-wrap:wrap}
   .prow>.b{width:100%;margin-top:6px}
   /* صف السلسلة: الاسم فى سطر والأزرار فى سطر واحد تحته */
   .serow{display:flex;flex-wrap:wrap;gap:4px;align-items:end}
   .serow>div{flex:1 1 100%;min-width:0}
-  .serow>.b{flex:0 0 auto;padding:6px 8px;font-size:11.5px}
+  .serow>.b{flex:1 1 0;min-width:0;padding:5px 4px;font-size:11px}
   .eprow .epurl{grid-column:1 / -1}
   .eprow .epbtns{grid-column:1 / -1; justify-content:flex-start}
 }
@@ -2933,6 +2933,9 @@ function cfgDefaultsCard(){
     '<p style="margin:8px 0 0"><button class="b" type="button" data-act="rec-add">إضافة القارئ</button></p></div></div>';
   h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼. «حذف» بيشيلها من القايمة خالص.</p>' + cfgRows('tafsir') +
     '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ تفسير جديد</b>' +
+    '<p class="mut" style="margin:6px 0 0">الأسهل: اختار من النسخ الموجودة عند المصدر نفسه.</p>' +
+    '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="taf-list">جيب النسخ المتاحة من المصدر</button></p>' +
+    '<div id="tf-pick"></div>' +
     '<div class="row" style="margin-top:6px"><div class="grow"><label>الاسم</label><input id="tf-new-name" placeholder="تفسير …"></div>' +
     '<div class="grow"><label>المعرّف (slug)</label><input id="tf-new-slug" dir="ltr" placeholder="ar-tafsir-al-baghawi"></div></div>' +
     '<p class="mut" style="margin:6px 0 0">المعرّف لازم يكون موجود في مستودع tafsir_api عشان النص ينزّل.</p>' +
@@ -4961,6 +4964,41 @@ document.addEventListener('click', function(ev){
     return tasbihRender();
   }
   if (a === 'tb-save') { try { return saveTasbih(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'taf-list') {
+    var box = document.getElementById('tf-pick');
+    if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">بيجيب القايمة…</p>';
+    fetch('https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/editions.json', { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      .then(function(list){
+        var ar = (list || []).filter(function(e){ return e && e.slug && (e.language_name === 'arabic' || /^ar-/.test(e.slug)); });
+        var have = {};
+        (S.cfg.doc.tafsir || []).forEach(function(e){ have[e.key] = true; });
+        ar = ar.filter(function(e){ return !have[e.slug]; });
+        if (!ar.length) { if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">مفيش نسخ عربية جديدة — كل اللى عند المصدر مضاف.</p>'; return; }
+        var opts = ar.map(function(e, k){
+          return '<option value="' + k + '">' + esc((e.name || e.slug) + (e.author_name ? ' — ' + e.author_name : '')) + '</option>';
+        }).join('');
+        window.__TF = ar;
+        if (box) box.innerHTML = '<label style="margin-top:8px">النسخ المتاحة (' + arNum(ar.length) + ')</label>' +
+          '<select id="tf-pick-sel">' + opts + '</select>' +
+          '<p style="margin:8px 0 0"><button class="b" type="button" data-act="taf-pick-add">إضافة المختارة</button></p>';
+      })
+      .catch(function(e){
+        if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">مش قادر أجيب القايمة (' + esc(e.message || 'خطأ') + ') — تقدر تكتب الاسم والمعرّف بإيدك تحت.</p>';
+      });
+    return;
+  }
+  if (a === 'taf-pick-add') {
+    var sel = document.getElementById('tf-pick-sel');
+    var list = window.__TF || [];
+    var pick = list[parseInt(sel && sel.value, 10) || 0];
+    if (!pick) return;
+    try { cfgCollect(); } catch (e) {}
+    var tl = cfgListOf('tafsir') || [];
+    if (!tl.some(function(x){ return x.key === pick.slug; })) tl.push({ key: pick.slug, label: pick.name || pick.slug, on: true });
+    toast('اتضافت «' + (pick.name || pick.slug) + '» — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
   if (a === 'cfg-del') {
     try { cfgCollect(); } catch (e) {}
     var dk = t.dataset.kind, di2 = parseInt(t.dataset.i, 10);
