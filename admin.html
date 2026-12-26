@@ -5060,6 +5060,7 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'apk-upload') { apkUpload(); return; }
+  if (a === 'apk-clean') { apkClean(); return; }
   if (a === 'taf-list') {
     var box = document.getElementById('tf-pick');
     if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">بيجيب القايمة…</p>';
@@ -5829,6 +5830,8 @@ function renderSite(){
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">مفيش ملف مختار</span></p>' +
     '<p><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p>' +
+    '<div id="apk-pending" style="display:none;margin-top:8px"><p class="mut" id="apk-pending-txt"></p>' +
+    '<p><button class="b sec sm" type="button" data-act="apk-clean">تنضيف الرفع المعلّق</button></p></div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
     '<div class="mut" id="apk-pct" style="margin-top:4px"></div></div></div>';
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
@@ -5836,6 +5839,7 @@ function renderSite(){
   shell(h);
   apkBindInput();
   apkShowResume();
+  apkPendingCheck();
 }
 /** رفع الـAPK على أجزاء أقل من ٥٠ ميجا، وتسجيل طلب رفع يقراه GitHub Action. */
 var APK_CHUNK = 45 * 1024 * 1024;
@@ -5871,6 +5875,36 @@ function apkBusy(on){
   var b = document.getElementById('apk-btn'), p = document.querySelector('[data-act="apk-pick"]');
   if (b) { b.disabled = !!on; b.style.opacity = on ? '.5' : ''; b.textContent = on ? 'جارى الرفع…' : 'ارفع تحديث'; }
   if (p) { p.disabled = !!on; p.style.opacity = on ? '.5' : ''; }
+}
+async function apkPendingCheck(){
+  var box = document.getElementById('apk-pending'), txt = document.getElementById('apk-pending-txt');
+  if (!box) return;
+  try {
+    await fresh();
+    var r = await fetch(API + '/rest/v1/app_settings?select=value&key=eq.apk_upload_request', { headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
+    var rows = r.ok ? await r.json() : [];
+    if (!rows || !rows.length) { box.style.display = 'none'; return; }
+    var req = {}; try { req = JSON.parse(rows[0].value); } catch (e) {}
+    box.style.display = 'block';
+    box.dataset.req = JSON.stringify(req);
+    if (txt) txt.textContent = 'فيه رفع معلّق لنسخة ' + (req.version || '؟') + ' (' + arNum(req.parts || 0) + ' جزء) — لو مش عايزه دوس تنضيف.';
+  } catch (e) { box.style.display = 'none'; }
+}
+async function apkClean(){
+  var box = document.getElementById('apk-pending');
+  var req = {}; try { req = JSON.parse(box && box.dataset.req || '{}'); } catch (e) {}
+  if (!req.id) { toast('مفيش رفع معلّق', true); return; }
+  try {
+    await fresh();
+    var names = await apkListParts(req.id);
+    for (var k = 0; k < names.length; k++) {
+      await fetch(API + '/storage/v1/object/content/' + encodeURIComponent('apk-pending/' + req.id + '/' + names[k]), { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
+    }
+    await rest('DELETE', 'app_settings?key=eq.apk_upload_request');
+    apkStateSet(null);
+    if (box) box.style.display = 'none';
+    toast('اتنضف');
+  } catch (e) { toast(e && e.message ? e.message : 'التنضيف فشل', true); }
 }
 function apkShowResume(){
   var st = apkStateGet();
