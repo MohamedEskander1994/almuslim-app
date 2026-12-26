@@ -1497,6 +1497,10 @@ function publishAdhkar(){
     return publishAdhkarNow();
   });
 }
+/* أى تعديل فى الأذكار بيتنشر على طول — قبل كده كان محتاج ضغطة «نشر» تانية والناس تفضل على القديم */
+function adhkarAutoPublish(){
+  return publishAdhkar().catch(function(e){ toast('اتحفظ، بس النشر محصلش: ' + ((e && e.message) || 'خطأ'), true); });
+}
 function publishAdhkarNow(){
   var cats = (S.cats || []).filter(function(c){ return c.active; }).sort(function(a,b){ return (a.sort||0) - (b.sort||0); });
   var all = (S.items || []).filter(function(x){ return x.active; });
@@ -4562,7 +4566,7 @@ function libImportRun(){
     if (S.libImport && S.libImport.stop) { S.libImport.running = false; S.libImport.msg = 'اتوقف — دوس تانى يكمّل'; toast('اتوقف الاستيراد'); renderLibrary(); return; }
     var v = Number((S.content && S.content.state && S.content.state.version) || 0) + 1;
     return guard(rest('PATCH','content_state?id=eq.1', { version: v, published_at: new Date().toISOString() }))
-      .then(function(){ return rest('PATCH','content_files?version=eq.0', { version: v }); })
+      .then(function(){ return rest('PATCH','content_files?version=eq.0&deleted=eq.false', { version: v }); })
       .then(function(){
         S.libImport.running = false;
         S.libImport.msg = 'خلص — ' + S.libImport.done + ' من ' + S.libImport.total + ' كتاب على السيرفر';
@@ -4984,7 +4988,7 @@ function deleteContent(path){
 function publishContent(){
   var v = Number((S.content && S.content.state && S.content.state.version) || 0) + 1;
   return guard(rest('PATCH','content_state?id=eq.1', { version: v, published_at: new Date().toISOString() }))
-    .then(function(){ return rest('PATCH','content_files?version=eq.0', { version: v }); })
+    .then(function(){ return rest('PATCH','content_files?version=eq.0&deleted=eq.false', { version: v }); })
     .then(function(){ toast('اتنشرت النسخة ' + v); loadContent(); });
 }
 function seedContent(){
@@ -5721,25 +5725,25 @@ document.addEventListener('click', function(ev){
   if (a === 'cat-add') {
     var cid = document.getElementById('nc-id').value.trim().toLowerCase(), ct = document.getElementById('nc-t').value.trim();
     if (!/^[a-z0-9_-]{2,30}$/.test(cid) || !ct) { toast('المعرّف إنجليزي (٢-٣٠ حرف) والاسم مطلوب', true); return; }
-    return guard(rest('POST','adhkar_categories',{ id: cid, title: ct, hint: document.getElementById('nc-h').value.trim(), sort: S.cats.length + 1 },'return=minimal')).then(loadAdhkar);
+    return guard(rest('POST','adhkar_categories',{ id: cid, title: ct, hint: document.getElementById('nc-h').value.trim(), sort: S.cats.length + 1 },'return=minimal')).then(adhkarAutoPublish).then(loadAdhkar);
   }
   if (a === 'cat-edit') {
     var c = findCat(id), nt = window.prompt('اسم القسم', c.title); if (nt == null) return;
     var nh = window.prompt('الوصف القصير', c.hint); if (nh == null) return;
-    return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { title: nt.trim() || c.title, hint: nh.trim() })).then(loadAdhkar);
+    return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { title: nt.trim() || c.title, hint: nh.trim() })).then(adhkarAutoPublish).then(loadAdhkar);
   }
-  if (a === 'cat-toggle') { var cc = findCat(id); return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: !cc.active })).then(loadAdhkar); }
-  if (a === 'cat-del') { if (!window.confirm('حذف القسم وكل أذكاره؟')) return; return guard(rest('DELETE','adhkar_categories?id=eq.' + encodeURIComponent(id))).then(loadAdhkar); }
+  if (a === 'cat-toggle') { var cc = findCat(id); return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: !cc.active })).then(adhkarAutoPublish).then(loadAdhkar); }
+  if (a === 'cat-del') { if (!window.confirm('حذف القسم وكل أذكاره؟')) return; return guard(rest('DELETE','adhkar_categories?id=eq.' + encodeURIComponent(id))).then(adhkarAutoPublish).then(loadAdhkar); }
   if (a === 'cat-up' || a === 'cat-down') {
     var i = S.cats.findIndex(function(x){ return x.id === id; }), j = i + (a === 'cat-up' ? -1 : 1);
-    if (j < 0 || j >= S.cats.length) return; return swapSort(S.cats, S.cats[i], S.cats[j], 'adhkar_categories', 'id').then(loadAdhkar);
+    if (j < 0 || j >= S.cats.length) return; return swapSort(S.cats, S.cats[i], S.cats[j], 'adhkar_categories', 'id').then(adhkarAutoPublish).then(loadAdhkar);
   }
   if (a === 'it-save') {
     var box = t.closest('.item'), text = box.querySelector('[data-f=text]').value.trim(), cnt = parseInt(box.querySelector('[data-f=count]').value, 10);
     if (!text || !(cnt >= 1 && cnt <= 10000)) { toast('النص مطلوب والعدد من ١ لـ ١٠٠٠٠', true); return; }
     return guard(rest('PATCH','adhkar_items?id=eq.' + id, { text: text, count: cnt, ref: box.querySelector('[data-f=ref]').value.trim(), active: box.querySelector('[data-f=active]').checked })).then(function(){ toast('تم الحفظ'); loadAdhkar(); });
   }
-  if (a === 'it-del') { if (!window.confirm('حذف الذكر؟')) return; return guard(rest('DELETE','adhkar_items?id=eq.' + id)).then(loadAdhkar); }
+  if (a === 'it-del') { if (!window.confirm('حذف الذكر؟')) return; return guard(rest('DELETE','adhkar_items?id=eq.' + id)).then(adhkarAutoPublish).then(loadAdhkar); }
   if (a === 'it-up' || a === 'it-down') {
     var list = S.items.filter(function(x){ return x.category_id === S.openCat; })
       .slice().sort(function(x, y){ return (x.sort || 0) - (y.sort || 0); });
@@ -5752,7 +5756,7 @@ document.addEventListener('click', function(ev){
       if ((it.sort || 0) === idx + 1) return;
       chain = chain.then(function(){ return rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(it.id), { sort: idx + 1 }); });
     });
-    return guard(chain).then(loadAdhkar);
+    return guard(chain).then(adhkarAutoPublish).then(loadAdhkar);
   }
   if (a === 'it-add') {
     var nt2 = document.getElementById('ni-t').value.trim(), nc = parseInt(document.getElementById('ni-c').value, 10);
