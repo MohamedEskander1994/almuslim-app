@@ -1,0 +1,51 @@
+name: apk-release
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: apk-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: جمع الأجزاء ونشر الإصدار
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SB: https://syxjciwipyirpflovljv.supabase.co
+          SB_KEY: sb_publishable_4z61UsGfbA1NZMWcDaPipQ_d_6jrpi-
+        run: |
+          set -euo pipefail
+          REQ=$(curl -s "$SB/rest/v1/app_settings?select=value&key=eq.apk_upload_request" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY")
+          echo "$REQ" | head -c 400
+          python3 - "$REQ" <<'PY'
+          import json,sys,os,subprocess,urllib.request
+          rows=json.loads(sys.argv[1] or "[]")
+          if not rows:
+              print("NO_REQUEST"); sys.exit(0)
+          req=json.loads(rows[0]["value"])
+          rid=req["id"]; parts=int(req["parts"]); name=req.get("name") or "almuslim.apk"
+          version=str(req.get("version") or "").strip()
+          size=int(req.get("size") or 0)
+          if not version:
+              print("NO_VERSION"); sys.exit(1)
+          out="/tmp/upload.apk"
+          with open(out,"wb") as f:
+              for i in range(1,parts+1):
+                  url=os.environ["SB"]+"/storage/v1/object/content/apk-pending/"+rid+"/part-%03d"%i
+                  r=urllib.request.Request(url, headers={"apikey":os.environ["SB_KEY"],"Authorization":"Bearer "+os.environ["SB_KEY"]})
+                  with urllib.request.urlopen(r) as resp:
+                      f.write(resp.read())
+          got=os.path.getsize(out)
+          print("SIZE",got,"EXPECTED",size)
+          if size and got!=size:
+              raise SystemExit("size mismatch")
+          tag="v"+version
+          subprocess.run(["gh","release","create",tag,out+"#almuslim-"+version+".apk",
+                          "--title",version,"--notes","تحديث مرفوع من لوحة التحكم.","--latest"],check=True)
+          print("RELEASED",tag)
+          PY
