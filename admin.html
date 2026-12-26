@@ -5828,7 +5828,9 @@ function renderSite(){
     '<label for="st-ver">رقم الإصدار (زى 2.11.75)</label><input id="st-ver" dir="ltr" placeholder="2.11.75">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">مفيش ملف مختار</span></p>' +
-    '<p><button class="b" type="button" data-act="apk-upload">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p></div>';
+    '<p><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p>' +
+    '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
+    '<div class="mut" id="apk-pct" style="margin-top:4px"></div></div></div>';
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
@@ -5839,6 +5841,18 @@ var APK_CHUNK = 45 * 1024 * 1024;
 var apkPollTimer = null;
 function apkPartUrl(id, i){ return API + '/storage/v1/object/content/apk-pending/' + id + '/part-' + String(i).padStart(3, '0'); }
 function apkSetState(t){ var e = document.getElementById('apk-state'); if (e) e.textContent = t || ''; }
+function apkProgress(pct, txt){
+  var box = document.getElementById('apk-prog'), bar = document.getElementById('apk-bar'), lab = document.getElementById('apk-pct');
+  if (!box) return;
+  box.style.display = pct == null ? 'none' : 'block';
+  if (pct != null && bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (lab) lab.textContent = txt || '';
+}
+function apkBusy(on){
+  var b = document.getElementById('apk-btn'), p = document.querySelector('[data-act="apk-pick"]');
+  if (b) { b.disabled = !!on; b.style.opacity = on ? '.5' : ''; b.textContent = on ? 'جارى الرفع…' : 'ارفع تحديث'; }
+  if (p) { p.disabled = !!on; p.style.opacity = on ? '.5' : ''; }
+}
 function apkBindInput(){
   var inp = document.getElementById('st-apk');
   if (!inp || inp.dataset.bound) return;
@@ -5859,10 +5873,14 @@ async function apkUpload(){
   if (!/^\d+(\.\d+){1,3}$/.test(ver)) { toast('اكتب رقم إصدار صح، زى 2.11.75', true); return; }
   var parts = Math.ceil(file.size / APK_CHUNK);
   var id = 'apk' + Date.now();
+  apkBusy(true);
+  apkProgress(0, 'جارى الرفع… ٠٪');
   try {
     await fresh();
     for (var i = 1; i <= parts; i++) {
-      apkSetState('بيرفع الجزء ' + arNum(i) + ' من ' + arNum(parts) + '…');
+      var pct = Math.round(((i - 1) / parts) * 100);
+      apkSetState('جارى الرفع');
+      apkProgress(pct, 'جارى الرفع… ' + arNum(pct) + '٪ — الجزء ' + arNum(i) + ' من ' + arNum(parts));
       var blob = file.slice((i - 1) * APK_CHUNK, i * APK_CHUNK);
       var r = await fetch(apkPartUrl(id, i), {
         method: 'POST',
@@ -5870,16 +5888,22 @@ async function apkUpload(){
         body: blob
       });
       if (!r.ok) throw new Error('فشل رفع الجزء ' + i + ' — السيرفر رد ' + r.status);
+      var done = Math.round((i / parts) * 100);
+      apkProgress(done, 'جارى الرفع… ' + arNum(done) + '٪ — اترفع ' + arNum(i) + ' من ' + arNum(parts) + ' جزء');
     }
     apkSetState('بيتسجل الطلب…');
+    apkProgress(100, 'الملف اترفع كله — بيتسجل الطلب عند GitHub');
     var stamp = new Date().toISOString();
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
     var rr = await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
     if (!rr.ok) throw new Error('الملف اترفع بس تسجيل الطلب فشل — ' + rr.status);
     toast('اترفع — GitHub هيعمل الإصدار خلال ربع ساعة');
+    apkBusy(false);
     apkPoll(id, ver, parts);
   } catch (e) {
-    apkSetState('');
+    apkBusy(false);
+    apkSetState('فشل الرفع');
+    apkProgress(null, '');
     toast(e && e.message ? e.message : 'الرفع فشل', true);
   }
 }
@@ -5887,12 +5911,14 @@ function apkPoll(id, ver, parts){
   var tries = 0;
   if (apkPollTimer) clearInterval(apkPollTimer);
   apkSetState('مستنى GitHub ينشئ الإصدار ' + ver + '…');
+  apkProgress(100, 'الملف اترفع ✓ — مستنى GitHub يعمل الإصدار ' + ver);
   apkPollTimer = setInterval(function(){
     tries++;
     fetchLatestRelease().then(function(rel){
       if (rel && rel.version === ver) {
         clearInterval(apkPollTimer); apkPollTimer = null;
         apkSetState('اتنشر ✓');
+        apkProgress(100, 'تم الرفع والنشر ✓');
         toast('الإصدار ' + ver + ' اتنشر');
         apkCleanup(id, parts);
         S.site = Object.assign({}, S.site, rel);
