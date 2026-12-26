@@ -3105,7 +3105,7 @@ function pdSeriesBlock(i){
 var PD_FEED = {};
 /* بروكسى الفيد: بعض السيرفرات (زى Google Cloud Storage) مابتبعتش CORS فالمتصفح يرفض يقراها.
    لما يبقى فيه رابط دالة على Supabase بنمر منه الأول، ولو وقعنا بنرجع نقرا مباشر. */
-var FEED_PROXY = '';
+var FEED_PROXY = 'https://syxjciwipyirpflovljv.supabase.co/functions/v1/feed-proxy';
 function pdFetchFeed(url){
   function direct(){ return fetch(url, { cache: 'no-store' }); }
   if (!FEED_PROXY) return direct();
