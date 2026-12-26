@@ -2872,10 +2872,7 @@ function renderConfig(){
     '<label for="cfg-privacy">رابط سياسة الخصوصية</label><input id="cfg-privacy" dir="ltr" value="' + esc(d.app.privacyUrl) + '">' +
     '</div>';
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
-    '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
-    '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
-      ((d.app.updates !== 'off') ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') +
-      ((d.app.updateButton !== 'off' || d.app.updatePrompt !== 'off') ? ' — زرار/تنبيه لسه شغالين' : '') + '</button></p>' +
+    '<p class="mut">كل مفتاح هنا شغال لوحده: التنبيه، وزرار «تحديث التطبيق»، والبحث التلقائي. واللينك ورقم الإصدار اللي بيتنزّل منه.</p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (اقفل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -3243,66 +3240,6 @@ function cfgCollect(){
   }
 }
 
-/* مفتاح واحد شامل للتحديثات: بيحفظ فعلاً وبيأكد من السيرفر */
-function paintBig(on){
-  var btn = document.getElementById('bigupd');
-  if (!btn) return;
-  btn.textContent = on ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓';
-  btn.className = on ? 'b' : 'b sec';
-}
-function setUpdInputs(){
-  /* المفتاح الكبير مستقل: ما نغيّرش حالة مفتاح الزرار ولا مفتاح التنبيه */
-  paintBig((((S.cfg && S.cfg.doc && S.cfg.doc.app) || {}).updates !== 'off'));
-}
-/* كتابة مباشرة لمفاتيح التحديث بس — مش بتلمس باقى النموذج ولا بتتحقق منه */
-function saveUpdateSwitch(next){
-  var d = keepCounters(JSON.parse(JSON.stringify(S.cfg.doc || {})));
-  d.app = d.app || {};
-  // المفتاح الكبير بيغيّر مفتاحه بس — الزرار والتنبيه ليهم مفاتيحهم المستقلة
-  d.app.updates = next ? 'on' : 'off';
-  var ver = (parseInt(S.cfg.version, 10) || 0) + 1;
-  d.version = ver;
-  var stamp = new Date().toISOString();
-  var rows = [
-    { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
-    { key: 'app_config_version', value: String(ver), updated_at: stamp }
-  ];
-  updDiag('بيتم الحفظ…');
-  return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal').then(function(){
-    return rest('GET','app_settings?select=key,value&key=eq.app_config');
-  }).then(function(back){
-    var row = (back || [])[0];
-    var doc = row ? parseJson(row.value, null) : null;
-    var ap = (doc && doc.app) || {};
-    var want = next ? 'on' : 'off';
-    if (!doc) throw new Error('السيرفر رجّع مستند فاضى');
-    if (ap.updates !== want) throw new Error('السيرفر لسه شايل updates=' + (ap.updates || '—'));
-    S.cfg.doc = cfgNormalize(doc);
-    S.cfg.version = String(ver);
-    return { ver: ver, doc: doc };
-  });
-}
-function toggleUpdates(){
-  var btn = document.getElementById('bigupd');
-  if (!S.cfg || !S.cfg.doc) { toast('الإعدادات لسه بتحمّل — استنى لحظة', true); return; }
-  if (btn && btn.disabled) return;
-  var onNow = ((S.cfg.doc.app || {}).updates !== 'off');
-  var next = !onNow;
-  if (btn) { btn.disabled = true; btn.style.opacity = '.65'; }
-  toast(next ? 'بيتم فتح التحديثات…' : 'بيتم قفل التحديثات…');
-  return saveUpdateSwitch(next).then(function(res){
-    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
-    paintBig(next); setUpdInputs(next);
-    updReport('اتحفظت ✓', 'السيرفر شايل updates=' + (next ? 'on' : 'off') + ' · النسخة ' + res.ver);
-    toast('اتحفظت ✓ — ' + (next ? 'التحديثات مفتوحة' : 'التحديثات مقفولة') + ' · نسخة ' + arNum(res.ver));
-  }).catch(function(e){
-    if (btn) { btn.disabled = false; btn.style.opacity = ''; }
-    paintBig(onNow); setUpdInputs(onNow);
-    updReport('فشل الحفظ', (e && e.message) || 'خطأ');
-    toast('ماحصلش حفظ: ' + ((e && e.message) || 'خطأ'), true);
-  });
-}
-
 /* مفتاح إيقاف التطبيق وتشغيله — بيحفظ فعلاً وبيتحقق من السيرفر */
 function paintMaint(off){
   var st = document.getElementById('cfg-maintstate');
@@ -3564,7 +3501,6 @@ function saveConfig(){
       var savedVersion = doc ? Number(doc.version || 0) : -1;
       var sameTheme = JSON.stringify((doc && doc.theme) || {day:{},night:{}}) === JSON.stringify(d.theme || {day:{},night:{}});
       if (savedVersion !== next) { updReport('فشل التحقق', 'النسخة على السيرفر ' + savedVersion + ' والمطلوب ' + next); toast('الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true); return; }
-      var wantUpd = (d.app && d.app.updates) || 'on';
       var gotUpd = (doc && doc.app && (doc.app.updates || doc.app.updateButton || doc.app.updatePrompt)) || 'on';
       if (wantUpd !== gotUpd) { updReport('فشل التحقق', 'المفتاح على السيرفر ' + gotUpd + ' والمطلوب ' + wantUpd); toast('مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true); return; }
       S.cfg.doc = doc;
@@ -4599,7 +4535,6 @@ document.addEventListener('click', function(ev){
     } catch (e) { toast('مش قادر أنسخ — علّم عليه وانسخه بالإيد', true); }
     return;
   }
-  if (a === 'updates-toggle') { return toggleUpdates(); }
   if (a === 'maint-toggle') { return toggleMaint(); }
   if (a === 'cfg-rollback') { return rollbackCfg(Number(t.dataset.i)); }
   if (a === 'files-folder') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
