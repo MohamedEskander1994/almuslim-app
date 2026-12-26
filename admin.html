@@ -3103,6 +3103,21 @@ function pdSeriesBlock(i){
    اللوحة بتقرا الفيد بنفسها وتعرض الحلقات الحقيقية اللي التطبيق شايفها،
    وبزرار واحد بتحوّلها لقايمة قابلة للترتيب/الحذف/التعديل. */
 var PD_FEED = {};
+/* بروكسى الفيد: بعض السيرفرات (زى Google Cloud Storage) مابتبعتش CORS فالمتصفح يرفض يقراها.
+   لما يبقى فيه رابط دالة على Supabase بنمر منه الأول، ولو وقعنا بنرجع نقرا مباشر. */
+var FEED_PROXY = '';
+function pdFetchFeed(url){
+  function direct(){ return fetch(url, { cache: 'no-store' }); }
+  if (!FEED_PROXY) return direct();
+  var sep = FEED_PROXY.indexOf('?') >= 0 ? '&' : '?';
+  return fetch(FEED_PROXY + sep + 'url=' + encodeURIComponent(url), { cache: 'no-store' })
+    .then(function(r){
+      if (!r.ok) throw new Error('proxy ' + r.status);
+      return r.text();
+    })
+    .then(function(t){ return { ok: true, status: 200, text: function(){ return Promise.resolve(t); } }; })
+    .catch(function(){ return direct(); });
+}
 function pdFmt(n){ return String(n).replace(/[0-9]/g, function(c){ return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(c)); }); }
 function pdLoadFeed(i){
   var pd = (S.cfg.doc.podcasts || [])[i];
@@ -3112,7 +3127,7 @@ function pdLoadFeed(i){
   var cached = PD_FEED[pd.feed];
   if (cached) { pdDrawFeed(i, box, cached); return; }
   box.innerHTML = '<p class="mut" style="margin:6px 0 0">بيستورد حلقات الرابط…</p>';
-  fetch(pd.feed, { cache: 'no-store' })
+  pdFetchFeed(pd.feed)
     .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function(txt){
       var xml = new DOMParser().parseFromString(txt, 'text/xml');
@@ -3148,7 +3163,7 @@ async function pdImport(i, btn){
   btn.disabled = true; btn.textContent = 'بيستورد…';
   try {
     var r;
-    try { r = await fetch(pd.feed, { cache: 'no-store' }); }
+    try { r = await pdFetchFeed(pd.feed); }
     catch (net) { throw new Error('مش قادر أوصل للرابط (الشبكة أو الموقع رافض القراءة من المتصفح)'); }
     if (!r.ok) throw new Error('السيرفر رد ' + r.status + (r.status === 404 ? ' — الرابط مش فيد' : ''));
     var raw = await r.text();
