@@ -258,15 +258,18 @@ html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
 /* الموبايل: الصفوف اللى فيها أزرار (المحطات/البودكاست/الشيوخ/النسخ/التفسير) تفضل سطر واحد والحذف على الشمال */
 @media (max-width:430px){
   /* الهيدر الثابت كان بيغطى أول سطر فى الكارت، والشريط الثابت بيغطى آخر صف */
-  main{padding-top:6px}
-  .card{scroll-margin-top:78px}
-  body{padding-bottom:96px}
-  /* خانات أكواد الألوان كانت بتقص عند "#66" — بتاخد سطر كامل */
-  input[data-col],input[data-thcol]{min-width:132px;width:132px;font-size:12px;direction:ltr;text-align:center}
-  /* أسماء أقسام المكتبة كانت بتتقص */
-  .card .row:has([data-secname]){flex-wrap:wrap}
-  .card .row:has([data-secname]) .grow{flex:1 1 100%}
+  html{scroll-padding-top:92px}
+  main{padding-top:10px}
+  .card{scroll-margin-top:92px!important}
+  body{padding-bottom:110px}
+  /* شريط الشرائح مش ثابت على الموبايل عشان ما يغطيش العنوان */
+  .gchips{position:static!important}
+  /* خانات أكواد الألوان كانت بتقص عند "#66" — كل خانة بتاخد عرض كافى */
+  input[data-col],input[data-thcol]{min-width:120px!important;width:auto!important;flex:1 1 120px!important;font-size:12px!important;direction:ltr;text-align:center}
   .card .row:has(> .b){flex-wrap:nowrap}
+  /* أسماء أقسام المكتبة كانت بتتقص — القاعدة دى بعد قاعدة الأزرار وبأولوية أعلى */
+  .card .row:has([data-secname]){flex-wrap:wrap!important}
+  .card .row:has([data-secname]) .grow{flex:1 1 100%!important;min-width:0}
   .card .row:has(> .b) > .grow{min-width:0}
   .card .row:has(> .b) input{min-width:0}
   .card .row:has(> .b) .b.sm{padding:6px 7px;font-size:11.5px}
@@ -1064,8 +1067,9 @@ function saveCatLook(id){
     ],'resolution=merge-duplicates,return=minimal');
   }).then(function(){
     S.adhkarIconsRaw = JSON.stringify(map);
-    toast('اتحفظ الوصف والأيقونة. اضغط «نشر الأذكار للتطبيق» عشان يظهر فى التطبيق.'); loadAdhkar();
-  }).catch(function(e){ toast(e.message, true); });
+    toast('اتحفظ الوصف والأيقونة واتنشر للتطبيق.');
+    return adhkarAutoPublish();
+  }).then(loadAdhkar).catch(function(e){ toast(e.message, true); });
 }
 function adhkarIconsCard(){
   var on = !(S.cfg && S.cfg.doc && S.cfg.doc.adhkarLibraryCard === false);
@@ -1108,9 +1112,9 @@ function applyAdhkarOrder(){
   var calls = target.map(function(id, i){ return function(){ return rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { sort: i + 1 }); }; });
   toast('بيتم ترتيب الأقسام…');
   return calls.reduce(function(chain, fn){ return chain.then(fn); }, Promise.resolve()).then(function(){
-    toast('اتحفظ الترتيب. اضغط «نشر الأذكار للتطبيق» عشان يظهر فى التطبيق.');
-    loadAdhkar();
-  }).catch(function(e){ toast(e.message, true); });
+    toast('اتحفظ الترتيب واتنشر للتطبيق.');
+    return adhkarAutoPublish();
+  }).then(loadAdhkar).catch(function(e){ toast(e.message, true); });
 }
 
 function adhkarHintsCard(){
@@ -1572,13 +1576,20 @@ function renderItems(){
     if (info) info.textContent = q ? (shown + ' من ' + list.length + ' ذكر') : (list.length + ' ذكر في القسم ده.');
   };
 }
-function swapSort(list, a, b, table, idKey){
-  var sa = a.sort, sb = b.sort;
-  if (sa === sb) { sb = sa + 1; }
-  return guard(Promise.all([
-    rest('PATCH', table + '?' + idKey + '=eq.' + encodeURIComponent(a[idKey]), { sort: sb }),
-    rest('PATCH', table + '?' + idKey + '=eq.' + encodeURIComponent(b[idKey]), { sort: sa })
-  ]));
+function swapSort(table, rows, id, dir, key){
+  // بدل ما نبدّل رقمين بـPATCHين (ممكن يتعارضوا أو يفشلوا)، بنعيد ترقيم الصفوف كلها (١..ن)
+  key = key || 'id';
+  var list = rows.slice().sort(function(a, b){ return (Number(a.sort) || 0) - (Number(b.sort) || 0); });
+  var at = list.map(function(x){ return String(x[key]); }).indexOf(String(id));
+  var to = at + dir;
+  if (at < 0 || to < 0 || to >= list.length) return Promise.resolve();
+  var moved = list[at]; list[at] = list[to]; list[to] = moved;
+  var chain = Promise.resolve();
+  list.forEach(function(row, idx){
+    if ((Number(row.sort) || 0) === idx + 1) return;
+    chain = chain.then(function(){ return rest('PATCH', table + '?' + key + '=eq.' + encodeURIComponent(row[key]), { sort: idx + 1 }); });
+  });
+  return chain;
 }
 function cleanAdhkarDupes(){
   var act = (S.items || []).filter(function(x){ return x.active !== false; }).slice().sort(function(a, b){ return a.id - b.id; });
@@ -3430,8 +3441,8 @@ function cfgThemesCard(){
         CFG_THEME_KEYS.map(function(k){
           return '<div class="row" style="align-items:flex-end;gap:8px;border-bottom:1px solid var(--line);padding:6px 0">' +
             '<div class="grow"><label style="margin:0">' + esc(k[1]) + ' <span class="mut" dir="ltr" style="font-size:11px">' + esc(k[0]) + '</span></label></div>' +
-            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="day" dir="ltr" value="' + esc(o.day[k[0]]) + '" style="width:100%;min-width:0;margin:0;font-size:12.5px;letter-spacing:0"></div>' +
-            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="night" dir="ltr" value="' + esc(o.night[k[0]]) + '" style="width:100%;min-width:0;margin:0;font-size:12.5px;letter-spacing:0"></div>' +
+            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="day" dir="ltr" value="' + esc(o.day[k[0]]) + '" style="margin:0;font-size:12.5px;letter-spacing:0"></div>' +
+            '<div style="flex:1 1 110px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-thcol="' + id + '" data-key="' + k[0] + '" data-mode="night" dir="ltr" value="' + esc(o.night[k[0]]) + '" style="margin:0;font-size:12.5px;letter-spacing:0"></div>' +
             '<button class="b sec sm" type="button" data-act="th-reset" data-th="' + id + '" data-key="' + k[0] + '">افتراضى</button></div>';
         }).join('') +
       '</details></div>';
@@ -3459,8 +3470,8 @@ function cfgColorsCard(){
     var day = (t.day && t.day[c[0]]) || c[2], night = (t.night && t.night[c[0]]) || c[3];
     return '<div class="row" style="align-items:flex-end;gap:8px;border-bottom:1px solid #eee;padding:6px 0">' +
       '<div class="grow"><label style="margin:0">' + esc(c[1]) + ' <span class="mut" dir="ltr" style="font-size:11px">' + esc(c[0]) + '</span></label></div>' +
-      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-col="' + c[0] + '" data-mode="day" dir="ltr" value="' + esc(day) + '" style="width:100%;min-width:0;margin:0"></div>' +
-      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-col="' + c[0] + '" data-mode="night" dir="ltr" value="' + esc(night) + '" style="width:100%;min-width:0;margin:0"></div>' +
+      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">نهار</label><input data-col="' + c[0] + '" data-mode="day" dir="ltr" value="' + esc(day) + '" style="margin:0"></div>' +
+      '<div style="flex:1 1 100px;min-width:0"><label style="margin:0;font-size:12.5px">ليل</label><input data-col="' + c[0] + '" data-mode="night" dir="ltr" value="' + esc(night) + '" style="margin:0"></div>' +
       '<button class="b sec sm" type="button" data-act="cfg-col-reset" data-key="' + c[0] + '">افتراضى</button></div>';
   }
   return '<p class="mut">أى لون هنا بيتطبّق على التطبيق أول ما يفتح، من غير نسخة جديدة. اكتب الكود زي <span dir="ltr">#C0882A</span> (أو <span dir="ltr">#80C8A24A</span> لو عايز شفافية). سيب الخانة على الافتراضى أو اضغط «افتراضى» عشان ترجّعها.</p>' +
@@ -3483,7 +3494,8 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-update"><h3>تحديث التطبيق</h3>' +
     '<p class="mut">التحكم الكامل في زرار «تحديث التطبيق» اللي في الإعدادات وفي اللينك اللي بيتنزّل منه.</p>' +
     '<p style="margin:6px 0 12px"><button type="button" id="bigupd" data-act="updates-toggle" class="b' + ((d.app.updates || 'on') !== 'off' ? '' : ' sec') + '" style="padding:9px 18px;font-size:13.5px;font-weight:700;border-radius:999px">' +
-      (((d.app.updates !== 'off') && (d.app.updateButton !== 'off') && (d.app.updatePrompt !== 'off')) ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') + '</button></p>' +
+      ((d.app.updates !== 'off') ? 'التحديثات مفتوحة ✓' : 'التحديثات مقفولة ✓') +
+      ((d.app.updateButton !== 'off' || d.app.updatePrompt !== 'off') ? ' — زرار/تنبيه لسه شغالين' : '') + '</button></p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (اقفل العلامة = مفيش تنبيه يظهر للناس)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
@@ -3670,7 +3682,7 @@ function cfgCollect(){
   if (upurl) S.cfg.doc.app.downloadUrl = upurl.value.trim();
   var upver = document.getElementById('cfg-upver');
   if (upver) S.cfg.doc.app.versionLabel = upver.value.trim();
-  if (upbtn && upprompt) S.cfg.doc.app.updates = (upbtn.checked || upprompt.checked) ? 'on' : 'off';
+  // المفتاح الكبير بيتحسب من مفتاحه هو بس — ما نلمسش updateButton/updatePrompt
   var qibOn = document.getElementById('qib-on');
   if (qibOn) {
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
@@ -5659,6 +5671,7 @@ document.addEventListener('click', function(ev){
       S.libEditLoading = true; renderLibrary();
       libReadStore(bid).then(function(doc){
         S.libEditLoading = false;
+        doc = libNormalizeDoc(doc);
         S.libEditPages = (doc && doc.pages) ? doc.pages : null;
         S.libEditDoc = doc || null;
         if (doc && doc.pages) {
@@ -5741,7 +5754,7 @@ document.addEventListener('click', function(ev){
   if (a === 'it-save') {
     var box = t.closest('.item'), text = box.querySelector('[data-f=text]').value.trim(), cnt = parseInt(box.querySelector('[data-f=count]').value, 10);
     if (!text || !(cnt >= 1 && cnt <= 10000)) { toast('النص مطلوب والعدد من ١ لـ ١٠٠٠٠', true); return; }
-    return guard(rest('PATCH','adhkar_items?id=eq.' + id, { text: text, count: cnt, ref: box.querySelector('[data-f=ref]').value.trim(), active: box.querySelector('[data-f=active]').checked })).then(function(){ toast('تم الحفظ'); loadAdhkar(); });
+    return guard(rest('PATCH','adhkar_items?id=eq.' + id, { text: text, count: cnt, ref: box.querySelector('[data-f=ref]').value.trim(), active: box.querySelector('[data-f=active]').checked })).then(function(){ toast('تم الحفظ'); return adhkarAutoPublish(); }).then(loadAdhkar);
   }
   if (a === 'it-del') { if (!window.confirm('حذف الذكر؟')) return; return guard(rest('DELETE','adhkar_items?id=eq.' + id)).then(adhkarAutoPublish).then(loadAdhkar); }
   if (a === 'it-up' || a === 'it-down') {
@@ -5762,7 +5775,7 @@ document.addEventListener('click', function(ev){
     var nt2 = document.getElementById('ni-t').value.trim(), nc = parseInt(document.getElementById('ni-c').value, 10);
     if (!nt2 || !(nc >= 1)) { toast('اكتب نص الذكر والعدد', true); return; }
     var mx = S.items.filter(function(x){ return x.category_id === S.openCat; }).reduce(function(m, x){ return Math.max(m, x.sort); }, 0);
-    return guard(rest('POST','adhkar_items',{ category_id: S.openCat, text: nt2, count: nc, ref: document.getElementById('ni-r').value.trim(), sort: mx + 1 },'return=minimal')).then(function(){ toast('تمت الإضافة'); loadAdhkar(); });
+    return guard(rest('POST','adhkar_items',{ category_id: S.openCat, text: nt2, count: nc, ref: document.getElementById('ni-r').value.trim(), sort: mx + 1 },'return=minimal')).then(function(){ toast('تمت الإضافة'); return adhkarAutoPublish(); }).then(loadAdhkar);
   }
   if (a === 'radio-save') return saveRadio();
   if (a === 'radio-test') return testRadio();
@@ -5785,9 +5798,9 @@ document.getElementById('logout').onclick = function(){ saveSession(null); S = {
 /* ---------------- الموقع: نصوص صفحة التحميل وآخر إصدار ---------------- */
 /* القيم الحقيقية اللي صفحة التحميل شغالة بيها دلوقتي — بنستخدمها لو مفيش صف محفوظ في السيرفر. */
 var SITE_SEED = {
-  version: '2.11.77',
+  version: '2.11.79',
   sizeMb: '145.8',
-  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.77/almuslim-2.11.77.apk',
+  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.79/almuslim-2.11.79.apk',
   lastUpdated: '',
   title: 'المُسْلِم',
   subtitle: 'تطبيق المُسْلِم للأندرويد',
