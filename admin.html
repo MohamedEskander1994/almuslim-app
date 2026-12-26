@@ -5946,8 +5946,8 @@ async function apkUpload(){
     apkProgress(100, 'الملف اترفع كله — بيتسجل الطلب عند GitHub');
     var stamp = new Date().toISOString();
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
-    var rr = await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
-    if (!rr.ok) throw new Error('الملف اترفع بس تسجيل الطلب فشل — ' + rr.status);
+    // rest() بترجع null لما الرد 204 (return=minimal)، وبترمى استثناء لو السيرفر رفض
+    await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
     toast('اترفع — GitHub هيعمل الإصدار خلال ربع ساعة');
     apkBusy(false);
     apkStateSet(null);
