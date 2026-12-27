@@ -864,24 +864,26 @@ function saveTafsirEdits(){
     { key: 'app_tafsir_version', value: String(ver), updated_at: stamp }
   ];
   toast('بيتم النشر…');
-  if (tfRow) {
+  function afterTafsirSave(){
+    TAF.ov = next; TAF.version = ver;
+    toast('اتحفظ — ' + Object.keys(next).length + ' آية معدّلة.');
+    renderTafsirEdit();
+  }
+  if (S.cfg && S.cfg.doc) {
     // ندمج نصوص صف التفسير فى app_config مع رفع رقم نسخته
     return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(cr){
       var crow = (cr || []).filter(function(x){ return x.key === 'app_config'; })[0];
       var cfg = crow ? parseJson(crow.value, {}) : {};
       cfg.strings = Object.assign({}, cfg.strings || {}, S.cfg.doc.strings || {});
       cfg.version = (Number(cfg.version) || 0) + 1;
-      if (S.cfg && S.cfg.doc) { S.cfg.doc.strings = cfg.strings; S.cfg.doc.version = cfg.version; }
+      S.cfg.doc.strings = cfg.strings;
+      S.cfg.doc.version = cfg.version;
       rows.push({ key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp });
       rows.push({ key: 'app_config_version', value: String(cfg.version), updated_at: stamp });
       return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
-    }).then(done);
+    }).then(afterTafsirSave).catch(function(e){ toast((e && e.message) || 'خطأ', true); });
   }
-  return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
-    TAF.ov = next; TAF.version = ver;
-    toast('اتحفظ — ' + Object.keys(next).length + ' آية معدّلة.');
-    renderTafsirEdit();
-  });
+  return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(afterTafsirSave);
 }
 
 /* ---------------- تحرير نصوص الحديث ---------------- */
@@ -1187,9 +1189,10 @@ function adhkarIconsCard(){
     '<p class="mut">الأيقونات والترتيب بيتظبطوا من كارت كل قسم تحت. أى تغيير بيظهر فى التطبيق بعد «نشر الأذكار للتطبيق».</p></div>';
 }
 function toggleLibraryCard(){
+  var doc = null;
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
     var row = (rows || [])[0];
-    var doc = row ? JSON.parse(row.value || '{}') : {};
+    doc = row ? JSON.parse(row.value || '{}') : {};
     var on = doc.adhkarLibraryCard !== false;
     doc.adhkarLibraryCard = !on;
     doc.version = (Number(doc.version) || 0) + 1;
@@ -1197,7 +1200,7 @@ function toggleLibraryCard(){
       { key:'app_config', value: JSON.stringify(doc), updated_at: new Date().toISOString() },
       { key:'app_config_version', value: String(doc.version), updated_at: new Date().toISOString() }
     ],'resolution=merge-duplicates,return=minimal');
-  }).then(function(){ pubOk('النسخة ' + doc.version); return loadConfig(); }).catch(function(e){ pubFail(e); });
+  }).then(function(){ pubOk('النسخة ' + (doc ? doc.version : '—')); return loadConfig(); }).catch(function(e){ pubFail(e); });
 }
 function adhkarOrderCard(){
   var want = ['morning','evening','salah','sleep','prayer'];
@@ -3936,8 +3939,15 @@ function saveConfig(){
       var savedVersion = doc ? Number(doc.version || 0) : -1;
       var sameTheme = JSON.stringify((doc && doc.theme) || {day:{},night:{}}) === JSON.stringify(d.theme || {day:{},night:{}});
       if (savedVersion !== next) { updReport('فشل التحقق', 'النسخة على السيرفر ' + savedVersion + ' والمطلوب ' + next); toast('النشر فشل — الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true, 9000); return; }
-      var gotUpd = (doc && doc.app && (doc.app.updates || doc.app.updateButton || doc.app.updatePrompt)) || 'on';
-      if (wantUpd !== gotUpd) { updReport('فشل التحقق', 'المفتاح على السيرفر ' + gotUpd + ' والمطلوب ' + wantUpd); toast('النشر فشل — مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true, 9000); return; }
+      var updKeys = ['updates','updatePrompt','updateButton','updateAuto','downloadUrl','versionLabel'];
+      var updDiff = [];
+      for (var ui = 0; ui < updKeys.length; ui++) {
+        var uk = updKeys[ui];
+        var wantV = (d.app && d.app[uk] !== undefined && d.app[uk] !== null) ? String(d.app[uk]) : '';
+        var gotV = (doc && doc.app && doc.app[uk] !== undefined && doc.app[uk] !== null) ? String(doc.app[uk]) : '';
+        if (wantV !== gotV) updDiff.push(uk + ' (السيرفر: ' + (gotV || 'فاضي') + ' / المطلوب: ' + (wantV || 'فاضي') + ')');
+      }
+      if (updDiff.length) { updReport('فشل التحقق', updDiff.join(' · ')); toast('النشر فشل — بيانات التحديث مارجعتش زي ما اتحفظت: ' + updDiff[0] + ' — جرّب تحفظ تانى', true, 9000); return; }
       S.cfg.doc = doc;
       if (!sameTheme) { toast('النشر فشل — الألوان مارجعتش زي ما اتحفظت، جرّب تحفظ تانى', true, 9000); return; }
       updReport('اتحفظ ✓', 'السيرفر شايل updates=' + ((doc.app && doc.app.updates) || '—') + ' · النسخة ' + savedVersion);
