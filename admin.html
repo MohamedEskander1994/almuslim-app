@@ -1694,7 +1694,6 @@ function appDefaultsCard(o){
     '</div>' +
     '<div class="row"><div class="grow"><label for="kd-amount">وردك اليومي (' + (kd.mode === 'juz' ? 'أجزاء' : 'صفحات') + ')</label>' +
       '<input id="kd-amount" data-kd="amount" type="number" min="1" max="' + (kd.mode === 'juz' ? 30 : 604) + '" value="' + kd.amount + '"></div></div>' +
-    '<p class="mut" style="margin:8px 0 0">التطبيق بيحسب الباقى من عدد الأيام: ' + kd.pagesPerDay + ' صفحة فى اليوم.</p>' +
     '</div>';
   /* ---- افتراضيات المواقيت والتنبيهات ---- */
   h += '<div class="card" id="cfgsec-prefs">' + appPrefsSection(o) + '</div>';
