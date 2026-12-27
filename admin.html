@@ -2348,6 +2348,29 @@ function cfgListOf(kind){
   return d.papers;
 }
 
+/* صفوف التفسير: نفس شكل صفوف كتب المكتبة (اسم فى سطر، والتحكم تحته) */
+function tafsirRows(){
+  var list = cfgListOf('tafsir');
+  if (!list || !list.length) return '<p class="mut">لا توجد نسخ تفسير.</p>';
+  return list.map(function(e, i){
+    var hasText = e.key === 'ar-tafsir-muyassar';
+    return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-cfg="tafsir" data-i="' + i + '">' +
+      '<div style="margin:0 0 6px"><input data-f="label" value="' + esc(e.label) + '" style="width:100%"></div>' +
+      '<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<span class="pill">' + (i + 1) + '</span>' +
+        '<label class="libtoggle"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
+        '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="tafsir" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="tafsir" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        (hasText
+          ? '<button class="b sec sm" type="button" data-act="taf-open">المحتوى</button>'
+          : '<span class="pill">النص جوه التطبيق</span>') +
+        '<button class="b bad sm" type="button" data-act="cfg-del" data-kind="tafsir" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<div class="mut" style="margin:6px 0 0">المعرّف: ' + esc(e.key) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
 function cfgRows(kind){
   var list = cfgListOf(kind);
   return list.map(function(e, i){
@@ -2549,7 +2572,7 @@ function cfgDefaultsCard(){
     '<div class="grow"><label for="d-kstart">صفحة بداية الختمة</label><input id="d-kstart" type="number" min="1" max="604" value="' + f.khatma_start_page + '"></div></div>' +
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-tafbtn" type="checkbox"' + ((S.cfg.doc.tafsir_button === false) ? '' : ' checked') + '> زر «تفسير الصفحة» ظاهر فى ترويسة المصحف</label></div>';
 
-  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼. «حذف» بيشيلها من القايمة خالص.</p>' + cfgRows('tafsir') +
+  h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/يظهر النسخة فى التطبيق، و▲▼ بيرتّبوا ظهورها، و«حذف» بيشيلها خالص. «المحتوى» بيفتح تحرير نصوص التفسير الميسّر.</p>' + tafsirRows() +
     '<div class="card" style="padding:10px;background:var(--subcard)"><b>+ تفسير جديد</b>' +
     '<p class="mut" style="margin:6px 0 0">الأسهل: اختار من النسخ الموجودة عند المصدر نفسه.</p>' +
     '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="taf-list">استيراد</button></p>' +
