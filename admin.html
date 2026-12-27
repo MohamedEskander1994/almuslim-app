@@ -438,6 +438,12 @@ body.crystal .b.sec{background:linear-gradient(180deg,#ffffff,#f3f7fc);border:1p
 body.crystal th{color:#8b6120}
 body.crystal td,body.crystal th{border-bottom-color:rgba(22,35,60,.10)}
 body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,rgba(236,241,248,.94) 35%,#e9eef6 100%)}
+/* شاشة الدخول: الكارت فى نص الصفحة أفقياً ورأسياً تحت الهيدر */
+.loginwrap{min-height:calc(100vh - 84px);display:flex;align-items:center;justify-content:center;padding:20px 14px 48px;box-sizing:border-box}
+.loginwrap .card.login{margin:0;width:100%;max-width:380px}
+#go{background:linear-gradient(145deg,#c9a24a,#a8812f)!important;color:#fff!important;border:0!important;padding:12px 22px!important;border-radius:14px!important;font-weight:800;font-size:15px;min-width:130px;cursor:pointer;box-shadow:0 6px 16px rgba(168,129,47,.30)}
+#go:active{transform:scale(.98)}
+html[data-theme="dark"] #go{background:linear-gradient(145deg,#d8b76a,#b08f4a)!important;color:#231b0c!important}
 /* رسالة النشر تبان فوق الزرار الثابت */
 #toast{bottom:96px!important;z-index:60!important;font-weight:700;font-size:14px;text-align:center;line-height:1.5}
 #toast.err{background:rgba(156,58,44,.97)}
@@ -569,11 +575,11 @@ function guard(p){ return p.catch(function(e){ toast(e.message || 'حصل خطأ
 /* ---------------- screens ---------------- */
 function renderLogin(msg){
   document.getElementById('logout').classList.add('hide');
-  if (!API || !KEY) { main.innerHTML = '<div class="card login"><h2>الربط غير مكتمل</h2><p>املأ SUPABASE_URL و SUPABASE_ANON_KEY في ملف panel/config.js ثم ارفع الموقع تاني.</p></div>'; return; }
-  main.innerHTML = '<div class="card login"><h2>تسجيل الدخول</h2>' + (msg ? '<p class="mut" style="color:#b3261e">' + esc(msg) + '</p>' : '') +
+  if (!API || !KEY) { main.innerHTML = '<div class="loginwrap"><div class="card login"><h2>الربط غير مكتمل</h2><p>املأ SUPABASE_URL و SUPABASE_ANON_KEY في ملف panel/config.js ثم ارفع الموقع تاني.</p></div></div>'; return; }
+  main.innerHTML = '<div class="loginwrap"><div class="card login"><h2>تسجيل الدخول</h2>' + (msg ? '<p class="mut" style="color:#b3261e">' + esc(msg) + '</p>' : '') +
     '<label for="em">الإيميل</label><input id="em" type="email" autocomplete="username" inputmode="email">' +
     '<label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password">' +
-    '<p><button class="b" id="go" type="button">دخول</button></p></div>';
+    '<p><button class="b" id="go" type="button">دخول</button></p></div></div>';
   document.getElementById('go').onclick = doLogin;
   document.getElementById('pw').onkeydown = function(e){ if (e.key === 'Enter') doLogin(); };
 }
@@ -585,7 +591,7 @@ function doLogin(){
 function start(){
   document.getElementById('logout').classList.remove('hide');
   rest('POST', 'rpc/is_admin', {}).then(function(ok){
-    if (ok !== true) { main.innerHTML = '<div class="card login"><h2>الحساب ده مش أدمن</h2><p class="mut">شغّل في Supabase (SQL Editor) سطر إضافة الأدمن اللي في آخر ملف schema.sql بإيميلك: ' + esc(session.email) + '</p></div>'; return; }
+    if (ok !== true) { main.innerHTML = '<div class="loginwrap"><div class="card login"><h2>الحساب ده مش أدمن</h2><p class="mut">شغّل في Supabase (SQL Editor) سطر إضافة الأدمن اللي في آخر ملف schema.sql بإيميلك: ' + esc(session.email) + '</p></div>'; return; }
     // كل فتح للوحة يبدأ من الأول: شاشة الأقسام الرئيسية، مش آخر تبويب كان مفتوح
     S.view = 'home'; S.pageAnim = ''; S.nav = ''; S.jump = null; S.anchor = null;
     S.openCat = null; S.openSec = null; S.editItem = null; S.picked = false;
