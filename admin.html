@@ -184,8 +184,8 @@ header.appbar{position:sticky;top:0;z-index:30;padding:9px 14px;gap:10px;
  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
  border-bottom:1px solid rgba(201,162,74,.30);box-shadow:0 8px 22px rgba(120,95,45,.08)}
 header.appbar .brand{display:flex;align-items:center;gap:10px;min-width:0}
-header.appbar .logo{width:36px;height:36px;flex:0 0 auto;border-radius:13px;display:flex;align-items:center;justify-content:center;
- background:linear-gradient(150deg,#2f7d5f,#153c2c);box-shadow:0 6px 14px rgba(21,60,44,.34),inset 0 1px 0 rgba(255,255,255,.35)}
+header.appbar .logo{width:36px;height:36px;flex:0 0 auto;border-radius:11px;display:flex;align-items:center;justify-content:center;background:transparent;overflow:hidden}
+header.appbar .logo img{width:36px;height:36px;display:block;border-radius:11px;object-fit:cover}
 header.appbar .logo svg{width:20px;height:20px;stroke:#f0dcae;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 header.appbar h1{font-size:15.5px;font-weight:800;color:#2b2114;margin:0;letter-spacing:0}
 header.appbar .icon-btn{width:36px;height:36px;border-radius:13px;border:1px solid rgba(201,162,74,.38);
@@ -466,7 +466,7 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 </style>
 </head>
 <body class="crystal">
-<header class="appbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c2.4 1.9 3.6 3.7 3.6 5.6H8.4c0-1.9 1.2-3.7 3.6-5.6z"/><path d="M4.6 20.8v-7.4c0-2.9 3.3-4.6 7.4-4.6s7.4 1.7 7.4 4.6v7.4"/><path d="M3 20.8h18"/><path d="M10.2 20.8v-4.2h3.6v4.2"/></svg></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
+<header class="appbar"><div class="brand"><span class="logo"><img src="icon-192.png?v=2" alt="" width="34" height="34"></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="panel/config.js?v=80"></script>
