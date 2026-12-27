@@ -720,7 +720,7 @@ function shell(inner){
   }
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
-  var saveAct = (S.tab === 'config') ? 'cfg-save' : (S.tab === 'app' ? 'app-defaults-save' : '');
+  var saveAct = (S.tab === 'config') ? 'cfg-save' : ((S.tab === 'app' || S.tab === 'library') ? 'app-defaults-save' : '');
   document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
   S.keepScroll = false;
@@ -1796,20 +1796,19 @@ function collectPrefs(){
 }
 function saveAppDefaults(){
   var o = S.overview || {};
-  var khatma = { daily: parseInt((document.getElementById('kd-daily')||{}).value, 10) || 0 };
-  ['fajr','dhuhr','asr','maghrib','isha'].forEach(function(k){
-    var el = document.getElementById('kd-' + k);
-    khatma[k] = Math.max(0, Math.min(100, parseInt(el ? el.value : 0, 10) || 0));
-  });
-  // الختمة: عدد الأيام + الطريقة + الكمية (نفس اللى التطبيق بيقراه)
-  var kdDaysEl = document.querySelector('[data-kd=days]');
-  var kdAmountEl = document.querySelector('[data-kd=amount]');
-  var kdDays = Math.max(1, Math.min(604, parseInt(kdDaysEl ? kdDaysEl.value : S.kdDays, 10) || 30));
-  var kdMode = (S.kdMode === 'juz') ? 'juz' : 'pages';
-  var kdCalc = khatmaPlan({ days: kdDays, mode: kdMode });
-  var kdAmount = Math.max(1, parseInt(kdAmountEl ? kdAmountEl.value : kdCalc.amount, 10) || kdCalc.amount);
-  khatma = { days: kdDays, mode: kdMode, amount: kdAmount, daily: kdCalc.pagesPerDay };
-  S.kdDays = kdDays; S.kdMode = kdMode;
+  // الختمة بتتحفظ بس لو كارت الختمة ظاهر (الحفظ من تبويب المكتبة ما يلمسهاش)
+  var khatmaCardShown = !!document.getElementById('kd-days');
+  var khatma = null;
+  if (khatmaCardShown) {
+    var kdDaysEl = document.querySelector('[data-kd=days]');
+    var kdAmountEl = document.querySelector('[data-kd=amount]');
+    var kdDays = Math.max(1, Math.min(604, parseInt(kdDaysEl ? kdDaysEl.value : S.kdDays, 10) || 30));
+    var kdMode = (S.kdMode === 'juz') ? 'juz' : 'pages';
+    var kdCalc = khatmaPlan({ days: kdDays, mode: kdMode });
+    var kdAmount = Math.max(1, parseInt(kdAmountEl ? kdAmountEl.value : kdCalc.amount, 10) || kdCalc.amount);
+    khatma = { days: kdDays, mode: kdMode, amount: kdAmount, daily: kdCalc.pagesPerDay };
+    S.kdDays = kdDays; S.kdMode = kdMode;
+  }
   var hidden = [];
   var libEls = document.querySelectorAll('[data-lib]');
   Array.prototype.forEach.call(libEls, function(el){
@@ -1817,11 +1816,10 @@ function saveAppDefaults(){
   });
   var nextVersion = (parseInt(appSetting(o,'app_defaults_version'), 10) || 0) + 1;
   var stamp = new Date().toISOString();
-  var rows = [
-    { key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp },
-    { key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp },
-    { key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp }
-  ];
+  var rows = [];
+  if (khatma) rows.push({ key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp });
+  if (document.getElementById('cfgsec-prefs')) rows.push({ key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp });
+  rows.push({ key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp });
   // الكتب: مخفى / ترتيب / محذوف / أسماء — بتتكتب بس لو الصفوف ظهرت فعلاً
   if (document.querySelector('[data-librow]')) {
     libRowsSync();
@@ -1836,7 +1834,7 @@ function saveAppDefaults(){
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')
     .then(function(){
       toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
-      loadApp();
+      if (S.tab === 'library') loadLibrary(); else loadApp();
     }));
 }
 
