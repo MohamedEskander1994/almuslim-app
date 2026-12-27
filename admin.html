@@ -1985,14 +1985,14 @@ function saveEverything(){
       cats.forEach(function(c){ map[c.id] = prev[c.id] || defaultIconFor(c.id); });
       Object.keys(prev).forEach(function(k){ if (map[k] === undefined) map[k] = prev[k]; });
       out.push({ key: 'adhkar_icons', value: JSON.stringify(map), updated_at: stamp });
-      note('أيقونات الأذكار', 'اتحفظ', cats.length + ' قسم');
-    } else note('أيقونات الأذكار', 'اتخطى', 'مفيش أقسام على السيرفر');
+      note('أيقونات الأذكار', 'اتحفظ', '');
+    } else note('أيقونات الأذكار', 'فشل', 'مفيش أقسام على السيرفر');
 
     // ٢) المسبحة — افتراضيات اللوحة نفسها لو المفتاح مش موجود
     if (cur['app_tasbih_items'] === undefined) {
       out.push({ key: 'app_tasbih_items', value: JSON.stringify(TASBIH_DEFAULT), updated_at: stamp });
-      note('التسبيح', 'اتحفظ', TASBIH_DEFAULT.length + ' ذكر');
-    } else note('التسبيح', 'اتخطى', 'محفوظ بالفعل — مالمسناهوش');
+      note('التسبيح', 'اتحفظ', '');
+    } else note('التسبيح', 'محفوظ بالفعل', '');
 
     // ٣) إعدادات الحديث — هياكل فاضية لو المفاتيح مش موجودة
     var hadDefaults = {
@@ -2007,19 +2007,20 @@ function saveEverything(){
     Object.keys(hadDefaults).forEach(function(k){
       if (cur[k] === undefined) { out.push({ key: k, value: hadDefaults[k], updated_at: stamp }); hadNew++; }
     });
-    note('إعدادات الحديث', hadNew ? 'اتحفظ' : 'اتخطى', hadNew ? hadNew + ' مفتاح' : 'محفوظة بالفعل');
+    note('إعدادات الحديث', hadNew ? 'اتحفظ' : 'محفوظ بالفعل', '');
 
     // ٤) الختمة — خطة افتراضية ٣٠ يوم لو المفتاح مش موجود
     if (cur['app_khatma_defaults'] === undefined) {
       var plan = khatmaPlan({ days: 30, mode: 'pages' });
       out.push({ key: 'app_khatma_defaults', value: JSON.stringify({ days: 30, mode: 'pages', amount: plan.amount, daily: plan.pagesPerDay }), updated_at: stamp });
-      note('الختمة', 'اتحفظ', 'خطة ٣٠ يوم');
-    } else note('الختمة', 'اتخطى', 'محفوظة بالفعل — مالمسناهوش');
+      note('الختمة', 'اتحفظ', '');
+    } else note('الختمة', 'محفوظ بالفعل', '');
 
     // ٥) الإعدادات العامة — بتتاخد من الكارت نفسه، فلو مش مفتوح بنسيبها زى ما هى
+    var prefsRow = null;
     if (document.getElementById('cfgsec-prefs')) {
-      out.push({ key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp });
-      note('الإعدادات العامة', 'اتحفظ', 'من الكارت المفتوح');
+      prefsRow = { key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp };
+      note('الإعدادات العامة', 'اتحفظ', '');
     } else {
       // مش محتاجين الكارت مفتوح: بناخد المحفوظ، ولو مفيش بنكتب الافتراضى (نفس اللى الكارت بيعرضه)
       var cfgDoc = parseJson(cur['app_config'], {}) || {};
@@ -2029,8 +2030,14 @@ function saveEverything(){
       var prefsVal = (savedPrefs && Object.keys(savedPrefs).length)
         ? savedPrefs
         : { enabled: ['fajr','dhuhr','asr','maghrib','isha'] };
-      out.push({ key: 'app_prefs', value: JSON.stringify(prefsVal), updated_at: stamp });
-      note('الإعدادات العامة', 'اتحفظ', savedPrefs ? 'من المحفوظ' : 'الافتراضى');
+      prefsRow = { key: 'app_prefs', value: JSON.stringify(prefsVal), updated_at: stamp };
+      note('الإعدادات العامة', 'اتحفظ', '');
+    }
+    // الإعدادات العامة بتتكتب الأول وبمفردها، ومكتوب فى التقرير نتيجتها بالظبط
+    if (prefsRow) {
+      out.unshift(prefsRow);
+      report = report.filter(function(x){ return x.k !== 'الإعدادات العامة'; });
+      report.unshift({ k: 'الإعدادات العامة', st: 'اتحفظ', x: '' });
     }
 
     // ٦) المكتبة — من الحالة المحفوظة فى اللوحة لو اتحمّلت
@@ -2039,8 +2046,8 @@ function saveEverything(){
       out.push({ key: 'app_library_order', value: JSON.stringify(S.libOrder || []), updated_at: stamp });
       out.push({ key: 'app_library_gone', value: JSON.stringify(S.libGone || []), updated_at: stamp });
       out.push({ key: 'app_library_names', value: JSON.stringify(S.libNames || {}), updated_at: stamp });
-      note('المكتبة', 'اتحفظ', 'الترتيب والإخفاء والأسماء');
-    } else note('المكتبة', 'اتخطى', 'افتح تبويب المكتبة مرة');
+      note('المكتبة', 'اتحفظ', '');
+    } else note('المكتبة', 'فشل', 'افتح تبويب المكتبة مرة');
 
     // ٧) رقم الافتراضيات
     var nextVer = (parseInt(cur['app_defaults_version'], 10) || 0) + 1;
@@ -2064,10 +2071,15 @@ function saveEverything(){
         var ok = 0, miss = [];
         out.forEach(function(row){ if (have[row.key]) ok++; else miss.push(row.key); });
         var lines = report.map(function(x){
-          var mark = x.st === 'اتحفظ' ? '✓' : (x.st === 'اتخطى' ? '—' : '✕');
-          return mark + ' ' + x.k + (x.x ? ' (' + x.x + ')' : '');
+          if (x.st === 'اتحفظ') return x.k + ': اتحفظ';
+          if (x.st === 'محفوظ بالفعل') return x.k + ': محفوظ بالفعل';
+          return x.k + ': فشل' + (x.x ? ' — ' + x.x : '');
         });
-        failed.forEach(function(f){ lines.push('✕ ' + f); });
+        failed.forEach(function(f){ lines.push(f); });
+        if (prefsRow) {
+          lines = lines.filter(function(l){ return l.indexOf('الإعدادات العامة') !== 0; });
+          lines.unshift('الإعدادات العامة: ' + (have['app_prefs'] ? 'اتحفظ' : 'فشل — المفتاح مش موجود على السيرفر'));
+        }
         var title = 'اتحفظ ' + ok + ' مفتاح على السيرفر' + (miss.length ? ' · ناقص: ' + miss.join('، ') : '');
         showSaveAllReport(title, lines);
         if (failed.length) { toast('بعض المفاتيح فشلت — شوف التفاصيل', true); }
