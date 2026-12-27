@@ -1564,7 +1564,12 @@ function libFlatBooks(lib){
   return out;
 }
 function libRowsHtml(lib){
-  var rows = libFlatBooks(lib);
+  // المصدر الوحيد: صفوف المكتبة (كتب التطبيق + المضافة من اللوحة) — نفس اللى بيستخدمه كل التبويبات
+  var rows;
+  try { rows = libBookRows(); } catch (e) { rows = []; }
+  if (!rows || !rows.length) rows = libFlatBooks(lib);
+  S.libBaseNames = S.libBaseNames || {};
+  rows.forEach(function(b){ if (S.libBaseNames[b.id] === undefined) S.libBaseNames[b.id] = b.name; });
   if (!rows.length) return '<p class="mut">لا توجد كتب.</p>';
   return rows.map(function(b, i){
     var on = (S.libHidden || []).indexOf(b.id) < 0;
@@ -1618,8 +1623,7 @@ function libGoneHtml(){
 }
 function libRowsRender(){
   var el = document.getElementById('lib-rows');
-  var lib = (S.overview && S.overview.library && S.overview.library.sections) ? S.overview.library.sections : [];
-  if (el) el.innerHTML = libRowsHtml(lib);
+  if (el) el.innerHTML = libRowsHtml();
   var ge = document.getElementById('lib-gone');
   if (ge) ge.innerHTML = libGoneHtml();
 }
@@ -1697,16 +1701,6 @@ function appDefaultsCard(o){
     '</div>';
   /* ---- افتراضيات المواقيت والتنبيهات ---- */
   h += '<div class="card" id="cfgsec-prefs">' + appPrefsSection(o) + '</div>';
-  /* ---- كتب المكتبة ---- */
-  h += '<div class="card" id="cfgsec-libhidden"><h2>كتب المكتبة</h2>';
-  if (lib.length) {
-    h += '<p class="mut">الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/يظهر الكتاب، و▲▼ بيرتّبوا ظهوره فى المكتبة، و«حذف» بيشيله خالص.</p>';
-    h += '<div id="lib-rows">' + libRowsHtml(lib) + '</div>';
-    h += '<div id="lib-gone">' + libGoneHtml() + '</div>';
-  } else {
-    h += '<p class="mut">لا توجد قائمة كتب متاحة الآن.</p>';
-  }
-  h += '</div>';
   /* ---- الحفظ ---- */
   h += '<div class="card"><p><span class="mut">الحفظ من الشريط الذهبى اللى تحت الشاشة.</span></p>' +
     '<p class="mut">الحفظ بيحدّث الأذكار في القاعدة وبيزوّد رقم النسخة، فالتطبيقات بتاخد التغيير أول ما تفتح.</p></div>';
@@ -3903,10 +3897,11 @@ function renderLibrary(){
   h += libSectionsCard();
   h += libTafsirCard();
   h += libBookEditorCard();
-  // إدارة الكتب بقت فى مكان واحد بس: «افتراضيات التطبيق ← كتب المكتبة»
-  h += '<div class="card"><h3>كتب المكتبة</h3>' +
-    '<p class="mut">إدارة الكتب (الاسم، الظهور، الترتيب، الحذف) بقت فى مكان واحد: «افتراضيات التطبيق ← كتب المكتبة».</p>' +
-    '<p><button class="b sec sm" type="button" data-act="goto-libbooks">افتح كتب المكتبة</button></p></div>';
+  // إدارة كتب المكتبة — المكان الوحيد، هنا مباشرة
+  h += '<div class="card" id="cfgsec-libhidden"><h3>كتب المكتبة</h3>' +
+    '<p class="mut">الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/يظهر الكتاب، و▲▼ بيرتّبوا ظهوره فى المكتبة، و«حذف» بيشيله خالص، و«المحتوى» بيفتح محرر الكتاب.</p>' +
+    '<div id="lib-rows">' + libRowsHtml() + '</div>' +
+    '<div id="lib-gone">' + libGoneHtml() + '</div></div>';
   h += libExtraCard();
   h += libImportCard();
   shell(h);
@@ -5152,14 +5147,6 @@ document.addEventListener('click', function(ev){
   if (a === 'kd-mode') {
     S.kdMode = (t.dataset.m === 'juz') ? 'juz' : 'pages';
     return renderApp();
-  }
-  if (a === 'goto-libbooks') {
-    showTab('app');
-    setTimeout(function(){
-      var el = document.getElementById('cfgsec-libhidden');
-      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
-    }, 700);
-    return;
   }
   if (a === 'lib-import') { return libImportRun(); }
   if (a === 'lib-import-stop') { if (S.libImport) S.libImport.stop = true; return renderLibrary(); }
