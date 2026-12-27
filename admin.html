@@ -1183,25 +1183,8 @@ function saveCatLook(id){
   }).then(loadAdhkar).catch(function(e){ toast(e.message, true); });
 }
 function adhkarIconsCard(){
-  var on = !(S.cfg && S.cfg.doc && S.cfg.doc.adhkarLibraryCard === false);
   return '<div class="card" id="adhkar-icons"><h3>شكل الأذكار</h3>' +
-    '<p class="mut">كارت «المزيد من الأذكار» (مكتبة حصن المسلم) جوه شاشة الأذكار: دلوقتى ' + (on ? '<b>ظاهر</b>' : '<b>مخفى</b>') + '.</p>' +
-    '<p><button class="b sec" data-act="lib-card" type="button">' + (on ? 'إخفاء كارت «المزيد من الأذكار»' : 'إظهار كارت «المزيد من الأذكار»') + '</button></p>' +
     '<p class="mut">الأيقونات والترتيب بيتظبطوا من كارت كل قسم تحت. أى تغيير بيظهر فى التطبيق بعد «نشر الأذكار للتطبيق».</p></div>';
-}
-function toggleLibraryCard(){
-  var doc = null;
-  return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
-    var row = (rows || [])[0];
-    doc = row ? JSON.parse(row.value || '{}') : {};
-    var on = doc.adhkarLibraryCard !== false;
-    doc.adhkarLibraryCard = !on;
-    doc.version = (Number(doc.version) || 0) + 1;
-    return rest('POST','app_settings?on_conflict=key',[
-      { key:'app_config', value: JSON.stringify(doc), updated_at: new Date().toISOString() },
-      { key:'app_config_version', value: String(doc.version), updated_at: new Date().toISOString() }
-    ],'resolution=merge-duplicates,return=minimal');
-  }).then(function(){ pubOk('النسخة ' + (doc ? doc.version : '—')); return loadConfig(); }).catch(function(e){ pubFail(e); });
 }
 function adhkarOrderCard(){
   var want = ['morning','evening','salah','sleep','prayer'];
@@ -5690,7 +5673,6 @@ document.addEventListener('click', function(ev){
   if (a === 'content-del') { if (!window.confirm('حذف الملف؟')) return; return deleteContent(id); }
   if (a === 'cat-save') return saveCatLook(id);
   if (a === 'adhkar-order') return applyAdhkarOrder();
-  if (a === 'lib-card') return toggleLibraryCard();
   if (a === 'adhkar-publish') { try { return publishAdhkar(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'open') { S.openCat = id; return renderAdhkar(); }
   if (a === 'back') { S.openCat = null; return renderAdhkar(); }
