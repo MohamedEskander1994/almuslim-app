@@ -2020,9 +2020,18 @@ function saveEverything(){
     if (document.getElementById('cfgsec-prefs')) {
       out.push({ key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp });
       note('الإعدادات العامة', 'اتحفظ', 'من الكارت المفتوح');
-    } else if (cur['app_prefs'] === undefined) {
-      note('الإعدادات العامة', 'اتخطى', 'محتاجة تفتح كارت الإعدادات مرة');
-    } else note('الإعدادات العامة', 'اتخطى', 'محفوظة بالفعل — مالمسناهوش');
+    } else {
+      // مش محتاجين الكارت مفتوح: بناخد المحفوظ، ولو مفيش بنكتب الافتراضى (نفس اللى الكارت بيعرضه)
+      var cfgDoc = parseJson(cur['app_config'], {}) || {};
+      var savedPrefs = null;
+      if (cur['app_prefs'] !== undefined) savedPrefs = parseJson(cur['app_prefs'], null);
+      if ((!savedPrefs || !Object.keys(savedPrefs).length) && cfgDoc.app_prefs && Object.keys(cfgDoc.app_prefs).length) savedPrefs = cfgDoc.app_prefs;
+      var prefsVal = (savedPrefs && Object.keys(savedPrefs).length)
+        ? savedPrefs
+        : { enabled: ['fajr','dhuhr','asr','maghrib','isha'] };
+      out.push({ key: 'app_prefs', value: JSON.stringify(prefsVal), updated_at: stamp });
+      note('الإعدادات العامة', 'اتحفظ', savedPrefs ? 'من المحفوظ' : 'الافتراضى');
+    }
 
     // ٦) المكتبة — من الحالة المحفوظة فى اللوحة لو اتحمّلت
     if (S.libSeen || (S.libManifest && S.libManifest.length)) {
