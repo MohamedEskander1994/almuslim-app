@@ -747,8 +747,7 @@ function renderHome(anim){
   // زرار الحفظ والنشر كمان من الرئيسية — نفس زرار تبويب المكتبة
   var homeBar = document.createElement('div');
   homeBar.id = 'savebar';
-  homeBar.innerHTML = '<button type="button" class="b" data-act="save-everything" style="margin-bottom:8px">حفظ ونشر كل حاجة</button>' +
-    '<button type="button" class="b sec" data-act="app-defaults-save" style="background:#fff;color:#8a6a1f;box-shadow:0 4px 12px rgba(168,129,47,.18)">حفظ ونشر للتطبيق (الإعدادات والمكتبة بس)</button>';
+  homeBar.innerHTML = '<button type="button" class="b" data-act="save-everything">حفظ ونشر</button>';
   document.body.appendChild(homeBar);
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
 }
@@ -770,7 +769,7 @@ function shell(inner){
   }
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
-  var saveAct = (S.tab === 'config') ? 'cfg-save' : ((S.tab === 'app' || S.tab === 'library') ? 'app-defaults-save' : '');
+  var saveAct = (S.tab === 'app' || S.tab === 'library') ? 'save-everything' : ((S.tab === 'config') ? 'cfg-save' : '');
   document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
   S.keepScroll = false;
@@ -799,7 +798,7 @@ function shell(inner){
   if (saveAct) {
     var bar = document.createElement('div');
     bar.id = 'savebar';
-    bar.innerHTML = '<button type="button" class="b" data-act="' + saveAct + '">حفظ ونشر للتطبيق</button>';
+    bar.innerHTML = '<button type="button" class="b" data-act="' + saveAct + '">حفظ ونشر</button>';
     document.body.appendChild(bar);
   }
   if (S.anchor) {
@@ -4948,7 +4947,6 @@ document.addEventListener('click', function(ev){
   var a = t.dataset.act, id = t.dataset.id;
   var b = t;   // أزرار «افتراضى» بتقرا data-* من الزرار نفسه
   if (a === 'save-everything') { try { return saveEverything(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
-  if (a === 'app-defaults-save') { try { return saveAppDefaults(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'lib-up' || a === 'lib-down') {
     libRowsSync();
     var lid = String(t.dataset.id || '');
