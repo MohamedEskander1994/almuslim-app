@@ -441,7 +441,10 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 /* شاشة الدخول: الكارت فى نص الصفحة أفقياً ورأسياً تحت الهيدر */
 .loginwrap{min-height:calc(100vh - 84px);display:flex;align-items:center;justify-content:center;padding:20px 14px 48px;box-sizing:border-box}
 .loginwrap .card.login{margin:0;width:100%;max-width:380px}
-#go{background:linear-gradient(145deg,#c9a24a,#a8812f)!important;color:#fff!important;border:0!important;padding:12px 22px!important;border-radius:14px!important;font-weight:800;font-size:15px;min-width:130px;cursor:pointer;box-shadow:0 6px 16px rgba(168,129,47,.30)}
+#go{display:block;width:100%;margin:18px 0 0!important;background:linear-gradient(145deg,#c9a24a,#a8812f)!important;color:#fff!important;border:0!important;padding:14px 22px!important;border-radius:14px!important;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(168,129,47,.30)}
+.card.login p:has(#go){margin:0}
+.card.login label{margin-top:14px}
+.card.login label:first-of-type{margin-top:6px}
 #go:active{transform:scale(.98)}
 html[data-theme="dark"] #go{background:linear-gradient(145deg,#d8b76a,#b08f4a)!important;color:#231b0c!important}
 /* رسالة النشر تبان فوق الزرار الثابت */
