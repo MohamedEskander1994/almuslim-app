@@ -1606,6 +1606,50 @@ function libBookRowHtml(b, idx, count, secKey){
   '</div>';
 }
 /* صف قسم واحد + الكتب اللى تحته */
+function secSetName(i, v){
+  libSecState();
+  var k = (S.libSecOrder || [])[i];
+  if (!k) return;
+  v = String(v == null ? '' : v).trim();
+  S.libSecNames = S.libSecNames || {};
+  if (v && v !== k) S.libSecNames[k] = v; else delete S.libSecNames[k];
+  S.libDirty = true;
+  toast('الاسم اتغيّر — اضغط «حفظ ونشر للتطبيق»');
+  return renderLibrary();
+}
+function libSecLabel(k){ return (S.libSecNames && S.libSecNames[k]) || k; }
+/* التفاسير السبعة كصفوف كتب تحت سطر التفسير */
+function tafsirUnderRows(){
+  var list = (S.cfg && S.cfg.doc && Array.isArray(S.cfg.doc.tafsir)) ? S.cfg.doc.tafsir : [];
+  if (!list.length) return '<p class="mut" style="margin:6px 0 0">لا توجد نسخ تفسير.</p>';
+  return list.map(function(e, i){
+    var hasText = e.key === 'ar-tafsir-muyassar';
+    return '<div class="card" style="padding:10px;background:var(--subcard2);margin:6px 0" data-cfg="tafsir" data-i="' + i + '">' +
+      '<div style="margin:0 0 6px"><input data-f="label" value="' + esc(e.label) + '" style="width:100%"></div>' +
+      '<div class="row librow" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<span class="pill">' + (i + 1) + '</span>' +
+        '<label class="libtoggle"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
+        '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="tafsir" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="tafsir" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        (hasText
+          ? '<button class="b sec sm" type="button" data-act="taf-open">المحتوى</button>'
+          : '<span class="pill">النص جوه التطبيق</span>') +
+        '<button class="b bad sm" type="button" data-act="taf-del" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<div class="mut" style="margin:6px 0 0">المعرّف: ' + esc(e.key) + '</div>' +
+    '</div>';
+  }).join('');
+}
+function tafsirGoneHtml(){
+  var gone = (S.cfg && S.cfg.doc && Array.isArray(S.cfg.doc.tafsir_gone)) ? S.cfg.doc.tafsir_gone : [];
+  if (!gone.length) return '';
+  return '<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(e, i){
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
+        '<span class="grow">' + esc(e.label || e.key || '') + '</span>' +
+        '<button class="b sec sm" type="button" data-act="taf-restore" data-i="' + i + '">استرجاع</button></div>';
+    }).join('');
+}
 function libSectionRowHtml(n, i, total, books){
   var tfRow = n === TAFSIR_SEC;
   var st0 = ((S.cfg || {}).doc || {}).strings || {};
@@ -1613,12 +1657,13 @@ function libSectionRowHtml(n, i, total, books){
   var tfCover = tfRow ? String(st0['tafsir_cover'] || '') : '';
   var on = S.libSecOn[n] !== false;
   var body = (books || []).map(function(b, bi){ return libBookRowHtml(b, bi, books.length, n); }).join('');
-  if (!body) body = '<p class="mut" style="margin:6px 0 0">' + (tfRow ? 'سطر التفسير — مش قسم كتب.' : 'مفيش كتب فى القسم ده.') + '</p>';
+  if (tfRow) body = tafsirUnderRows() + tafsirGoneHtml();
+  else if (!body) body = '<p class="mut" style="margin:6px 0 0">مفيش كتب فى القسم ده.</p>';
   return '<div class="card" style="padding:10px;background:var(--subcard);margin:8px 0" data-secrow="' + i + '"' + (tfRow ? ' data-tfsec="1"' : '') + '>' +
     '<div style="margin:0 0 6px">' +
       (tfRow
         ? '<input data-tfsecname="' + i + '" value="' + esc(tfName) + '" style="width:100%" onchange="tfSecSet(\'title\',this.value)">'
-        : '<input data-secname="' + i + '" value="' + esc(n) + '" readonly style="width:100%">') +
+        : '<input data-secname="' + i + '" value="' + esc(libSecLabel(n)) + '" style="width:100%" onchange="secSetName(' + i + ',this.value)">') +
     '</div>' +
     '<div class="row librow" style="align-items:center;gap:6px;flex-wrap:wrap">' +
       '<span class="pill">' + (i + 1) + '</span>' +
@@ -1912,6 +1957,8 @@ function saveAppDefaults(){
   // الكتب: مخفى / ترتيب / محذوف / أسماء — بتتكتب بس لو الصفوف ظهرت فعلاً
   if (document.querySelector('[data-librow]')) {
     libRowsSync();
+    // الأقسام + سطر التفسير بيتحفظوا مع نفس الزر (مش أول ما تتحرك)
+    var libPub = libPublishSections();
     hidden = (S.libHidden || []).map(Number);
     rows.push({ key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp });
     rows.push({ key: 'app_library_order', value: JSON.stringify(S.libOrder || []), updated_at: stamp });
@@ -1920,8 +1967,9 @@ function saveAppDefaults(){
   }
   if (libEls.length) rows.push({ key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp });
   toast('بيتم الحفظ…');
-  return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')
-    .then(done));
+  return guard(Promise.resolve(typeof libPub !== 'undefined' ? libPub : null).then(function(){
+    return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
+  }).then(done));
   function done(){
     toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
     if (S.tab === 'library') loadLibrary(); else loadApp();
@@ -4005,7 +4053,7 @@ function loadLibrary(){
       return entry;
     }) : [];
     S.libManifest = (r[2] && r[2].sections) || [];
-    S.libSections = S.libManifest.map(function(x){ return x.section; });
+    S.libSections = S.libManifest.map(function(x){ return x.section || x.name; }).filter(Boolean);
     var published = pubDoc ? libFromDoc(pubDoc) : null;
     var base = published || libFromDoc(r[1]) || { intro: '', src: LIB_SEED_SRC, names: [] };
     S.lib = {
@@ -4050,7 +4098,7 @@ function libBookRows(){
   (S.libExtra || []).forEach(function(b, i){ byId[Number(b.id)] = { b: b, i: i }; });
   var seen = {};
   (S.libSecOrder || []).forEach(function(sec){
-    var mf = (S.libManifest || []).filter(function(x){ return x.section === sec; })[0];
+    var mf = (S.libManifest || []).filter(function(x){ return (x.section || x.name) === sec; })[0];
     ((mf && mf.books) || []).forEach(function(bk){
       var id = Number(bk.id);
       seen[id] = true;
@@ -4071,36 +4119,54 @@ function libBookRows(){
 /* حفظ قايمة الأقسام على السيرفر على طول — مش مستنية «نشر للتطبيق» */
 function libSaveSections(){
   libSecState();
-  var sections = (S.libSecOrder || []).map(function(n){ return { key: n, label: n, on: S.libSecOn[n] !== false }; });
+  S.libDirty = true;
+  toast('التغيير مستنى «حفظ ونشر للتطبيق»');
+  return renderLibrary();
+}
+
+/* الحفظ الفعلى على السيرفر — بيتنادى من زر «حفظ ونشر للتطبيق» بس */
+function libPublishSections(){
+  libSecState();
+  var sections = (S.libSecOrder || []).map(function(n){ return { key: n, label: libSecLabel(n), on: S.libSecOn[n] !== false }; });
   var gone = Object.keys(S.libSecGone || {});
-  toast('بيتم الحفظ…');
+  // ترتيب سطر التفسير عند التطبيق = عدد الأقسام الظاهرة اللى قبلها وفى كتبها كتب
+  var counts = {};
+  try { (libBookRows() || []).forEach(function(b){ counts[b.section] = (counts[b.section] || 0) + 1; }); } catch (e) {}
+  var tfPos = 0;
+  for (var ti = 0; ti < sections.length; ti++) {
+    if (sections[ti].key === TAFSIR_SEC) break;
+    if (sections[ti].on && counts[sections[ti].key]) tfPos++;
+  }
+  // صفوف التفاسير: الاسم والظهور والترتيب من الصفحة الحالية
+  try { if (document.querySelector('[data-cfg=tafsir]')) cfgCollect(); } catch (e) {}
+  var tafRows = (S.cfg && S.cfg.doc && Array.isArray(S.cfg.doc.tafsir)) ? S.cfg.doc.tafsir : null;
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
     var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
     var cfg = row ? parseJson(row.value, {}) : {};
+    if (tafRows) {
+      cfg.tafsir = tafRows.filter(function(e){ return e && e.key; }).map(function(e){
+        return { key: String(e.key), label: String(e.label || '').trim() || String(e.key), on: e.on !== false };
+      });
+      cfg.tafsir_gone = (Array.isArray(S.cfg.doc.tafsir_gone) ? S.cfg.doc.tafsir_gone : []).map(function(e){
+        return { key: String(e.key), label: String(e.label || e.key) };
+      });
+    }
     cfg.library_sections = sections;
     cfg.library_sections_gone = gone;
-    // سطر التفسير: الظهور والترتيب والأسم والغلاف بيتحفظوا مع نفس الحفظ
     cfg.strings = cfg.strings || {};
     var tfLocal = (((S.cfg || {}).doc || {}).strings) || {};
-    var tfPos = 0;
-    for (var ti = 0; ti < sections.length; ti++) {
-      if (sections[ti].key === TAFSIR_SEC) break;
-      if (sections[ti].on) tfPos++;
-    }
     cfg.strings['tafsir_row'] = (S.libSecOn[TAFSIR_SEC] === false) ? 'off' : (cfg.strings['tafsir_row'] === 'gone' ? 'gone' : '');
     cfg.strings['tafsir_title'] = String(tfLocal['tafsir_title'] || '').trim();
     cfg.strings['tafsir_cover'] = String(tfLocal['tafsir_cover'] || '').trim();
     cfg.strings['tafsir_pos'] = String(tfPos);
     cfg.version = (Number(cfg.version) || 0) + 1;
     if (S.cfg && S.cfg.doc) { S.cfg.doc.library_sections = sections; S.cfg.doc.library_sections_gone = gone; S.cfg.doc.strings = cfg.strings; S.cfg.doc.version = cfg.version; }
+    S.libDirty = false;
     var stamp = new Date().toISOString();
     return rest('POST','app_settings?on_conflict=key', [
       { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
       { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
     ], 'resolution=merge-duplicates,return=minimal');
-  }).then(function(){
-    toast('اتحفظت الأقسام');
-    renderLibrary();
   });
 }
 
@@ -4391,7 +4457,7 @@ function libAllSections(){
   var names = [];
   function add(n){ n = String(n || '').trim(); if (n && names.indexOf(n) < 0) names.push(n); }
   add(TAFSIR_SEC);
-  (S.libSections || []).forEach(add);
+  (S.libSections || []).forEach(function(x){ add(typeof x === 'string' ? x : (x && (x.section || x.name))); });
   (S.libExtra || []).forEach(function(b){ add(b.section); });
   (((S.cfg || {}).doc || {}).library_sections || []).forEach(function(e){ add(e.key || e.label); });
   // أى قسم اتضاف من اللوحة بيفضل موجود حتى لو لسه من غير كتب
@@ -4410,13 +4476,20 @@ function libSecState(){
       S.libSecOn[k] = e.on !== false;
     });
   }
+  if (!S.libSecNames) {
+    S.libSecNames = {};
+    ((((S.cfg || {}).doc || {}).library_sections) || []).forEach(function(e){
+      var k = e && (e.key || e.label);
+      if (k && e.label && e.label !== k) S.libSecNames[k] = e.label;
+    });
+  }
   var tfStr = String((((S.cfg || {}).doc || {}).strings || {})['tafsir_row'] || '');
   if (tfStr === 'gone') S.libSecGone[TAFSIR_SEC] = true; else delete S.libSecGone[TAFSIR_SEC];
   var tfWasListed = S.libSecOrder.indexOf(TAFSIR_SEC) >= 0;
   // لو ناقص قسم من أقسام التطبيق الحقيقية: بنعيد الترتيب على ترتيب التطبيق،
   // والأقسام اللى ضافها هو بس بتفضل فى الآخر.
   var mfNames = [];
-  (S.libManifest || []).forEach(function(sec){ if (sec.section) mfNames.push(sec.section); });
+  (S.libManifest || []).forEach(function(sec){ var nm = sec && (sec.section || sec.name); if (nm) mfNames.push(nm); });
   var missing = mfNames.filter(function(n){ return S.libSecOrder.indexOf(n) < 0; });
   if (missing.length) {
     var extra = S.libSecOrder.filter(function(n){ return mfNames.indexOf(n) < 0; });
@@ -4449,7 +4522,7 @@ function libAddBookHtml(){
     '<div class="row"><div class="grow"><label for="bk-name">عنوان الكتاب</label><input id="bk-name" placeholder="مثال: مختصر الفقه"></div>' +
     '<div class="grow"><label for="bk-author">المؤلف</label><input id="bk-author" placeholder="اختياري"></div></div>' +
     '<label for="bk-section">القسم</label><select id="bk-section">' +
-    secs.map(function(x){ return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('') +
+    secs.map(function(x){ return '<option value="' + esc(x) + '">' + esc(libSecLabel(x)) + '</option>'; }).join('') +
     '</select>' +
     '<p class="mut" style="margin:6px 0 0">عايز قسم جديد؟ ضيفه من كارت «أقسام المكتبة» تحت، وبعدها اختاره من هنا.</p>' +
     '<label for="bk-cover">غلاف الكتاب (لينك — اختيارى)</label>' +
@@ -4930,6 +5003,32 @@ document.addEventListener('click', function(ev){
   if (a === 'had-open') {
     if (t.dataset.key) { HAD.col = String(t.dataset.key); HAD.book = 1; }
     return openHadithEditor();
+  }
+  if (a === 'taf-del') {
+    var tdi = Number(t.dataset.i);
+    var tlist = (S.cfg.doc.tafsir || []);
+    var tent = tlist[tdi];
+    if (!tent) return;
+    if (!window.confirm('حذف «' + tent.label + '» من التفاسير؟\n\nمش هيظهر فى المكتبة، وتقدر ترجّعه من «محذوفة».')) return;
+    S.cfg.doc.tafsir_gone = Array.isArray(S.cfg.doc.tafsir_gone) ? S.cfg.doc.tafsir_gone : [];
+    S.cfg.doc.tafsir_gone.push({ key: String(tent.key), label: String(tent.label || tent.key) });
+    S.cfg.doc.tafsir = tlist.filter(function(x){ return String(x.key) !== String(tent.key); });
+    S.libDirty = true;
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderLibrary();
+  }
+  if (a === 'taf-restore') {
+    var tri = Number(t.dataset.i);
+    var tg = (S.cfg.doc.tafsir_gone || [])[tri];
+    if (!tg) return;
+    S.cfg.doc.tafsir_gone = S.cfg.doc.tafsir_gone.filter(function(x){ return String(x.key) !== String(tg.key); });
+    S.cfg.doc.tafsir = S.cfg.doc.tafsir || [];
+    if (!S.cfg.doc.tafsir.some(function(x){ return String(x.key) === String(tg.key); })) {
+      S.cfg.doc.tafsir.push({ key: tg.key, label: tg.label || tg.key, on: true });
+    }
+    S.libDirty = true;
+    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    return renderLibrary();
   }
   if (a === 'hbk-del') {
     var hi = Number(t.dataset.i);
