@@ -626,6 +626,7 @@ var PANEL_NAV = [
   ['nav-adhkar','الأذكار','adhkar','',''],
   ['nav-tasbeeh','المسبحة','app','','cfgsec-tasbih'],
   ['nav-adhkarprefs','افتراضيات الأذكار','config','adhkar','cfgsec-adhkar'],
+  ['nav-adhanvoices','أصوات الأذان','config','adhanvoices','cfgsec-adhanvoices'],
   ['nav-library','المكتبة','library','',''],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
   ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
@@ -665,7 +666,7 @@ var PNAV_ICONS = {
 /* المجموعات الست: كل زرار بيفتح قسمه هو بس */
 var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-more','nav-ann','nav-maint','nav-features']],
-  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs']],
+  ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
   ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
@@ -2049,6 +2050,17 @@ function saveEverythingKeys(cfgLines){
       note('المكتبة', libWrote ? 'اتحفظ' : 'محفوظ بالفعل', '');
     }
 
+    // ٦-ب) أصوات الأذان
+    if (Array.isArray(S.voices)) {
+      if (document.querySelector('[data-av]')) adhanVoiceSync();
+      var avOut = S.voices.filter(function(v){ return String(v.url || '').trim(); }).map(function(v){
+        return { id: String(v.id || ''), name: String(v.name || '').trim(), url: String(v.url || '').trim() };
+      });
+      out.push({ key: 'adhan_voices', value: JSON.stringify(avOut), updated_at: stamp });
+      out.push({ key: 'adhan_default', value: String(adhanDefaultId()), updated_at: stamp });
+      note('أصوات الأذان', 'اتحفظ', '');
+    } else note('أصوات الأذان', 'محفوظ بالفعل', '');
+
     // ٧) رقم الافتراضيات
     var nextVer = (parseInt(cur['app_defaults_version'], 10) || 0) + 1;
     out.push({ key: 'app_defaults_version', value: String(nextVer), updated_at: stamp });
@@ -2510,6 +2522,14 @@ function loadConfig(){
     var hbRow = rows.filter(function(x){ return x.key === 'app_hadith_books'; })[0];
     var hb = hbRow ? parseJson(hbRow.value, null) : null;
     if (Array.isArray(hb)) S.cfg.doc.hadith_books = hb;
+    // أصوات الأذان: مفاتيح لوحدها (adhan_voices + adhan_default)
+    var avRow = rows.filter(function(x){ return x.key === 'adhan_voices'; })[0];
+    var avRaw = avRow ? parseJson(avRow.value, null) : null;
+    S.voices = Array.isArray(avRaw) ? avRaw.filter(function(v){ return v && v.url; }).map(function(v, i){
+      return { id: String(v.id || ('v-' + (i + 1))), name: String(v.name || ''), url: String(v.url || '') };
+    }) : [];
+    var adRow = rows.filter(function(x){ return x.key === 'adhan_default'; })[0];
+    S.voiceDefault = adRow ? String(adRow.value || '') : '';
     S.cfgLoading = false;
     renderConfig();
   }).catch(function(e){
@@ -2893,6 +2913,79 @@ function cfgDefaultsCard(){
   h += cfgPodcastsCard();
   h += cfgSheikhsCard();
   h += cfgSurahsCard();
+  return h;
+}
+
+/* ---------- أصوات الأذان ---------- */
+/* الأصوات الثابتة: دى أسماء التطبيق ومعاها المعرّف اللى بيتخزن فى adhan_default */
+var ADHAN_BUILTIN = [
+  ['qatami', 'القطامي'],
+  ['ali_mahmoud', 'علي محمود'],
+  ['ghamdi', 'سعد الغامدي'],
+  ['tobar', 'نصر الدين طوبار'],
+  ['haram_makkah', 'أذان الحرم المكي'],
+  ['doha', 'أذان الدوحة'],
+  ['device', 'صوت من جهازك']
+];
+function adhanVoiceList(){ return Array.isArray(S.voices) ? S.voices : (S.voices = []); }
+var ADHAN_AUDIO = null;
+function adhanPlay(url){
+  url = String(url || '').trim();
+  if (!url) { toast('حط لينك الملف الأول', true); return; }
+  try {
+    if (ADHAN_AUDIO) { ADHAN_AUDIO.pause(); ADHAN_AUDIO = null; }
+    ADHAN_AUDIO = new Audio(url);
+    var pr = ADHAN_AUDIO.play();
+    if (pr && pr.catch) pr.catch(function(){ toast('مش قادر يشغّل الملف — اتأكد من اللينك', true); });
+  } catch (e) { toast('مش قادر يشغّل الملف', true); }
+}
+function adhanDefaultId(){
+  var id = String(S.voiceDefault || '');
+  if (!id) return 'qatami';
+  var ok = ADHAN_BUILTIN.some(function(v){ return v[0] === id; }) || adhanVoiceList().some(function(v){ return v.id === id; });
+  return ok ? id : 'qatami';
+}
+function adhanVoiceSync(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-av]'), function(box){
+    var i = Number(box.getAttribute('data-av'));
+    var e = adhanVoiceList()[i];
+    if (!e) return;
+    var n = box.querySelector('[data-av-f=name]'); if (n) e.name = n.value;
+    var u = box.querySelector('[data-av-f=url]'); if (u) e.url = u.value;
+  });
+}
+function adhanVoicesCard(){
+  var list = adhanVoiceList(), def = adhanDefaultId();
+  var h = '<p class="mut">الأصوات دى جوه التطبيق ومش بتتحذف. الافتراضى بيظهر أول اختيار ومختار للمستخدم الجديد. الأصوات اللى تضيفها بتظهر بعدهم.</p>';
+  h += '<p class="mut" style="margin:10px 0 2px"><b>الأصوات الثابتة</b></p>';
+  ADHAN_BUILTIN.forEach(function(v){
+    h += '<div class="row" style="margin:5px 0">' +
+      '<label class="row" style="margin:0;font-weight:400"><input type="radio" name="av-def" data-act="av-def" value="' + esc(v[0]) + '"' + (def === v[0] ? ' checked' : '') + '> افتراضى</label>' +
+      '<div class="grow"><b>' + esc(v[1]) + '</b></div>' +
+      '<span class="pill">ثابت</span></div>';
+  });
+  h += '<p class="mut" style="margin:14px 0 2px"><b>أصوات مضافة</b></p>';
+  if (!list.length) h += '<p class="mut">مفيش أصوات مضافة.</p>';
+  list.forEach(function(v, i){
+    h += '<div class="card" data-av="' + i + '" style="padding:10px;background:var(--subcard);margin:8px 0">' +
+      '<div class="row">' +
+        '<label class="row" style="margin:0;font-weight:400"><input type="radio" name="av-def" data-act="av-def" value="' + esc(v.id) + '"' + (def === v.id ? ' checked' : '') + '> افتراضى</label>' +
+        '<div class="grow"></div>' +
+        '<button class="b sec sm" type="button" data-act="av-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="av-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b bad sm" type="button" data-act="av-del" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<label>اسم الصوت</label><input data-av-f="name" value="' + esc(v.name || '') + '">' +
+      '<label>لينك الملف (mp3 أو m4a)</label><input dir="ltr" data-av-f="url" value="' + esc(v.url || '') + '">' +
+      '<p style="margin:8px 0 0"><button class="b sec sm" type="button" data-act="av-play" data-i="' + i + '">▶ اسمع</button></p>' +
+      '</div>';
+  });
+  h += '<div class="card" style="padding:10px;background:var(--subcard);margin-top:10px"><b>+ صوت جديد</b>' +
+    '<label for="av-new-name">الاسم</label><input id="av-new-name" placeholder="مثال: أذان الشيخ فلان">' +
+    '<label for="av-new-url">لينك الملف (mp3 أو m4a)</label><input id="av-new-url" dir="ltr" placeholder="https://…/adhan.mp3">' +
+    '<p style="margin:8px 0 0"><button class="b sec sm" type="button" data-act="av-preview">▶ معاينة</button> ' +
+    '<button class="b" type="button" data-act="av-add">إضافة الصوت</button></p>' +
+    '<p class="mut" style="margin:8px 0 0">الأصوات دى بتتحفظ مع «حفظ ونشر للتطبيق» وتوصل للمستخدمين.</p></div>';
   return h;
 }
 
@@ -3490,6 +3583,7 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-circles"><h3>دوائر الرئيسية</h3><p class="mut">اقفل العلامة من أي دائرة عايز تخفيها، وحرّكها بـ▲▼. الترتيب هو ترتيب الظهور في الرئيسية.</p>' + cfgRows('circle') + '</div>';
   h += '<div class="card" id="cfgsec-bottomnav"><h3>الشريط السفلي</h3><p class="mut">نفس الحكاية: الظهور والترتيب.</p>' + cfgRows('tab') + '</div>';
   h += cfgDefaultsCard();
+  h += '<div class="card" id="cfgsec-adhanvoices"><h3>أصوات الأذان</h3>' + adhanVoicesCard() + '</div>';
   h += cfgStringsCard();
   h += '<div class="card" id="cfgsec-themes"><h3>الثيمات</h3>' + cfgThemesCard() + '</div>';
   h += '<div class="card" id="cfgsec-colors"><h3>ألوان الواجهة</h3>' + cfgColorsCard() + '</div>';
@@ -4870,6 +4964,42 @@ document.addEventListener('click', function(ev){
     return libRowsRender();
   }
   if (a === 'cfg-reload') { S.cfg = null; return loadConfig(); }
+  if (a === 'av-def') { S.voiceDefault = String(t.value || ''); return; }
+  if (a === 'av-add') {
+    var an = String((document.getElementById('av-new-name') || {}).value || '').trim();
+    var au = String((document.getElementById('av-new-url') || {}).value || '').trim();
+    if (!an) { toast('اكتب اسم الصوت', true); return; }
+    if (!/^https?:\/\/\S+/i.test(au) || !/\.(mp3|m4a)(\?|$)/i.test(au)) { toast('لينك الصوت لازم يبدأ بـ http وينتهى بـ mp3 أو m4a', true); return; }
+    adhanVoiceSync();
+    adhanVoiceList().push({ id: 'v-' + Date.now().toString(36), name: an, url: au });
+    S.keepScroll = true;
+    renderConfig();
+    toast('اتضاف — اضغط «حفظ ونشر للتطبيق» عشان يوصل');
+    return;
+  }
+  if (a === 'av-del') {
+    adhanVoiceSync();
+    var avi = Number(t.dataset.i);
+    var avv = adhanVoiceList()[avi];
+    if (!avv) return;
+    adhanVoiceList().splice(avi, 1);
+    if (S.voiceDefault === avv.id) S.voiceDefault = '';
+    S.keepScroll = true;
+    renderConfig();
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return;
+  }
+  if (a === 'av-up' || a === 'av-down') {
+    adhanVoiceSync();
+    var aji = Number(t.dataset.i), ajj = aji + (a === 'av-up' ? -1 : 1), avl = adhanVoiceList();
+    if (ajj < 0 || ajj >= avl.length) return;
+    var avt = avl[aji]; avl[aji] = avl[ajj]; avl[ajj] = avt;
+    S.keepScroll = true;
+    renderConfig();
+    return;
+  }
+  if (a === 'av-play') { adhanVoiceSync(); var apv = adhanVoiceList()[Number(t.dataset.i)]; adhanPlay(apv && apv.url); return; }
+  if (a === 'av-preview') { adhanPlay(String((document.getElementById('av-new-url') || {}).value || '')); return; }
   if (a === 'tb-add') { tasbihSync(); (S.tasbih = S.tasbih || []).push({ id: 'tb-' + Date.now(), text: '', target: 100, on: true }); return tasbihRender(); }
   if (a === 'tb-del') { tasbihSync(); S.tasbih.splice(parseInt(t.dataset.i, 10), 1); return tasbihRender(); }
   if (a === 'tb-up' || a === 'tb-down') {
