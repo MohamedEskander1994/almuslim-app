@@ -649,6 +649,7 @@ var PANEL_NAV = [
   ['nav-stats','الإحصائيات','stats','',''],
   ['nav-qibla','القبلة','config','qibla','cfgsec-qibla'],
   ['nav-drive','النسخ الاحتياطى','config','drive','cfgsec-drive'],
+  ['nav-cloud','الحساب والمزامنة','config','cloud','cfgsec-cloud'],
   ['nav-account','كلمة السر','account','','']
 ];
 
@@ -668,7 +669,7 @@ var PANEL_GROUPS = [
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
   ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
-  ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-general']],
+  ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
 ];
 function applyJump(want, focusId){
@@ -3392,6 +3393,11 @@ function renderConfig(){
     '<label class="row" style="font-weight:400"><input id="dr-on" type="checkbox"' + ((d.app.drive !== 'off') ? ' checked' : '') + '> تشغيل النسخ الاحتياطي</label>' +
     '<label for="dr-note">نص الشرح اللي يظهر للمستخدم</label>' +
     '<input id="dr-note" value="' + esc(d.app.driveNote || '') + '" placeholder="بنحفظ نسخة من بياناتك على حسابك في جوجل، ونرجّعها لو غيّرت الموبايل."></div>';
+  h += '<div class="card" id="cfgsec-cloud"><h3>الحساب والمزامنة</h3>' +
+    '<p class="mut">شاشة «الحساب والمزامنة» جوه التطبيق: المستخدم بيسجّل دخوله بجوجل، ويرفع نسخة من بياناته (الختمة والعلامات والإعدادات) على حسابه، ويرجّعها لو غيّر الموبايل. المفتاح بيشغّل الشاشة أو يقفلها، والنص تحت هو الشرح اللي يظهر فيها.</p>' +
+    '<label class="row" style="font-weight:400"><input id="cl-on" type="checkbox"' + ((d.app.cloud !== 'off') ? ' checked' : '') + '> تشغيل المزامنة</label>' +
+    '<label for="cl-note">نص الشرح اللي يظهر للمستخدم</label>' +
+    '<input id="cl-note" value="' + esc(d.app.cloudNote || '') + '" placeholder="بياناتك بتتزامن لوحدها بين أجهزتك."></div>';
   h += '<div class="card" id="cfgsec-log"><h3>سجل التغييرات</h3>' +
     '<p class="mut">آخر ٣ نسخ محفوظة قبل الحالية. «رجوع» بيرجّع كل الإعدادات زي ما كانت في النسخة دي.</p>' +
     ((S.cfg.log && S.cfg.log.length) ? S.cfg.log.map(function(e, i){
@@ -3557,6 +3563,11 @@ function cfgCollect(){
   if (drOn) {
     S.cfg.doc.app.drive = drOn.checked ? 'on' : 'off';
     S.cfg.doc.app.driveNote = (document.getElementById('dr-note').value || '').trim();
+  }
+  var clOn = document.getElementById('cl-on');
+  if (clOn) {
+    S.cfg.doc.app.cloud = clOn.checked ? 'on' : 'off';
+    S.cfg.doc.app.cloudNote = (document.getElementById('cl-note').value || '').trim();
   }
   var locAuto = document.getElementById('cfg-locauto');
   if (locAuto) S.cfg.doc.location_auto = !!locAuto.checked;
