@@ -1966,7 +1966,7 @@ function saveEverything(){
   var stamp = new Date().toISOString();
   return guard(Promise.all([
     rest('GET','app_settings?select=key,value'),
-    rest('GET','adhkar_categories?select=id,icon,hint'),
+    rest('GET','adhkar_categories?select=id,hint'),
     fetch('panel/library-manifest.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
   ])).then(function(r){
     var rows = r[0] || [], cats = r[1] || [], man = r[2] || {};
@@ -1976,10 +1976,11 @@ function saveEverything(){
 
     // ١) أيقونات الأذكار وأوصافها — من الأقسام الحقيقية على السيرفر
     if (cats.length) {
+      var prev = parseJson(cur['adhkar_icons'], {}) || {};
       var map = {};
-      cats.forEach(function(c){ map[c.id] = c.icon || defaultIconFor(c.id); });
-      var old = parseJson(cur['adhkar_icons'], {}) || {};
-      Object.keys(old).forEach(function(k){ if (map[k] === undefined) map[k] = old[k]; });
+      // الأيقونة مش عمود فى جدول الأقسام — بناخد المحفوظ قبل كده، والافتراضى للجديد
+      cats.forEach(function(c){ map[c.id] = prev[c.id] || defaultIconFor(c.id); });
+      Object.keys(prev).forEach(function(k){ if (map[k] === undefined) map[k] = prev[k]; });
       out.push({ key: 'adhkar_icons', value: JSON.stringify(map), updated_at: stamp });
       note('أيقونات الأذكار', 'اتحفظ', cats.length + ' قسم');
     } else note('أيقونات الأذكار', 'اتخطى', 'مفيش أقسام على السيرفر');
@@ -2035,8 +2036,16 @@ function saveEverything(){
 
     if (!out.length) { toast('مفيش حاجة تتحفظ', true); return; }
     toast('بيتم الحفظ…');
-    return rest('POST','app_settings?on_conflict=key', out, 'resolution=merge-duplicates,return=minimal').then(function(){
-      // تحقق: نقرا المفاتيح تانى ونشوف إيه اللى اتكوّن فعلاً
+    // كل مفتاح بيتكتب لوحده: لو مفتاح واحد اترفض، الباقى بيكمل والخطأ بيظهر باسمه
+    var failed = [];
+    var chain = Promise.resolve();
+    out.forEach(function(row){
+      chain = chain.then(function(){
+        return rest('POST','app_settings?on_conflict=key', [row], 'resolution=merge-duplicates,return=minimal')
+          .catch(function(e){ failed.push(row.key + ': ' + ((e && e.message) || 'خطأ')); });
+      });
+    });
+    return chain.then(function(){
       return rest('GET','app_settings?select=key').then(function(back){
         var have = {};
         (back || []).forEach(function(x){ have[x.key] = true; });
@@ -2046,13 +2055,16 @@ function saveEverything(){
           var mark = x.st === 'اتحفظ' ? '✓' : (x.st === 'اتخطى' ? '—' : '✕');
           return mark + ' ' + x.k + (x.x ? ' (' + x.x + ')' : '');
         });
-        showSaveAllReport('اتحفظ ' + ok + ' مفتاح على السيرفر' + (miss.length ? ' · فشل: ' + miss.join('، ') : ''), lines);
-        pubOk('كل حاجة اتحفظت');
+        failed.forEach(function(f){ lines.push('✕ ' + f); });
+        var title = 'اتحفظ ' + ok + ' مفتاح على السيرفر' + (miss.length ? ' · ناقص: ' + miss.join('، ') : '');
+        showSaveAllReport(title, lines);
+        if (failed.length) { toast('بعض المفاتيح فشلت — شوف التفاصيل', true); }
+        else { pubOk('كل حاجة اتحفظت'); }
         if (S.tab === 'library') loadLibrary(); else loadApp();
       });
     });
   }).catch(function(e){
-    showSaveAllReport('الحفظ فشل', [String((e && e.message) || e)]);
+    showSaveAllReport('الحفظ فشل', ['السبب: ' + String((e && e.message) || e), (RESTLOG && RESTLOG.last) ? ('آخر طلب: ' + RESTLOG.last.method + ' ' + RESTLOG.last.path + ' → ' + RESTLOG.last.status + ' ' + (RESTLOG.last.error || '')) : '']);
     pubFail(e);
   });
 }
