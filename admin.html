@@ -2046,7 +2046,15 @@ function saveEverything(){
       out.push({ key: 'app_library_gone', value: JSON.stringify(S.libGone || []), updated_at: stamp });
       out.push({ key: 'app_library_names', value: JSON.stringify(S.libNames || {}), updated_at: stamp });
       note('المكتبة', 'اتحفظ', '');
-    } else note('المكتبة', 'فشل', 'افتح تبويب المكتبة مرة');
+    } else {
+      // مش محتاجين التبويب مفتوح: المفاتيح الموجودة على السيرفر بنسيبها زى ما هى، والناقص بيتكتب افتراضى
+      var libKeys = { app_library_hidden: '[]', app_library_order: '[]', app_library_gone: '[]', app_library_names: '{}' };
+      var libWrote = 0;
+      Object.keys(libKeys).forEach(function(k){
+        if (cur[k] === undefined) { out.push({ key: k, value: libKeys[k], updated_at: stamp }); libWrote++; }
+      });
+      note('المكتبة', libWrote ? 'اتحفظ' : 'محفوظ بالفعل', '');
+    }
 
     // ٧) رقم الافتراضيات
     var nextVer = (parseInt(cur['app_defaults_version'], 10) || 0) + 1;
