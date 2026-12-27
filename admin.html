@@ -470,7 +470,7 @@ html[data-theme="dark"] body.crystal td,html[data-theme="dark"] body.crystal th{
 html[data-theme="dark"] body.crystal #savebar{background:linear-gradient(180deg,rgba(10,17,32,0) 0%,rgba(11,19,34,.94) 35%,#0b1322 100%)}
 </style>
 <style>
-/* زرار «حفظ ونشر للتطبيق» مثبّت تحت فى كل المقاسات (مش الموبايل بس) */
+/* زرار «حفظ ونشر» مثبّت تحت فى كل المقاسات (مش الموبايل بس) */
 #savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(248,244,234,0) 0%,rgba(248,244,234,.94) 35%,#f8f4ea 100%)}
 #savebar .b{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.32)}
 html[data-theme="dark"] #savebar{background:linear-gradient(180deg,rgba(10,17,32,0) 0%,rgba(10,17,32,.92) 35%,#0a1120 100%)}
@@ -846,7 +846,7 @@ function renderTafsirEdit(){
       '<button class="b sec sm" type="button" data-act="taf-reset" data-k="' + k + '">رجّع الأصلي</button></div>' +
       '<textarea data-taf="' + k + '" style="min-height:90px">' + esc(ov || TAF.orig[k] || '') + '</textarea></div>';
   });
-  h += '<div class="card"><p><button class="b" type="button" data-act="taf-save">حفظ ونشر للتطبيق</button></p><p class="mut" id="taf-msg"></p></div>';
+  h += '<div class="card"><p><button class="b" type="button" data-act="taf-save">حفظ تعديلات التفسير</button></p><p class="mut" id="taf-msg"></p></div>';
   shell(h);
   var sel = document.getElementById('taf-surah');
   if (sel) sel.onchange = function(){ TAF.surah = Number(this.value) || 1; loadTafsirEdit(); };
@@ -996,7 +996,7 @@ function renderHadithEdit(){
     '<p class="mut">الحديث الجديد بيتضاف لآخر الكتاب الفرعي ده برقم ' + hadNextNumber() + '، وبعدها تقدر ترتّبه بـ▲▼.</p>' +
     '<textarea id="had-new" style="min-height:110px" placeholder="نص الحديث"></textarea>' +
     '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="had-add">إضافة</button></p></div>';
-  h += '<div class="card"><p><button class="b" type="button" data-act="had-save">حفظ ونشر للتطبيق</button></p><p class="mut" id="had-msg"></p></div>';
+  h += '<div class="card"><p><button class="b" type="button" data-act="had-save">حفظ تعديلات الحديث</button></p><p class="mut" id="had-msg"></p></div>';
   shell(h);
   var cs = document.getElementById('had-col');
   if (cs) cs.onchange = function(){ HAD.col = this.value; HAD.book = 1; loadHadithEdit(true); };
@@ -1644,7 +1644,7 @@ function secSetName(i, v){
   S.libSecNames = S.libSecNames || {};
   if (v && v !== k) S.libSecNames[k] = v; else delete S.libSecNames[k];
   S.libDirty = true;
-  toast('الاسم اتغيّر — اضغط «حفظ ونشر للتطبيق»');
+  toast('الاسم اتغيّر — اضغط «حفظ ونشر»');
   return renderLibrary();
 }
 function libSecLabel(k){ return (S.libSecNames && S.libSecNames[k]) || k; }
@@ -1752,7 +1752,7 @@ function libBindTree(){
     el.onchange = function(){
       var id = String(el.getAttribute('data-cover-id'));
       var x = (S.libExtra || []).filter(function(e){ return String(e.id) === id; })[0];
-      if (x) { x.cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «حفظ ونشر للتطبيق»'); }
+      if (x) { x.cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «حفظ ونشر»'); }
     };
   });
 }
@@ -1839,7 +1839,7 @@ function appDefaultsCard(o){
     (published.length ? ' · ' + published.length + ' ذكر في المسبحة' : ' · المسبحة لسه ملهاش أذكار منشورة') + '</p>' +
     '<div id="tasbih-list">' + tasbihRows() + '</div>' +
     '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="tb-add">+ أضف ذكر</button> ' +
-    '<button class="b" type="button" data-act="tb-save">حفظ ونشر للتطبيق</button></p>' +
+    '<button class="b" type="button" data-act="tb-save">حفظ تعديلات التسبيح</button></p>' +
     '<p class="mut">الترتيب بـ▲▼ هو ترتيب ظهور الأذكار في المسبحة عند المستخدم الجديد.</p></div>';
   /* ---- الختمة ---- */
   var kd = khatmaPlan({ days: (S.kdDays || khatma.days), mode: (S.kdMode || khatma.mode), amount: khatma.amount });
@@ -2550,7 +2550,7 @@ function cfgNormalize(doc){
     announce: String(doc.announce || ''),
     defaults: (doc.defaults && typeof doc.defaults === 'object') ? doc.defaults : {},
     // حقول بيكتبها محرر المكتبة وكارت الثيمات وصفحات المصحف وعدّادات النشر.
-    // لازم تعدّى من هنا زي theme و defaults، وإلا أى «حفظ ونشر للتطبيق» بيمسحها ويرجّع الافتراضيات.
+    // لازم تعدّى من هنا زي theme و defaults، وإلا أى «حفظ ونشر» بيمسحها ويرجّع الافتراضيات.
     themes: (doc.themes && typeof doc.themes === 'object') ? doc.themes : undefined,
     library_sections: Array.isArray(doc.library_sections) ? doc.library_sections : undefined,
     library_sections_gone: Array.isArray(doc.library_sections_gone) ? doc.library_sections_gone : undefined,
@@ -2768,7 +2768,7 @@ function cfgCustomEditionsCard(){
 
 function cfgPapersCard(){
   var list = cfgListOf('paper') || [];
-  var h = '<p class="mut">كل خلفية ليها لون واحد بس، وبيتطبق فى الوضع النهارى والليلى زى ما هو. اللي بتاقفال علامته بيختفى من اختيارات المستخدم، والترتيب بـ▲▼ هو ترتيب ظهورها. أى تغيير هنا بيوصل للتطبيق مع «حفظ ونشر للتطبيق».</p>';
+  var h = '<p class="mut">كل خلفية ليها لون واحد بس، وبيتطبق فى الوضع النهارى والليلى زى ما هو. اللي بتاقفال علامته بيختفى من اختيارات المستخدم، والترتيب بـ▲▼ هو ترتيب ظهورها. أى تغيير هنا بيوصل للتطبيق مع «حفظ ونشر».</p>';
   list.forEach(function(e, i){
     var day = paperColorOf(e.key, 'day');
     h += '<div class="card" style="padding:8px" data-paper="' + i + '">' +
@@ -2861,7 +2861,7 @@ function cfgStringAdd(){
   S.cfg.q = '';
   S.keepScroll = true;
   renderConfig();
-  toast('اتضاف ✓ — اضغط «حفظ ونشر للتطبيق» عشان يوصل');
+  toast('اتضاف ✓ — اضغط «حفظ ونشر» عشان يوصل');
 }
 
 /* شيل نص مضاف من اللوحة (النصوص الأصلية بتترجع بمسح خانتها). */
@@ -2871,7 +2871,7 @@ function cfgStringDel(k){
   if (S.cfg.doc.strings) delete S.cfg.doc.strings[k];
   S.keepScroll = true;
   renderConfig();
-  toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+  toast('اتشال — اضغط «حفظ ونشر»');
 }
 
 function cfgDef(){
@@ -4318,11 +4318,11 @@ function libBookRows(){
 function libSaveSections(){
   libSecState();
   S.libDirty = true;
-  toast('التغيير مستنى «حفظ ونشر للتطبيق»');
+  toast('التغيير مستنى «حفظ ونشر»');
   return renderLibrary();
 }
 
-/* الحفظ الفعلى على السيرفر — بيتنادى من زر «حفظ ونشر للتطبيق» بس */
+/* الحفظ الفعلى على السيرفر — بيتنادى من زر «حفظ ونشر» بس */
 function libPublishSections(){
   libSecState();
   var sections = (S.libSecOrder || []).map(function(n){ return { key: n, label: libSecLabel(n), on: S.libSecOn[n] !== false }; });
@@ -4633,14 +4633,14 @@ function libBookEditorCard(){
     '</select>' +
     '<label for="be-cover">غلاف الكتاب (لينك)</label><input id="be-cover" dir="ltr" value="' + esc(cover) + '">' +
     '<label for="be-src">سطر المصدر</label><input id="be-src" value="' + esc(src) + '">' +
-    '<p class="mut" style="margin:14px 0 4px"><b>الصفحات</b> — عدّل النص، وبعدها «حفظ ونشر للتطبيق».</p>';
+    '<p class="mut" style="margin:14px 0 4px"><b>الصفحات</b> — عدّل النص، وبعدها «حفظ ونشر».</p>';
   pages.forEach(function(pg, j){
     h += '<div class="card" style="padding:8px"><div class="row"><span class="pill grow">صفحة ' + (j + 1) + '</span>' +
       '<button class="b bad sm" type="button" data-act="bpage-del" data-j="' + j + '">حذف</button></div>' +
       '<textarea data-bpage="' + j + '" style="min-height:90px">' + esc(pg.t || '') + '</textarea></div>';
   });
   h += '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="bpage-add">إضافة صفحة</button>' +
-    ' <button class="b" type="button" data-act="book-save">حفظ ونشر للتطبيق</button></p></div>';
+    ' <button class="b" type="button" data-act="book-save">حفظ تعديلات الكتاب</button></p></div>';
   return h;
 }
 
@@ -5043,7 +5043,7 @@ document.addEventListener('click', function(ev){
     try { cfgCollect(); } catch (e) {}
     var tl = cfgListOf('tafsir') || [];
     if (!tl.some(function(x){ return x.key === pick.slug; })) tl.push({ key: pick.slug, label: pick.name || pick.slug, on: true });
-    toast('اتضافت «' + (pick.name || pick.slug) + '» — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتضافت «' + (pick.name || pick.slug) + '» — اضغط «حفظ ونشر»');
     return renderConfig();
   }
   if (a === 'cfg-del') {
@@ -5197,7 +5197,7 @@ document.addEventListener('click', function(ev){
     cur.forEach(function(x){ have[String(x.id)] = true; });
     SH_BUILTIN.forEach(function(x){ if (!have[String(x.id)]) cur.push({ id: x.id, name: x.name, server: x.server, bytes: x.bytes, on: true }); });
     S.cfg.doc.sheikhs = cur;
-    toast('اتضافوا — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتضافوا — اضغط «حفظ ونشر»');
     return renderConfig();
   }
   if (a === 'had-open') {
@@ -5214,7 +5214,7 @@ document.addEventListener('click', function(ev){
     S.cfg.doc.tafsir_gone.push({ key: String(tent.key), label: String(tent.label || tent.key) });
     S.cfg.doc.tafsir = tlist.filter(function(x){ return String(x.key) !== String(tent.key); });
     S.libDirty = true;
-    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتشال — اضغط «حفظ ونشر»');
     return renderLibrary();
   }
   if (a === 'taf-restore') {
@@ -5227,7 +5227,7 @@ document.addEventListener('click', function(ev){
       S.cfg.doc.tafsir.push({ key: tg.key, label: tg.label || tg.key, on: true });
     }
     S.libDirty = true;
-    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    toast('رجع — اضغط «حفظ ونشر»');
     return renderLibrary();
   }
   if (a === 'hbk-del') {
@@ -5239,7 +5239,7 @@ document.addEventListener('click', function(ev){
     S.cfg.doc.hadith_gone = (Array.isArray(S.cfg.doc.hadith_gone) ? S.cfg.doc.hadith_gone : []);
     if (S.cfg.doc.hadith_gone.indexOf(String(hent.key)) < 0) S.cfg.doc.hadith_gone.push(String(hent.key));
     S.cfg.doc.hadith = hlist.filter(function(x){ return String(x.key) !== String(hent.key); });
-    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتشال — اضغط «حفظ ونشر»');
     return renderConfig();
   }
   if (a === 'hbk-restore') {
@@ -5253,7 +5253,7 @@ document.addEventListener('click', function(ev){
     if (!S.cfg.doc.hadith.some(function(x){ return String(x.key) === String(gk); })) {
       S.cfg.doc.hadith.push({ key: gk, label: def[1] || gk, on: true });
     }
-    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    toast('رجع — اضغط «حفظ ونشر»');
     return renderConfig();
   }
   if (a === 'had-save') { try { return saveHadithEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
@@ -5278,7 +5278,7 @@ document.addEventListener('click', function(ev){
     HAD.extra = (HAD.extra || []).slice();
     HAD.extra.push({ c: HAD.col, b: Number(HAD.book), n: String(num), t: nv });
     hadRememberOrder(hadList());
-    toast('اتضاف — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتضاف — اضغط «حفظ ونشر»');
     return renderHadithEdit();
   }
   if (a === 'had-del') {
@@ -5298,7 +5298,7 @@ document.addEventListener('click', function(ev){
     var dl = dlist.filter(function(x){ return String(x.n) !== String(dit.n); });
     if (dl.length) hadRememberOrder(dl);
     else if (HAD.order) delete HAD.order[HAD.col + '/' + HAD.book];
-    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    toast('اتشال — اضغط «حفظ ونشر»');
     return renderHadithEdit();
   }
   if (a === 'had-up' || a === 'had-down') {
@@ -5308,7 +5308,7 @@ document.addEventListener('click', function(ev){
     if (hj < 0 || hj >= hl.length) return;
     var tmpH = hl[hi]; hl[hi] = hl[hj]; hl[hj] = tmpH;
     hadRememberOrder(hl);
-    toast('الترتيب اتغير — اضغط «حفظ ونشر للتطبيق»');
+    toast('الترتيب اتغير — اضغط «حفظ ونشر»');
     return renderHadithEdit();
   }
   if (a === 'taf-open') { return openTafsirEditor(); }
@@ -5521,7 +5521,7 @@ document.addEventListener('click', function(ev){
     var bCover = String((document.getElementById('bk-cover') || {}).value || '').trim();
     S.libExtra.push({ id: nid, name: bName, author: bAuthor, section: bSec, src: '', cover: bCover, list: parts.map(function(t, k){ return { p: k + 1, t: t }; }) });
     S.libEdit = nid; S.libEditDoc = null;
-    toast('اتضاف — راجعه واضغط «حفظ ونشر للتطبيق»');
+    toast('اتضاف — راجعه واضغط «حفظ ونشر»');
     return renderLibrary();
   }
   if (a === 'lsec-del') {
@@ -5841,7 +5841,7 @@ function renderSite(){
     '<p><button class="b sec sm" type="button" data-act="apk-clean">تنظيف الرفع المعلق</button></p></div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
     '<div class="mut" id="apk-pct" style="margin-top:4px"></div></div></div>';
-  h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ ونشر للموقع</button></p>' +
+  h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ بيانات الموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
   apkBindInput();
