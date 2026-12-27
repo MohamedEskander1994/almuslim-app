@@ -724,7 +724,7 @@ function goNav(key){
   if (hit[2] === 'config') {
     S.cfgGroup = hit[3];
     S.jump = { group: hit[3], focus: '' };
-    if (S.tab !== 'config') return showTab('config');
+    if (S.tab !== 'config' || !S.cfg || !S.cfg.doc) return showTab('config');
     return renderConfig();
   }
   S.jump = null;
@@ -2478,6 +2478,7 @@ function cfgNormalize(doc){
 }
 
 function loadConfig(){
+  S.cfgLoading = true;
   guard(Promise.all([
     rest('GET','app_settings?select=key,value'),
     fetch('panel/ui-strings.json',{cache:'no-store'}).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; })
@@ -2498,7 +2499,15 @@ function loadConfig(){
     var hbRow = rows.filter(function(x){ return x.key === 'app_hadith_books'; })[0];
     var hb = hbRow ? parseJson(hbRow.value, null) : null;
     if (Array.isArray(hb)) S.cfg.doc.hadith_books = hb;
+    S.cfgLoading = false;
     renderConfig();
+  }).catch(function(e){
+    S.cfgLoading = false;
+    var why = (e && e.message) ? String(e.message) : 'مش عارف أحمّل الإعدادات';
+    shell('<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
+      '<p class="mut">الإعدادات مجتش من السيرفر: ' + esc(why) + '</p>' +
+      '<p class="mut">اتأكد من النت وجرّب تانى.</p>' +
+      '<p><button class="b" type="button" data-act="cfg-reload">تحميل تانى</button></p></div>');
   });
 }
 
@@ -3355,9 +3364,18 @@ function cfgColorsCard(){
 }
 
 function renderConfig(){
+  // الإعدادات لسه مجتش (شبكة بطيئة أو التحميل فشل) — منكملش بصفحة فاضية
+  if (!S.cfg || !S.cfg.doc) {
+    shell('<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
+      '<p class="mut">بيتم تحميل الإعدادات…</p>' +
+      '<p class="mut" id="cfg-load-msg" style="display:none"></p>' +
+      '<p><button class="b" type="button" data-act="cfg-reload">تحميل تانى</button></p></div>');
+    if (!S.cfgLoading) loadConfig();
+    return;
+  }
   var d = S.cfg.doc;
   var h = '<div class="card" id="cfgsec-intro"><h2>إعدادات التطبيق</h2>' +
-    '<p class="mut">كل إعداد هنا بيوصل للتطبيق من غير نسخة جديدة. إصدار التطبيق المنشور: <b>' + esc(arNum((S.site && S.site.version) || SITE_SEED.version || APP_CONFIG.APP_VERSION)) + '</b></p></div>';
+    '<p class="mut">كل إعداد هنا بيوصل للتطبيق من غير نسخة جديدة. إصدار التطبيق المنشور: <b>' + esc((S.site && S.site.version) ? arNum(S.site.version) : ((window.APP_CONFIG && APP_CONFIG.APP_VERSION) ? arNum(APP_CONFIG.APP_VERSION) : 'مش معروف')) + '</b></p></div>';
   h += '<div class="card" id="cfgsec-home"><h3>التطبيق والتواصل</h3>' +
     '<label for="cfg-name">اسم التطبيق (اللي فوق في الرئيسية)</label><input id="cfg-name" value="' + esc(d.app.name) + '">' +
     '<div class="row"><div class="grow"><label for="cfg-cname">اسم التواصل</label><input id="cfg-cname" value="' + esc(d.app.contactName) + '"></div>' +
@@ -4232,14 +4250,19 @@ function libPublishSections(){
     cfg.strings['tafsir_title'] = String(tfLocal['tafsir_title'] || '').trim();
     cfg.strings['tafsir_cover'] = String(tfLocal['tafsir_cover'] || '').trim();
     cfg.strings['tafsir_pos'] = String(tfPos);
-    cfg.version = (Number(cfg.version) || 0) + 1;
+    var prevRaw = row ? String(row.value || '') : '';
+    var prevVer = Number(cfg.version) || 0;
+    cfg.version = prevVer + 1;
     if (S.cfg && S.cfg.doc) { S.cfg.doc.library_sections = sections; S.cfg.doc.library_sections_gone = gone; S.cfg.doc.strings = cfg.strings; S.cfg.doc.version = cfg.version; }
     S.libDirty = false;
     var stamp = new Date().toISOString();
-    return rest('POST','app_settings?on_conflict=key', [
+    var payload = [
       { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
       { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
-    ], 'resolution=merge-duplicates,return=minimal');
+    ];
+    // كل تعديل مكتبة بيتسجل زى أى تعديل إعدادات، عشان «رجوع» يرجّعه
+    if (prevRaw) payload.push(cfgLogRow(prevRaw, prevVer, stamp));
+    return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal');
   });
 }
 
@@ -4834,6 +4857,7 @@ document.addEventListener('click', function(ev){
     S.libGone = (S.libGone || []).concat([did]);
     return libRowsRender();
   }
+  if (a === 'cfg-reload') { S.cfg = null; return loadConfig(); }
   if (a === 'tb-add') { tasbihSync(); (S.tasbih = S.tasbih || []).push({ id: 'tb-' + Date.now(), text: '', target: 100, on: true }); return tasbihRender(); }
   if (a === 'tb-del') { tasbihSync(); S.tasbih.splice(parseInt(t.dataset.i, 10), 1); return tasbihRender(); }
   if (a === 'tb-up' || a === 'tb-down') {
@@ -5626,9 +5650,9 @@ document.getElementById('logout').onclick = function(){ saveSession(null); S = {
 /* ---------------- الموقع: نصوص صفحة التحميل وآخر إصدار ---------------- */
 /* القيم الحقيقية اللي صفحة التحميل شغالة بيها دلوقتي — بنستخدمها لو لا يوجد صف محفوظ في السيرفر. */
 var SITE_SEED = {
-  version: '2.11.79',
-  sizeMb: '145.8',
-  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.79/almuslim-2.11.79.apk',
+  version: '2.11.97',
+  sizeMb: '147.9',
+  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.97/almuslim-2.11.97.apk',
   lastUpdated: '',
   title: 'المُسْلِم',
   subtitle: 'تطبيق المُسْلِم للأندرويد',
