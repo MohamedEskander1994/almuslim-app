@@ -447,6 +447,13 @@ html[data-theme="dark"] body.crystal .b.sec{background:linear-gradient(180deg,#1
 html[data-theme="dark"] body.crystal td,html[data-theme="dark"] body.crystal th{border-bottom-color:rgba(220,193,150,.16)}
 html[data-theme="dark"] body.crystal #savebar{background:linear-gradient(180deg,rgba(10,17,32,0) 0%,rgba(11,19,34,.94) 35%,#0b1322 100%)}
 </style>
+<style>
+/* زرار «حفظ ونشر للتطبيق» مثبّت تحت فى كل المقاسات (مش الموبايل بس) */
+#savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(248,244,234,0) 0%,rgba(248,244,234,.94) 35%,#f8f4ea 100%)}
+#savebar .b{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.32)}
+html[data-theme="dark"] #savebar{background:linear-gradient(180deg,rgba(10,17,32,0) 0%,rgba(10,17,32,.92) 35%,#0a1120 100%)}
+body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,rgba(236,241,248,.94) 35%,#e9eef6 100%)}
+</style>
 </head>
 <body class="crystal">
 <header class="appbar"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c2.4 1.9 3.6 3.7 3.6 5.6H8.4c0-1.9 1.2-3.7 3.6-5.6z"/><path d="M4.6 20.8v-7.4c0-2.9 3.3-4.6 7.4-4.6s7.4 1.7 7.4 4.6v7.4"/><path d="M3 20.8h18"/><path d="M10.2 20.8v-4.2h3.6v4.2"/></svg></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
@@ -693,7 +700,7 @@ function goNav(key){
 function renderHome(anim){
   var oldBar = document.getElementById('savebar');
   if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
-  var h = '<div class="grid6' + (anim === 'back' ? ' back' : '') + '">';
+  var h = '<div class="grid6' + (anim === 'back' ? ' back' : '') + '" style="padding-bottom:96px">';
   PANEL_GROUPS.forEach(function(g){
     var n = navKeysOf(g[0]).filter(function(k){ return PANEL_NAV.some(function(x){ return x[0] === k; }); }).length;
     h += '<button type="button" class="gcard" data-act="gopen" data-g="' + esc(g[0]) + '">' +
@@ -705,6 +712,11 @@ function renderHome(anim){
   while (main.firstChild) main.removeChild(main.firstChild);
   main.innerHTML = h;
   arabizeDigits(main);
+  // زرار الحفظ والنشر كمان من الرئيسية — نفس زرار تبويب المكتبة
+  var homeBar = document.createElement('div');
+  homeBar.id = 'savebar';
+  homeBar.innerHTML = '<button type="button" class="b" data-act="app-defaults-save">حفظ ونشر للتطبيق</button>';
+  document.body.appendChild(homeBar);
   try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
 }
 function shell(inner){
@@ -1954,11 +1966,14 @@ function saveAppDefaults(){
   if (khatma) rows.push({ key: 'app_khatma_defaults', value: JSON.stringify(khatma), updated_at: stamp });
   if (document.getElementById('cfgsec-prefs')) rows.push({ key: 'app_prefs', value: JSON.stringify(collectPrefs()), updated_at: stamp });
   rows.push({ key: 'app_defaults_version', value: String(nextVersion), updated_at: stamp });
-  // الكتب: مخفى / ترتيب / محذوف / أسماء — بتتكتب بس لو الصفوف ظهرت فعلاً
-  if (document.querySelector('[data-librow]')) {
-    libRowsSync();
+  // الكتب: من الشاشة لو مفتوحة، أو من الحالة المحفوظة لو الزر اتضغط من الرئيسية
+  var libDom = !!document.querySelector('[data-librow]');
+  var libReady = libDom || !!S.libSeen;
+  var libPub = null;
+  if (libReady) {
+    if (libDom) libRowsSync();
     // الأقسام + سطر التفسير بيتحفظوا مع نفس الزر (مش أول ما تتحرك)
-    var libPub = libPublishSections();
+    libPub = libPublishSections();
     hidden = (S.libHidden || []).map(Number);
     rows.push({ key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp });
     rows.push({ key: 'app_library_order', value: JSON.stringify(S.libOrder || []), updated_at: stamp });
@@ -4076,6 +4091,7 @@ function libTafsirCollect(){
   S.cfg.doc.strings['tafsir_cover'] = cov ? String(cov.value || '').trim() : '';
 }
 function renderLibrary(){
+  S.libSeen = true;
   var h = '';
   h += '<div class="card" id="cfgsec-libone"><h3>المكتبة</h3>' +
     '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيشيل (وترجّعه من «محذوفة» تحت). الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
