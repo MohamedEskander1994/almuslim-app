@@ -2515,7 +2515,6 @@ function cfgNormalize(doc){
     mushaf_pages: (doc.mushaf_pages && typeof doc.mushaf_pages === 'object') ? doc.mushaf_pages : undefined,
     adhkarVersion: (doc.adhkarVersion === undefined || doc.adhkarVersion === null) ? undefined : (Number(doc.adhkarVersion) || 0),
     announcementsVersion: (doc.announcementsVersion === undefined || doc.announcementsVersion === null) ? undefined : (Number(doc.announcementsVersion) || 0),
-    adhkarLibraryCard: doc.adhkarLibraryCard === false ? false : (doc.adhkarLibraryCard === true ? true : undefined)
   };
 }
 
