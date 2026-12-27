@@ -581,7 +581,6 @@ var PANEL_NAV = [
   ['nav-adhkar','الأذكار','adhkar','',''],
   ['nav-tasbeeh','المسبحة','app','','cfgsec-tasbih'],
   ['nav-library','المكتبة','library','',''],
-  ['nav-libhidden','كتب المكتبة','library','','cfgsec-libhidden'],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
   ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
   ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
@@ -622,7 +621,7 @@ var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-more','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
-  ['المكتبة والمحتوى', ['nav-library','nav-libhidden','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
+  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
@@ -1006,7 +1005,7 @@ function renderGeneral(){
     ['content','المحتوى','جداول المحتوى'],
     ['stats','الإحصائيات','أرقام الاستخدام'],
     ['account','كلمة السر','تغيير كلمة سر اللوحة'],
-    ['app','افتراضيات التطبيق','أذكار المسبحة، ورد الختمة، كتب المكتبة']
+    ['app','افتراضيات التطبيق','أذكار المسبحة، خطة الختمة، افتراضيات المواقيت']
   ];
   var h = '<div class="card"><h2>الإعدادات العامة</h2>' +
     '<p class="mut">من هنا تدير اللوحة نفسها: المحتوى والأرقام وكلمة السر.</p></div>';
@@ -1587,6 +1586,9 @@ function libRowsHtml(lib){
         '<button class="b bad sm" type="button" data-act="lib-del" data-id="' + esc(b.id) + '">حذف</button>' +
       '</div>' +
       '<div class="mut" style="margin:6px 0 0">' + esc(b.section) + ' · المعرّف: ' + esc(b.id) + '</div>' +
+      (b.from === 'panel'
+        ? '<label style="margin:6px 0 0">غلاف الكتاب (لينك)</label><input dir="ltr" data-cover-id="' + esc(b.id) + '" value="' + esc((function(){ var x = (S.libExtra || []).filter(function(e){ return String(e.id) === String(b.id); })[0]; return x ? (x.cover || '') : ''; })()) + '" placeholder="https://…/cover.jpg">'
+        : '') +
     '</div>';
   }).join('');
 }
@@ -3935,8 +3937,12 @@ function renderLibrary(){
       libSaveSections();
     };
   });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-cover]'), function(el){
-    el.onchange = function(){ S.libExtra = S.libExtra || []; var i = Number(el.getAttribute('data-cover')); if (S.libExtra[i]) { S.libExtra[i].cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «حفظ ونشر»'); } };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cover-id]'), function(el){
+    el.onchange = function(){
+      var id = String(el.getAttribute('data-cover-id'));
+      var x = (S.libExtra || []).filter(function(e){ return String(e.id) === id; })[0];
+      if (x) { x.cover = String(el.value || '').trim(); toast('الغلاف اتظبط — اضغط «حفظ ونشر للتطبيق»'); }
+    };
   });
 }
 /* كل كتب المكتبة: اللى جوه التطبيق (من مانيفست التطبيق) + اللى اتضافت من اللوحة. */
@@ -3989,23 +3995,6 @@ function libSaveSections(){
   });
 }
 
-function libBooksCard(){
-  var rows = libBookRows();
-  var h = '<div class="card" id="libbooks-card"><h3>كتب المكتبة</h3>' +
-    '<p class="mut">كل كتب التطبيق بأقسامها. «تعديل» بيفتح الكتاب بنفس محرر أسماء الله الحسنى. الكتب اللى محتواها لسه جوه التطبيق ومش مرفوع على السيرفر بتظهر «جوه التطبيق» — التعديل عليها محتاج نقل محتواها.</p>';
-  var cur = '';
-  rows.forEach(function(b){
-    if (b.section !== cur) { cur = b.section; h += '<div class="mut" style="margin:12px 0 4px"><b>' + esc(cur) + '</b></div>'; }
-    h += '<div class="row" data-bookrow="' + b.id + '" style="margin:5px 0">' +
-      '<div class="grow"><input value="' + esc(b.name) + '" readonly>' +
-      (b.from === 'panel' ? '<div class="mut" style="margin:4px 0 0">من اللوحة</div>' : '') + '</div>' +
-      '<button class="b sec sm" type="button" data-act="book-open" data-id="' + b.id + '">تعديل</button>' +
-      (b.from === 'panel' ? '<button class="b bad sm" type="button" data-act="book-del" data-i="' + b.patch + '">حذف</button>'
-                          : '<button class="b bad sm" type="button" data-act="book-del-stored" data-id="' + b.id + '">حذف</button>') +
-      '</div>';
-  });
-  return h + '</div>';
-}
 
 /* ---------------- استيراد محتوى الكتب من ملف على GitHub إلى التخزين ---------------- */
 
@@ -4340,29 +4329,13 @@ function libSectionsCard(){
   return h + '<p class="mut" style="margin:10px 0 0">التغييرات بتتحفظ على طول لما تعملها. الحذف بيحذف القسم من المكتبة، والكتب اللى جواه مش بتتمسح — بتختفى مع القسم وترجع لو رجّعت قسم بنفس الاسم. و«ظاهر» بيخفى القسم من غير ما يحذفه.</p></div>';
 }
 
+/* إضافة كتاب جديد — الفورم بس؛ الكتب المضافة بتظهر جوه قايمة «كتب المكتبة» */
 function libExtraCard(){
-  var ex = S.libExtra || [];
-  // كل الأقسام: الأصلية واللى اتضافت من اللوحة، بترتيب اللوحة
   libSecState();
   var secs = (S.libSecOrder || []).slice();
-  var h = '<div class="card"><h3>كتب مضافة من اللوحة</h3>' +
-    '<p class="mut">الكتب اللي تضيفها هنا بتظهر في المكتبة جوه التطبيق جنب الكتب الأصلية. اكتب كل صفحة، وافصل بين كل صفحة والتانية بسطر <span dir="ltr">---</span>.</p>';
-  ex.forEach(function(b, i){
-    var cov = String(b.cover || '');
-    h += '<div class="card" style="padding:10px"><div class="row"><div class="grow"><b>' + esc(b.name || '(من غير عنوان)') + '</b>' +
-      '<div class="mut">' + esc(b.section || 'من غير قسم') + (b.author ? ' · ' + esc(b.author) : '') + ' · ' + (b.list || []).length + ' صفحة</div></div>' +
-      '<button class="b bad sm" type="button" data-act="book-del" data-i="' + i + '">حذف</button></div>' +
-      '<div class="row" style="margin-top:8px;align-items:flex-start;gap:10px">' +
-        '<div style="flex:0 0 auto">' +
-          (cov ? '<img src="' + esc(cov) + '" alt="" style="width:64px;height:92px;object-fit:cover;border-radius:10px;border:1px solid rgba(201,162,74,.35)">'
-               : '<div style="width:64px;height:92px;border-radius:10px;border:1px dashed rgba(201,162,74,.45);display:flex;align-items:center;justify-content:center;font-size:11px;color:#8b93a5">لا يوجد غلاف</div>') +
-        '</div>' +
-        '<div class="grow" style="min-width:0"><label style="margin:0 0 4px">غلاف الكتاب (لينك)</label>' +
-          '<input dir="ltr" data-cover="' + i + '" value="' + esc(cov) + '" placeholder="https://…/cover.jpg">' +
-          '<p class="mut" style="margin:6px 0 0">ارفع الصورة من «الملفات» ← أغلفة الكتب، وانسخ اللينك والصقه هنا.</p></div>' +
-      '</div></div>';
-  });
-  h += '<div class="card" style="padding:10px">' +
+  var h = '<div class="card"><h3>إضافة كتاب جديد</h3>' +
+    '<p class="mut">الكتاب الجديد بيظهر جوه «كتب المكتبة» فوق. اكتب كل صفحة، وافصل بين كل صفحة والتانية بسطر <span dir="ltr">---</span>.</p>';
+  h += '<div class="card" style="padding:10px;background:var(--subcard)">' +
     '<div class="row"><div class="grow"><label for="bk-name">عنوان الكتاب</label><input id="bk-name" placeholder="مثال: مختصر الفقه"></div>' +
     '<div class="grow"><label for="bk-author">المؤلف</label><input id="bk-author" placeholder="اختياري"></div></div>' +
     '<label for="bk-section">القسم</label><select id="bk-section">' +
@@ -4372,7 +4345,7 @@ function libExtraCard(){
     '<label for="bk-cover">غلاف الكتاب (لينك — اختيارى)</label>' +
     '<input id="bk-cover" dir="ltr" placeholder="https://…/cover.jpg">' +
     '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="covers">رفع غلاف من الملفات</button></p>' +
-    '<label for="bk-pages">الصفحات</label><textarea id="bk-pages" style="min-height:150px" placeholder="الصفحة الأولى...&#10;---&#10;الصفحة التانية..."></textarea>' +
+    '<label for="bk-pages">الصفحات</label><textarea id="bk-pages" style="min-height:150px" placeholder="الصفحة الأولى...&#10;---&#10;الصفحة الثانية..."></textarea>' +
     '<p style="margin:10px 0 0"><button class="b" type="button" data-act="book-add">إضافة الكتاب</button></p></div></div>';
   return h;
 }
