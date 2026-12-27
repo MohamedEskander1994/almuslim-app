@@ -1949,6 +1949,11 @@ function saveEverythingKeys(cfgLines){
   var report = [];
   var libPubPromise = null;
   function note(k, st, extra){ report.push({ k: k, st: st, x: extra || '' }); }
+  // مواعيد التذكيرات بتتحفظ جوه مستند الإعدادات — بنوضّحها فى التقرير لو الكارت كان ظاهر
+  if (document.getElementById('cfg-rem-kahf')) {
+    var remSaved = (cfgLines || []).some(function(l){ return String(l).indexOf('الإعدادات') === 0 && String(l).indexOf('اتحفظ') > 0; });
+    note('مواعيد التذكيرات', remSaved ? 'اتحفظ' : 'محفوظ بالفعل', '');
+  }
   var stamp = new Date().toISOString();
   return guard(Promise.all([
     rest('GET','app_settings?select=key,value'),
@@ -2419,11 +2424,20 @@ function cfgNormalize(doc){
       off: !!(doc.maint && doc.maint.off),
       msg: String((doc.maint && doc.maint.msg) || '').trim() || CFG_MAINT_MSG
     },
-    reminders: {
-      kahf: String((doc.reminders && doc.reminders.kahf) || '').trim(),
-      salat: String((doc.reminders && doc.reminders.salat) || '').trim(),
-      wird: String((doc.reminders && doc.reminders.wird) || '').trim()
-    },
+    reminders: (function(){
+      var r = (doc.reminders && typeof doc.reminders === 'object') ? doc.reminders : {};
+      function t(k){ return String(r[k] == null ? '' : r[k]).trim(); }
+      var sc = String(t('salat_count')).replace(/[^0-9]/g, '');
+      var scn = sc ? Math.min(20, Math.max(1, parseInt(sc, 10) || 0)) : '';
+      return {
+        kahf: t('kahf'),
+        wird: t('wird'),
+        morning: t('morning'),
+        evening: t('evening'),
+        sleep: t('sleep'),
+        salat_count: scn === '' ? '' : String(scn)
+      };
+    })(),
     governorates: (Array.isArray(doc.governorates) && doc.governorates.length)
       ? doc.governorates.map(function(x){ return String(x).trim(); }).filter(Boolean)
       : CFG_GOV.slice(),
@@ -3549,10 +3563,20 @@ function renderConfig(){
         '<input data-str="' + esc(x[0]) + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"></div>';
     }).join('') + '</div>';
   h += '<div class="card" id="cfgsec-reminders"><h3>مواعيد التذكيرات</h3>' +
-    '<p class="mut">المواعيد دي بتتطبق على المستخدم اللي لسه مظبطش تذكيره بنفسه. (صيغة ٢٤ ساعة)</p>' +
-    '<div class="row"><div class="grow"><label for="cfg-rem-kahf">تذكير سورة الكهف (الجمعة)</label><input id="cfg-rem-kahf" type="time" dir="ltr" value="' + esc(d.reminders.kahf) + '"></div>' +
-    '<div class="grow"><label for="cfg-rem-salat">تذكير الصلاة على النبي</label><input id="cfg-rem-salat" type="time" dir="ltr" value="' + esc(d.reminders.salat) + '"></div>' +
-    '<div class="grow"><label for="cfg-rem-wird">تذكير ورد الختمة</label><input id="cfg-rem-wird" type="time" dir="ltr" value="' + esc(d.reminders.wird) + '"></div></div></div>';
+    '<p class="mut">دي المواعيد الافتراضية للمستخدم اللي لسه مظبطش تذكيره بنفسه. اللي تكتبه هنا هو اللي بيتحفظ ويوصل للتطبيق مع «حفظ ونشر للتطبيق» (صيغة ٢٤ ساعة). سيب الخانة فاضية = التطبيق يمشي على اللي جواه.</p>' +
+    '<div class="row">' +
+    '<div class="grow"><label for="cfg-rem-kahf">تذكير سورة الكهف (الجمعة)</label><input id="cfg-rem-kahf" type="time" dir="ltr" value="' + esc(d.reminders.kahf) + '"></div>' +
+    '<div class="grow"><label for="cfg-rem-wird">تذكير ورد الختمة</label><input id="cfg-rem-wird" type="time" dir="ltr" value="' + esc(d.reminders.wird) + '"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:6px">' +
+    '<div class="grow"><label for="cfg-rem-morning">تذكير أذكار الصباح</label><input id="cfg-rem-morning" type="time" dir="ltr" value="' + esc(d.reminders.morning) + '" placeholder="تلقائي"></div>' +
+    '<div class="grow"><label for="cfg-rem-evening">تذكير أذكار المساء</label><input id="cfg-rem-evening" type="time" dir="ltr" value="' + esc(d.reminders.evening) + '" placeholder="تلقائي"></div>' +
+    '<div class="grow"><label for="cfg-rem-sleep">تذكير أذكار النوم</label><input id="cfg-rem-sleep" type="time" dir="ltr" value="' + esc(d.reminders.sleep) + '" placeholder="تلقائي"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:6px">' +
+    '<div class="grow" style="max-width:260px"><label for="cfg-rem-salatcount">تذكير الصلاة على النبي — عدد المرات فى اليوم (١–٢٠)</label><input id="cfg-rem-salatcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.salat_count) + '" placeholder="عدد المرات"></div>' +
+    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">التطبيق بيوزّع المرات دى على اليوم، مش ميعاد واحد.</p></div>' +
+    '</div></div>';
   h += '<div class="card" id="cfgsec-gov"><h3>المحافظات</h3>' +
     '<p class="mut">كل محافظة في سطر. دي القايمة اللي بتظهر للمستخدم لما يختار مكانه.</p>' +
     '<textarea id="cfg-gov" rows="10">' + esc((d.governorates || []).join('\n')) + '</textarea></div>';
@@ -3802,7 +3826,15 @@ function cfgCollect(){
     S.cfg.doc.maint = { off: val('cfg-maintstate') === 'off', msg: (maintMsg.value || '').trim() || CFG_MAINT_MSG };
   }
   if (document.getElementById('cfg-rem-kahf')) {
-    S.cfg.doc.reminders = { kahf: val('cfg-rem-kahf'), salat: val('cfg-rem-salat'), wird: val('cfg-rem-wird') };
+    var remSc = String(val('cfg-rem-salatcount') || '').replace(/[^0-9]/g, '');
+    S.cfg.doc.reminders = {
+      kahf: val('cfg-rem-kahf'),
+      wird: val('cfg-rem-wird'),
+      morning: val('cfg-rem-morning'),
+      evening: val('cfg-rem-evening'),
+      sleep: val('cfg-rem-sleep'),
+      salat_count: remSc ? String(Math.min(20, Math.max(1, parseInt(remSc, 10) || 1))) : ''
+    };
   }
   if (document.getElementById('cfg-gov')) {
     S.cfg.doc.governorates = String(val('cfg-gov') || '').split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
