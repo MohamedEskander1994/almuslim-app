@@ -4136,6 +4136,7 @@ function renderLibrary(){
   var h = '';
   h += '<div class="card" id="cfgsec-libone"><h3>المكتبة</h3>' +
     '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيشيل (وترجّعه من «محذوفة» تحت). الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
+    '<p style="margin:8px 0 4px"><button class="b sec" type="button" data-act="lib-seed-all">حفظ هيكل المكتبة كله على السيرفر (' + (function(){ try { return libBookRows().length; } catch(e){ return 0; } })() + ' كتاب)</button></p>' +
     '<div id="lib-tree">' + libTreeHtml() + '</div>' +
     '<div id="lib-gone">' + libGoneHtml() + '</div>' +
     libAddSectionHtml() +
@@ -4385,6 +4386,43 @@ function libDeleteStored(id){
     if (S.cfg) S.cfg.loaded = false;
     renderLibrary();
   });
+}
+/* نشر هيكل المكتبة كله: بيحفظ الـ17 كتاب (الاسم والمؤلف والقسم) فى app_library
+   من غير ما يلمس صفحاتهم — الصفحات المعدّلة اللى محفوظة قبل كده بتفضل زى ما هى. */
+function libSeedAll(){
+  var rows = [];
+  try { rows = libBookRows(); } catch (e) { rows = []; }
+  if (!rows.length) { toast('مفيش كتب فى القايمة', true); return Promise.resolve(); }
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_library')).then(function(res){
+    var row = (res || []).filter(function(x){ return x.key === 'app_library'; })[0];
+    var doc = row ? parseJson(row.value, { books: [] }) : { books: [] };
+    doc.books = doc.books || [];
+    var byId = {};
+    doc.books.forEach(function(b){ byId[Number(b.id)] = b; });
+    var manById = {};
+    (S.libManifest || []).forEach(function(sec){
+      ((sec.books) || []).forEach(function(bk){ manById[Number(bk.id)] = bk; });
+    });
+    rows.forEach(function(r){
+      var mf = manById[Number(r.id)];
+      if (!mf) return;
+      var e = byId[Number(r.id)] || { id: Number(r.id) };
+      e.name = String(r.name || mf.name || '');
+      e.author = String(mf.author || '');
+      e.section = String(r.section || '');
+      if (e.src === undefined) e.src = '';
+      if (e.cover === undefined) e.cover = '';
+      byId[Number(r.id)] = e;
+    });
+    doc.books = Object.keys(byId).map(function(k){ return byId[k]; });
+    var stamp = new Date().toISOString();
+    return rest('POST','app_settings?on_conflict=key', [
+      { key: 'app_library', value: JSON.stringify(doc), updated_at: stamp }
+    ], 'resolution=merge-duplicates,return=minimal');
+  }).then(function(){
+    toast('اتحفظ هيكل المكتبة على السيرفر — ' + rows.length + ' كتاب');
+    return loadLibrary();
+  }).catch(function(e){ toast((e && e.message) || 'خطأ', true); });
 }
 function libPublishBook(entry){
   if (!entry) return Promise.resolve();
@@ -4825,6 +4863,7 @@ document.addEventListener('click', function(ev){
     var tmp = S.tasbih[ti]; S.tasbih[ti] = S.tasbih[tj]; S.tasbih[tj] = tmp;
     return tasbihRender();
   }
+  if (a === 'lib-seed-all') { try { return libSeedAll(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'tb-save') { try { return saveTasbih(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'hb-add') {
     function v(id){ var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
