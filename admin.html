@@ -1572,7 +1572,7 @@ function libRowsHtml(lib){
     return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-librow="' + esc(b.id) + '">' +
       '<div class="row librow" style="align-items:center;gap:6px">' +
         '<span class="pill">' + (i + 1) + '</span>' +
-        '<input class="grow libname" data-lib-f="name" value="' + esc(nm) + '" style="min-width:0">' +
+        '<input class="libname" data-lib-f="name" value="' + esc(nm) + '">' +
         '<label class="libtoggle"><input type="checkbox" data-lib-f="on"' + (on ? ' checked' : '') + '> ظاهر</label>' +
         '<button class="b sec sm" type="button" data-act="lib-up" data-id="' + esc(b.id) + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button class="b sec sm" type="button" data-act="lib-down" data-id="' + esc(b.id) + '"' + (i === rows.length - 1 ? ' disabled' : '') + '>▼</button>' +
