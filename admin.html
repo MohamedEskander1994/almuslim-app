@@ -431,6 +431,9 @@ body.crystal .b.sec{background:linear-gradient(180deg,#ffffff,#f3f7fc);border:1p
 body.crystal th{color:#8b6120}
 body.crystal td,body.crystal th{border-bottom-color:rgba(22,35,60,.10)}
 body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,rgba(236,241,248,.94) 35%,#e9eef6 100%)}
+/* رسالة النشر تبان فوق الزرار الثابت */
+#toast{bottom:96px!important;z-index:60!important;font-weight:700;font-size:14px;text-align:center;line-height:1.5}
+#toast.err{background:rgba(156,58,44,.97)}
 body.crystal .card,body.crystal .item,body.crystal .stat,body.crystal .tab,body.crystal .gchip,body.crystal .pnavgroup{transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease}
 html[data-theme="dark"] body.crystal .card{background:linear-gradient(180deg,rgba(26,38,60,.93) 0%,rgba(18,28,46,.94) 60%,rgba(14,23,38,.96) 100%);
   border-color:rgba(220,193,150,.22);box-shadow:0 16px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -503,7 +506,17 @@ function panelForm(opts){
   var first = wrap.querySelector('input'); if (first) first.focus();
 }
 
-function toast(msg, bad){ var t=document.getElementById('toast'); t.textContent=msg; t.className='toast'+(bad?' err':''); t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(function(){ t.style.display='none'; }, 3200); }
+function toast(msg, bad, ms){ var t=document.getElementById('toast'); t.textContent=msg; t.className='toast'+(bad?' err':''); t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(function(){ t.style.display='none'; }, ms || 3200); }
+/* رسالة النشر: نجاح واضح بعد ما الكتابة تنجح فعلًا، أو فشل بسبب مفهوم بالعربى */
+function pubOk(extra){ toast('تم النشر بنجاح' + (extra ? ' — ' + extra : ''), false, 7000); }
+function pubFail(e){
+  var why = (e && e.message) ? String(e.message) : '';
+  if (/permission denied|42501/i.test(why)) why = 'مفيش صلاحية كتابة — سجّل دخول تانى';
+  else if (/Failed to fetch|NetworkError|Network request failed/i.test(why)) why = 'النت قطع — جرّب تانى';
+  else if (/jwt|token|401|مسجل خروج/i.test(why)) why = 'الجلسة خلصت — سجّل دخول تانى';
+  else if (!why) why = 'حصل خطأ مش معروف — جرّب تانى';
+  toast('النشر فشل — ' + why, true, 9000);
+}
 function saveSession(s){ session = s; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
 
 function tokenFrom(data){ return { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at || (Math.floor(Date.now()/1000) + (data.expires_in || 3600)), email: data.user && data.user.email || '' }; }
@@ -1024,7 +1037,7 @@ function saveHadithEdits(){
   toast('بيتم النشر…');
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
     HAD.ov = next; HAD.version = ver; HAD.extra = extra; HAD.xver = xver;
-    toast('اتحفظ ونُشر — التطبيقات هتاخده أول ما تفتح.');
+    pubOk('نصوص الحديث. التطبيقات هتاخده أول ما تفتح.');
     return loadHadithBook();
   });
 }
@@ -1982,11 +1995,13 @@ function saveAppDefaults(){
   }
   if (libEls.length) rows.push({ key: 'app_library_hidden', value: JSON.stringify(hidden), updated_at: stamp });
   toast('بيتم الحفظ…');
-  return guard(Promise.resolve(typeof libPub !== 'undefined' ? libPub : null).then(function(){
+  return Promise.resolve(typeof libPub !== 'undefined' ? libPub : null).then(function(){
     return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
-  }).then(done));
+  }).then(done).catch(function(e){
+    pubFail(e);
+  });
   function done(){
-    toast('اتحفظ واتنشر — النسخة ' + nextVersion + '. التطبيقات هتاخد التغيير أول ما تفتح.');
+    pubOk('النسخة ' + nextVersion + '. التطبيقات هتاخده أول ما تفتح.');
     if (S.tab === 'library') loadLibrary(); else loadApp();
   }
 }
@@ -3904,17 +3919,17 @@ function saveConfig(){
       var doc = row ? parseJson(row.value, null) : null;
       var savedVersion = doc ? Number(doc.version || 0) : -1;
       var sameTheme = JSON.stringify((doc && doc.theme) || {day:{},night:{}}) === JSON.stringify(d.theme || {day:{},night:{}});
-      if (savedVersion !== next) { updReport('فشل التحقق', 'النسخة على السيرفر ' + savedVersion + ' والمطلوب ' + next); toast('الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true); return; }
+      if (savedVersion !== next) { updReport('فشل التحقق', 'النسخة على السيرفر ' + savedVersion + ' والمطلوب ' + next); toast('النشر فشل — الحفظ مارجعش صح (النسخة على السيرفر ' + savedVersion + ') — جرّب تحفظ تانى', true, 9000); return; }
       var gotUpd = (doc && doc.app && (doc.app.updates || doc.app.updateButton || doc.app.updatePrompt)) || 'on';
-      if (wantUpd !== gotUpd) { updReport('فشل التحقق', 'المفتاح على السيرفر ' + gotUpd + ' والمطلوب ' + wantUpd); toast('مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true); return; }
+      if (wantUpd !== gotUpd) { updReport('فشل التحقق', 'المفتاح على السيرفر ' + gotUpd + ' والمطلوب ' + wantUpd); toast('النشر فشل — مفتاح التحديثات مارجعش من السيرفر (' + gotUpd + ') — جرّب تحفظ تانى', true, 9000); return; }
       S.cfg.doc = doc;
-      if (!sameTheme) { toast('الألوان مارجعتش زي ما اتحفظت — جرّب تحفظ تانى', true); return; }
+      if (!sameTheme) { toast('النشر فشل — الألوان مارجعتش زي ما اتحفظت، جرّب تحفظ تانى', true, 9000); return; }
       updReport('اتحفظ ✓', 'السيرفر شايل updates=' + ((doc.app && doc.app.updates) || '—') + ' · النسخة ' + savedVersion);
-      toast('اتحفظ واتأكد — النسخة ' + next + '. التطبيقات هتاخد التغيير أول ما تفتح.');
+      pubOk('النسخة ' + next + '. التطبيقات هتاخده أول ما تفتح.');
       S.keepScroll = true;
       loadConfig();
     });
-  }).catch(function(e){ updReport('فشل الحفظ', (e && e.message) || 'خطأ'); throw e; });
+  }).catch(function(e){ updReport('فشل الحفظ', (e && e.message) || 'خطأ'); pubFail(e); });
 }
 
 /* ---------------- account ---------------- */
