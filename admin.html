@@ -863,7 +863,7 @@ function saveTafsirEdits(){
   }
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
     TAF.ov = next; TAF.version = ver;
-    toast('اتحفظ — ' + Object.keys(next).length + ' آية معدّلة. التطبيقات هتاخدها أول ما تفتح.');
+    toast('اتحفظ — ' + Object.keys(next).length + ' آية معدّلة.');
     renderTafsirEdit();
   });
 }
@@ -1037,7 +1037,7 @@ function saveHadithEdits(){
   toast('بيتم النشر…');
   return guard(rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal')).then(function(){
     HAD.ov = next; HAD.version = ver; HAD.extra = extra; HAD.xver = xver;
-    pubOk('نصوص الحديث. التطبيقات هتاخده أول ما تفتح.');
+    pubOk();
     return loadHadithBook();
   });
 }
@@ -2001,7 +2001,7 @@ function saveAppDefaults(){
     pubFail(e);
   });
   function done(){
-    pubOk('النسخة ' + nextVersion + '. التطبيقات هتاخده أول ما تفتح.');
+    pubOk('النسخة ' + nextVersion);
     if (S.tab === 'library') loadLibrary(); else loadApp();
   }
 }
@@ -3925,7 +3925,7 @@ function saveConfig(){
       S.cfg.doc = doc;
       if (!sameTheme) { toast('النشر فشل — الألوان مارجعتش زي ما اتحفظت، جرّب تحفظ تانى', true, 9000); return; }
       updReport('اتحفظ ✓', 'السيرفر شايل updates=' + ((doc.app && doc.app.updates) || '—') + ' · النسخة ' + savedVersion);
-      pubOk('النسخة ' + next + '. التطبيقات هتاخده أول ما تفتح.');
+      pubOk('النسخة ' + next);
       S.keepScroll = true;
       loadConfig();
     });
