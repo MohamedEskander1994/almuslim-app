@@ -250,6 +250,10 @@ input[type=checkbox]:focus-visible{outline:2px solid rgba(47,143,102,.5);outline
 label.row:has(> input[type=checkbox]),label.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin:12px 0}
 label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=checkbox]{order:2;margin:0;flex:0 0 auto}
 label.row:has(> input[type=checkbox]){font-weight:600;font-size:12.5px;color:#4a3d26}
+/* صفوف الكتب: الاسم ثم المفتاح جنبه بدون فراغ (مش space-between) */
+label.libtoggle{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin:0;font-weight:400;font-size:12.5px;flex:0 0 auto}
+label.libtoggle>input[type=checkbox]{order:0;margin:0;flex:0 0 auto}
+.row>.libname{flex:1 1 auto;min-width:0}
 html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
 @media (prefers-reduced-motion: reduce){.grid6,.gpage,.gcard{animation:none!important}}
 /* إيقاع موحّد لكل الأقسام */
@@ -452,6 +456,36 @@ var S = { view: 'home', pageAnim: '', tab: 'adhkar', cats: [], items: [], openCa
 var main = document.getElementById('main');
 
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+/* نموذج داخل اللوحة (بدل نوافذ المتصفح) */
+function panelForm(opts){
+  var old = document.getElementById('pform'); if (old) old.remove();
+  var wrap = document.createElement('div');
+  wrap.id = 'pform';
+  wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px';
+  var inner = document.createElement('div');
+  inner.className = 'card';
+  inner.style.cssText = 'max-width:520px;width:100%;padding:16px;margin:0';
+  inner.innerHTML = '<h3 style="margin-top:0">' + esc(opts.title) + '</h3>' +
+    (opts.fields || []).map(function(f){
+      return '<label for="pf-' + f.id + '">' + esc(f.label) + '</label>' +
+        '<input id="pf-' + f.id + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '" style="margin:0 0 10px">';
+    }).join('') +
+    '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px">' +
+      '<button class="b" type="button" id="pf-save">حفظ</button>' +
+      '<button class="b sec" type="button" id="pf-cancel">إلغاء</button></div>';
+  wrap.appendChild(inner);
+  document.body.appendChild(wrap);
+  wrap.querySelector('#pf-cancel').onclick = function(){ wrap.remove(); };
+  wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
+  wrap.querySelector('#pf-save').onclick = function(){
+    var vals = {};
+    (opts.fields || []).forEach(function(f){ var el = wrap.querySelector('#pf-' + f.id); vals[f.id] = el ? el.value : ''; });
+    wrap.remove();
+    opts.onSave(vals);
+  };
+  var first = wrap.querySelector('input'); if (first) first.focus();
+}
+
 function toast(msg, bad){ var t=document.getElementById('toast'); t.textContent=msg; t.className='toast'+(bad?' err':''); t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(function(){ t.style.display='none'; }, 3200); }
 function saveSession(s){ session = s; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
 
@@ -1534,8 +1568,8 @@ function libRowsHtml(lib){
     return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-librow="' + esc(b.id) + '">' +
       '<div class="row" style="align-items:center;gap:6px;flex-wrap:nowrap">' +
         '<span class="pill">' + (i + 1) + '</span>' +
-        '<input class="grow" data-lib-f="name" value="' + esc(nm) + '" style="min-width:0">' +
-        '<label class="row" style="margin:0;font-weight:400;white-space:nowrap"><input type="checkbox" data-lib-f="on"' + (on ? ' checked' : '') + '> ظاهر</label>' +
+        '<input class="grow libname" data-lib-f="name" value="' + esc(nm) + '" style="min-width:0">' +
+        '<label class="libtoggle"><input type="checkbox" data-lib-f="on"' + (on ? ' checked' : '') + '> ظاهر</label>' +
         '<button class="b sec sm" type="button" data-act="lib-up" data-id="' + esc(b.id) + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button class="b sec sm" type="button" data-act="lib-down" data-id="' + esc(b.id) + '"' + (i === rows.length - 1 ? ' disabled' : '') + '>▼</button>' +
         '<button class="b bad sm" type="button" data-act="lib-del" data-id="' + esc(b.id) + '">حذف</button>' +
@@ -1578,6 +1612,10 @@ function appDefaultsCard(o){
   S.libBaseNames = {};
   (lib || []).forEach(function(sec){ (sec.books || []).forEach(function(b){ S.libBaseNames[String(b.id)] = String(b.name || ''); }); });
   var khatma = parseJson(appSetting(o,'app_khatma_defaults'), {});
+  // لسه لا يوجد افتراضى محفوظ؟ نبدأ بخطة ختمة حقيقية (٤ صفحات لكل صلاة = ٢٠ صفحة فى اليوم)
+  if (!khatma || typeof khatma !== 'object' || !Object.keys(khatma).length) {
+    khatma = { daily: 20, fajr: 4, dhuhr: 4, asr: 4, maghrib: 4, isha: 4 };
+  }
   var hidden = parseJson(appSetting(o,'app_library_hidden'), []);
   var version = appSetting(o,'app_defaults_version') || '0';
   var lib = o.library && o.library.sections ? o.library.sections : [];
@@ -1595,10 +1633,10 @@ function appDefaultsCard(o){
   /* ---- الختمة ---- */
   h += '<div class="card" id="cfgsec-khatma"><h2>الختمة</h2>' +
     '<p class="mut">ورد الختمة الافتراضي لكل صلاة. الورد اللي بيظهر في الختمة بيتبع الصلاة الحالية، وبعد «أنتهيت من الورد» بيروح للصلاة اللي بعدها. الأرقام دي الافتراضي لأي مستخدم لسه مظبطش ورده بنفسه.</p>' +
-    '<div class="row"><div class="grow"><label for="kd-daily">ورد اليوم الافتراضي (صفحات)</label><input id="kd-daily" type="number" min="0" max="100" value="' + Number(khatma.daily || 0) + '"></div></div>' +
+    '<div class="row"><div class="grow"><label for="kd-daily">ورد اليوم الافتراضي (صفحات)</label><input id="kd-daily" type="number" min="0" max="100" data-kd="daily" value="' + Math.max(0, Math.min(100, Number(khatma.daily || 0))) + '"></div></div>' +
     '<div class="row">' +
     [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']].map(function(x){
-      return '<div class="grow"><label for="kd-' + x[0] + '">ورد ' + x[1] + '</label><input id="kd-' + x[0] + '" type="number" min="0" max="100" value="' + Number(khatma[x[0]] || 0) + '"></div>';
+      return '<div class="grow"><label for="kd-' + x[0] + '">ورد ' + x[1] + '</label><input id="kd-' + x[0] + '" data-kd="' + x[0] + '" type="number" min="0" max="100" value="' + Math.max(0, Math.min(100, Number(khatma[x[0]] || 0))) + '"></div>';
     }).join('') + '</div></div>';
   /* ---- افتراضيات المواقيت والتنبيهات ---- */
   h += '<div class="card" id="cfgsec-prefs">' + appPrefsSection(o) + '</div>';
@@ -1711,6 +1749,15 @@ function saveAppDefaults(){
     var el = document.getElementById('kd-' + k);
     khatma[k] = Math.max(0, Math.min(100, parseInt(el ? el.value : 0, 10) || 0));
   });
+  // الختمة: تثبيت 0..100 لكل خانة، والمجموع اليومى بيتظبط لوحده
+  var kdSum = 0;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-kd]'), function(el){
+    var n = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0));
+    el.value = String(n);
+    var k = el.getAttribute('data-kd');
+    if (k !== 'daily') { khatma[k] = n; kdSum += n; }
+  });
+  khatma.daily = Math.max(0, Math.min(100, kdSum || parseInt((document.getElementById('kd-daily') || {}).value, 10) || 0));
   var hidden = [];
   var libEls = document.querySelectorAll('[data-lib]');
   Array.prototype.forEach.call(libEls, function(el){
@@ -5010,14 +5057,23 @@ document.addEventListener('click', function(ev){
   if (a === 'book-del-stored') {
     var sid = Number(id);
     var nm = '';
-    (S.libRows || []).forEach(function(r){ if (Number(r.id) === sid) nm = r.name || ''; });
+    try {
+      var found = (libBookRows() || []).filter(function(r){ return Number(r.id) === sid; })[0];
+      if (found) nm = found.name || '';
+    } catch (e0) {}
+    if (!nm) {
+      var elNm = document.querySelector('[data-librow="' + sid + '"] [data-lib-f=name]');
+      if (elNm) nm = String(elNm.value || '').trim();
+    }
     if (!window.confirm('حذف الكتاب «' + nm + '» من المكتبة لكل المستخدمين؟')) return;
     return libDeleteStored(sid);
   }
   if (a === 'book-del') {
     var bi = Number(t.dataset.i);
     if (!(S.libExtra || [])[bi]) return;
-    if (!window.confirm('حذف الكتاب «' + (S.libExtra[bi].name || '') + '» من المكتبة؟')) return;
+    var nmExtra = (S.libExtra[bi].name || '').trim();
+    if (!nmExtra) { var elx = document.querySelector('[data-librow="' + (S.libExtra[bi].id || '') + '"] [data-lib-f=name]'); if (elx) nmExtra = String(elx.value || '').trim(); }
+    if (!window.confirm('حذف الكتاب «' + nmExtra + '» من المكتبة؟')) return;
     S.libExtra.splice(bi, 1);
     toast('اتشال — اضغط «نشر للتطبيق» عشان يتنشر');
     return renderLibrary();
@@ -5100,9 +5156,20 @@ document.addEventListener('click', function(ev){
     return guard(rest('POST','adhkar_categories',{ id: cid, title: ct, hint: document.getElementById('nc-h').value.trim(), sort: S.cats.length + 1 },'return=minimal')).then(adhkarAutoPublish).then(loadAdhkar);
   }
   if (a === 'cat-edit') {
-    var c = findCat(id), nt = window.prompt('اسم القسم', c.title); if (nt == null) return;
-    var nh = window.prompt('الوصف القصير', c.hint); if (nh == null) return;
-    return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { title: nt.trim() || c.title, hint: nh.trim() })).then(adhkarAutoPublish).then(loadAdhkar);
+    var c = findCat(id);
+    panelForm({
+      title: 'تعديل القسم',
+      fields: [
+        { id: 'title', label: 'اسم القسم', value: c.title },
+        { id: 'hint', label: 'الوصف القصير', value: c.hint }
+      ],
+      onSave: function(v){
+        var nt = String(v.title || '').trim() || c.title;
+        var nh = String(v.hint || '').trim();
+        guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { title: nt, hint: nh })).then(adhkarAutoPublish).then(loadAdhkar);
+      }
+    });
+    return;
   }
   if (a === 'cat-toggle') { var cc = findCat(id); return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: !cc.active })).then(adhkarAutoPublish).then(loadAdhkar); }
   if (a === 'cat-del') { if (!window.confirm('حذف القسم وكل أذكاره؟')) return; return guard(rest('DELETE','adhkar_categories?id=eq.' + encodeURIComponent(id))).then(adhkarAutoPublish).then(loadAdhkar); }
