@@ -2299,6 +2299,7 @@ function cfgNormalize(doc){
     // عناصر قائمة «المزيد» جوه المصحف
     more: list('more', CFG_MORE),
     hadith: cfgHadith(doc),
+    hadith_gone: (Array.isArray(doc.hadith_gone) ? doc.hadith_gone : []).map(String),
     // كتب حديث كاملة مضافة من اللوحة — لازم تعدّى من غير ما تتمسح وقت الحفظ
     hadith_books: Array.isArray(doc.hadith_books) ? doc.hadith_books : undefined,
     surahs: cfgSurahs(doc),
@@ -2366,15 +2367,18 @@ function cfgSurahs(doc){
 
 function cfgHadith(doc){
   var out = [];
+  var goneH = Array.isArray(doc.hadith_gone) ? doc.hadith_gone.map(String) : [];
   var src = Array.isArray(doc.hadith) ? doc.hadith : [];
   src.forEach(function(e){
     if (!e || !e.key) return;
+    if (goneH.indexOf(String(e.key)) >= 0) return;
     if (!CFG_HADITH.some(function(h){ return h[0] === e.key; })) return;
     if (out.some(function(o){ return o.key === e.key; })) return;
     var def = CFG_HADITH.filter(function(h){ return h[0] === e.key; })[0][1];
     out.push({ key: e.key, label: String(e.label || '').trim() || def, on: e.on !== false });
   });
   CFG_HADITH.forEach(function(h){
+    if (goneH.indexOf(String(h[0])) >= 0) return;
     if (!out.some(function(o){ return o.key === h[0]; })) out.push({ key: h[0], label: h[1], on: true });
   });
   return out;
@@ -2457,6 +2461,38 @@ function tafsirRows(){
       '<div class="mut" style="margin:6px 0 0">المعرّف: ' + esc(e.key) + '</div>' +
     '</div>';
   }).join('');
+}
+
+/* صفوف كتب الحديث: نفس شكل صفوف المكتبة (اسم فى سطر، والتحكم تحته) */
+function hadithRows(){
+  var list = cfgListOf('hadith') || [];
+  if (!list.length) return '<p class="mut">لا توجد كتب حديث.</p>';
+  return list.map(function(e, i){
+    return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-cfg="hadith" data-i="' + i + '">' +
+      '<div style="margin:0 0 6px"><input data-f="label" value="' + esc(e.label) + '" style="width:100%"></div>' +
+      '<div class="row librow" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<span class="pill">' + (i + 1) + '</span>' +
+        '<label class="libtoggle"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
+        '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="hadith" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="hadith" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b sec sm" type="button" data-act="had-open" data-key="' + esc(e.key) + '">المحتوى</button>' +
+        '<button class="b bad sm" type="button" data-act="hbk-del" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<div class="mut" style="margin:6px 0 0">المعرّف: ' + esc(e.key) + '</div>' +
+    '</div>';
+  }).join('');
+}
+function hadithGoneHtml(){
+  var gone = (S.cfg && S.cfg.doc && Array.isArray(S.cfg.doc.hadith_gone)) ? S.cfg.doc.hadith_gone : [];
+  if (!gone.length) return '';
+  var names = {};
+  CFG_HADITH.forEach(function(h){ names[h[0]] = h[1]; });
+  return '<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(k, i){
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
+        '<span class="grow">' + esc(names[k] || k) + '</span>' +
+        '<button class="b sec sm" type="button" data-act="hbk-restore" data-i="' + i + '">استرجاع</button></div>';
+    }).join('');
 }
 
 function cfgRows(kind){
@@ -2672,7 +2708,7 @@ function cfgDefaultsCard(){
     '<p style="margin-top:12px"><button class="b" type="button" data-act="taf-open">تحرير نصوص التفسير الميسّر</button></p>' +
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
-  h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">اقفل العلامة عشان تخفي كتاب حديث من المكتبة، والترتيب بـ▲▼.</p>' + cfgRows('hadith') +
+  h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">كل كتاب صف: الاسم بيتعدّل من الخانة، «ظاهر» بيخفي/بيظهر، ▲▼ بيرتّبوا، «المحتوى» بيفتح نص الكتاب، و«حذف» بيشيله (وترجّعه من «محذوفة»).</p>' + hadithRows() + hadithGoneHtml() +
     hadithBooksCard() +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
     '<p class="mut">بتعدّل نص الحديث كتاب كتاب، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
@@ -4891,7 +4927,36 @@ document.addEventListener('click', function(ev){
     toast('اتضافوا — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
-  if (a === 'had-open') { return openHadithEditor(); }
+  if (a === 'had-open') {
+    if (t.dataset.key) { HAD.col = String(t.dataset.key); HAD.book = 1; }
+    return openHadithEditor();
+  }
+  if (a === 'hbk-del') {
+    var hi = Number(t.dataset.i);
+    var hlist = cfgListOf('hadith') || [];
+    var hent = hlist[hi];
+    if (!hent) return;
+    if (!window.confirm('حذف كتاب «' + hent.label + '» من الحديث؟\n\nالنص مش هيتمسح — الكتاب بس مش هيظهر، وتقدر ترجّعه من «محذوفة».')) return;
+    S.cfg.doc.hadith_gone = (Array.isArray(S.cfg.doc.hadith_gone) ? S.cfg.doc.hadith_gone : []);
+    if (S.cfg.doc.hadith_gone.indexOf(String(hent.key)) < 0) S.cfg.doc.hadith_gone.push(String(hent.key));
+    S.cfg.doc.hadith = hlist.filter(function(x){ return String(x.key) !== String(hent.key); });
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'hbk-restore') {
+    var gi = Number(t.dataset.i);
+    var goneL = (S.cfg.doc.hadith_gone || []);
+    var gk = goneL[gi];
+    if (!gk) return;
+    S.cfg.doc.hadith_gone = goneL.filter(function(x){ return String(x) !== String(gk); });
+    var def = (CFG_HADITH.filter(function(h){ return h[0] === gk; })[0] || []);
+    S.cfg.doc.hadith = (cfgListOf('hadith') || []);
+    if (!S.cfg.doc.hadith.some(function(x){ return String(x.key) === String(gk); })) {
+      S.cfg.doc.hadith.push({ key: gk, label: def[1] || gk, on: true });
+    }
+    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
   if (a === 'had-save') { try { return saveHadithEdits(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'had-reset') {
     var hk = t.dataset.k;
