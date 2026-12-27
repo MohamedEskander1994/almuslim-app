@@ -307,6 +307,9 @@ header.appbar{transform:translate3d(0,0,0)}
 [id^="cfgsec-"]{scroll-margin-top:70px}
 @media (max-width:560px){.gpage{padding-bottom:78px}}
 /* ===== الوضع الليلى الكامل: نفس كحلى التطبيق ===== */
+:root{--subcard:#fbf8f3;--subcard2:#fffdf8;--okcard:#e8f0e7}
+html[data-theme="light"]{--subcard:#fbf8f3;--subcard2:#fffdf8;--okcard:#e8f0e7}
+html[data-theme="dark"]{--subcard:#16233c;--subcard2:#101a2c;--okcard:#173a2c}
 html[data-theme="dark"]{--pm-line:rgba(220,193,150,.20);--pm-ink:#f4ecdc;--pm-mut:#a9a394;--pm-green:#2f8f66;--pm-gold:#dcc196;--pm-gold2:#c9a76d}
 html[data-theme="dark"] body{background:linear-gradient(180deg,#0a1120,#0b1421 55%,#0c1726);color:#f4ecdc}
 html[data-theme="dark"] .card{background:linear-gradient(180deg,#111c2e,#0c1524);border-color:rgba(220,193,150,.20);box-shadow:0 6px 18px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.05)}
@@ -2262,7 +2265,7 @@ function cfgStringsCard(){
     var v = over[k] || '';
     var isNew = added.indexOf(k) >= 0;
     h += '<div data-strrow style="margin:0 0 8px"><div class="mut" style="margin-bottom:2px">' + esc(k) +
-      (isNew ? ' <span style="background:#e8f0e7;color:#2f5d3a;border-radius:6px;padding:1px 6px;font-size:11px">مضاف</span>' : '') + '</div>' +
+      (isNew ? ' <span style="background:var(--okcard);color:#2f5d3a;border-radius:6px;padding:1px 6px;font-size:11px">مضاف</span>' : '') + '</div>' +
       '<div class="row"><input data-str="' + esc(k) + '" value="' + esc(v) + '" placeholder="' + esc(k) + '">' +
       (isNew ? '<button class="b bad sm" type="button" data-act="str-del" data-k="' + esc(k) + '">حذف</button>' : '') +
       '</div></div>';
@@ -2365,9 +2368,9 @@ function cfgDefaultsCard(){
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-tafbtn" type="checkbox"' + ((S.cfg.doc.tafsir_button === false) ? '' : ' checked') + '> زر «تفسير الصفحة» ظاهر فى ترويسة المصحف</label></div>';
 
   h += '<div class="card" id="cfgsec-tafsir"><h3>نسخ التفسير</h3><p class="mut">اقفل العلامة عشان تخفي نسخة تفسير من اختيار التفسير جوه التطبيق، والترتيب بـ▲▼. «حذف» بيشيلها من القايمة خالص.</p>' + cfgRows('tafsir') +
-    '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ تفسير جديد</b>' +
+    '<div class="card" style="padding:10px;background:var(--subcard)"><b>+ تفسير جديد</b>' +
     '<p class="mut" style="margin:6px 0 0">الأسهل: اختار من النسخ الموجودة عند المصدر نفسه.</p>' +
-    '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="taf-list">جيب النسخ المتاحة من المصدر</button></p>' +
+    '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="taf-list">استيراد</button></p>' +
     '<div id="tf-pick"></div>' +
     '<div class="row" style="margin-top:6px"><div class="grow"><label>الاسم</label><input id="tf-new-name" placeholder="تفسير …"></div>' +
     '<div class="grow"><label>المعرّف (slug)</label><input id="tf-new-slug" dir="ltr" placeholder="ar-tafsir-al-baghawi"></div></div>' +
@@ -2417,7 +2420,7 @@ function cfgSurahsCard(){
 function hadithBooksLocal(){ return (S.cfg.doc.hadith_books || []); }
 function hadithBooksCard(){
   var books = hadithBooksLocal();
-  var h = '<div class="card" style="padding:10px;background:#fbf8f3"><b>+ كتاب حديث جديد</b>' +
+  var h = '<div class="card" style="padding:10px;background:var(--subcard)"><b>+ كتاب حديث جديد</b>' +
     '<p class="mut" style="margin:6px 0 0">الكتاب الجديد بيظهر فى المكتبة عند المستخدم بعد الحفظ، من غير نسخة جديدة من التطبيق. اكتب الأحاديث سطر لكل حديث بالشكل: <bdi dir="ltr">1|نص الحديث</bdi></p>';
   if (books.length) {
     h += '<div style="margin:8px 0 4px">' + books.map(function(b, i){
@@ -2506,7 +2509,7 @@ function pdSeriesBlock(i){
   if (!l.length) h += '<p class="mut">مفيش حلقات لسه — «استيراد الحلقات من الرابط» أو «+ سلسلة».</p>';
   l.forEach(function(s, si){
     if (!Array.isArray(s.episodes)) s.episodes = [];
-    h += '<div class="card" style="padding:8px;background:#fbf8f3">' +
+    h += '<div class="card" style="padding:8px;background:var(--subcard)">' +
       '<div class="serow"><div><label>اسم السلسلة <span class="pill">' + (s.episodes || []).length + ' حلقة</span></label><input value="' + esc(s.name || '') + '" oninput="pdSet(' + i + ',' + si + ',\'name\',this.value)"></div>' +
       '<button class="b sec sm" type="button" data-act="pd-s-up" data-i="' + i + '" data-s="' + si + '"' + (si === 0 ? ' disabled' : '') + '>▲</button>' +
       '<button class="b sec sm" type="button" data-act="pd-s-down" data-i="' + i + '" data-s="' + si + '"' + (si === l.length - 1 ? ' disabled' : '') + '>▼</button>' +
@@ -2769,7 +2772,7 @@ function cfgPodcastsCard(){
   return h;
 }
 
-(function(){ var st = document.createElement('style'); st.textContent = '.pdfeedlist{margin-top:6px;max-height:260px;overflow:auto;border:1px solid #e6ddcb;border-radius:10px;background:#fffdf8}' + '.pdfeedrow{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-bottom:1px solid #f0e9db;font-size:12.5px}' + '.pdfeedrow:last-child{border-bottom:0}' + '.pdfeednum{color:#a9873f;font-weight:700;min-width:24px}' + '.pdfeedtitle{color:#3a3226}'; (document.head || document.documentElement).appendChild(st); })();
+(function(){ var st = document.createElement('style'); st.textContent = '.pdfeedlist{margin-top:6px;max-height:260px;overflow:auto;border:1px solid #e6ddcb;border-radius:10px;background:var(--subcard2)}' + '.pdfeedrow{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-bottom:1px solid #f0e9db;font-size:12.5px}' + '.pdfeedrow:last-child{border-bottom:0}' + '.pdfeednum{color:#a9873f;font-weight:700;min-width:24px}' + '.pdfeedtitle{color:#3a3226}'; (document.head || document.documentElement).appendChild(st); })();
 
 /* ---------------- الثيمات ---------------- */
 function thDef(id, key, mode){
@@ -2959,7 +2962,7 @@ function renderConfig(){
     '<p style="margin:10px 0 0"><button class="b sec sm" type="button" data-act="files-goto" data-f="mushaf">رفع ملفات المصحف</button></p>' +
     '<p class="mut" style="margin:14px 0 2px"><b>نسخ المصحف</b> — اقفل العلامة عشان النسخة تختفى من قايمة نسخ المصحف فى التطبيق</p>' +
     cfgRows('edition') +
-    '<div class="card" style="padding:10px;background:#fbf8f3;margin-top:10px"><b>+ نسخة مصحف جديدة</b>' +
+    '<div class="card" style="padding:10px;background:var(--subcard);margin-top:10px"><b>+ نسخة مصحف جديدة</b>' +
     '<div class="row" style="margin-top:6px"><div class="grow"><label>الاسم</label><input id="ed-new-name" placeholder="نسخة …"></div>' +
     '<div class="grow" style="max-width:120px"><label>الامتداد</label><input id="ed-new-ext" dir="ltr" value="png"></div></div>' +
     '<label>رابط مجلد الصفحات</label><input id="ed-new-base" dir="ltr" placeholder="https://…/pages/">' +
