@@ -1807,10 +1807,10 @@ var PREF_FIELDS = [
   ]],
   ['الأذكار', [
     ['morning_on','تذكير أذكار الصباح','bool'],
-    ['morning_h','ساعة أذكار الصباح','number'],
+    ['morning_h','ساعة أذكار الصباح (فاضية = تلقائى)','number'],
     ['morning_m','دقيقة أذكار الصباح','number'],
     ['evening_on','تذكير أذكار المساء','bool'],
-    ['evening_h','ساعة أذكار المساء','number'],
+    ['evening_h','ساعة أذكار المساء (فاضية = تلقائى)','number'],
     ['evening_m','دقيقة أذكار المساء','number'],
     ['sleep_on','تذكير أذكار النوم','bool'],
     ['sleep_h','ساعة أذكار النوم','number'],
@@ -1841,6 +1841,12 @@ var PREF_OPTLABEL = {
   kuwait: 'الكويت', qatar: 'قطر', turkey: 'تركيا', singapore: 'سنغافورة', tehran: 'طهران'
 };
 function prefOptLabel(op){ return PREF_OPTLABEL[op] || op; }
+/* تذكير الصباح والمساء بقى تلقائى من مواقيت الصلاة — الوقت نفسه بيتحسب فى التطبيق على مكان المستخدم */
+var PREF_NOTE = {
+  morning_on: 'تلقائى: بعد الفجر بـ٣٠ دقيقة. لو محدش كتب ساعة تحت، التطبيق بيحسبها من مواقيت المكان اللى المستخدم فيه.',
+  evening_on: 'تلقائى: بعد العصر بـ٣٠ دقيقة. لو محدش كتب ساعة تحت، التطبيق بيحسبها من مواقيت المكان اللى المستخدم فيه.'
+};
+var PREF_PLACEHOLDER = { morning_h: 'تلقائى (فجر + ٣٠)', morning_m: 'تلقائى', evening_h: 'تلقائى (عصر + ٣٠)', evening_m: 'تلقائى' };
 function appPrefsSection(o){
   var cur = parseJson(appSetting(o,'app_prefs'), {});
   var enabled = cur.enabled && cur.enabled.length ? cur.enabled : ['fajr','dhuhr','asr','maghrib','isha'];
@@ -1856,13 +1862,14 @@ function appPrefsSection(o){
     group[1].forEach(function(f){
       var key = f[0], label = f[1], type = f[2], opts = f[3];
       var val = (cur[key] === undefined || cur[key] === null) ? '' : cur[key];
+      if (PREF_NOTE[key]) h += '</div><p class="mut" style="margin:8px 0 2px">' + esc(PREF_NOTE[key]) + '</p><div class="row">';
       if (type === 'bool') {
         h += '<label class="row grow" style="font-weight:400"><input type="checkbox" data-pf="' + key + '" data-type="bool"' + (val === true ? ' checked' : '') + '> ' + label + '</label>';
       } else if (type === 'select') {
         h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><select id="pf-' + key + '" data-pf="' + key + '"><option value="">—</option>' +
           opts.map(function(op){ return '<option value="' + op + '"' + (String(val) === op ? ' selected' : '') + '>' + esc(prefOptLabel(op)) + '</option>'; }).join('') + '</select></div>';
       } else if (type === 'number') {
-        h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><input id="pf-' + key + '" data-pf="' + key + '" data-type="number" type="number" value="' + (val === '' ? '' : Number(val)) + '"></div>';
+        h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><input id="pf-' + key + '" data-pf="' + key + '" data-type="number" type="number" placeholder="' + esc(PREF_PLACEHOLDER[key] || '') + '" value="' + (val === '' ? '' : Number(val)) + '"></div>';
       } else {
         h += '<div class="grow"><label for="pf-' + key + '">' + label + '</label><input id="pf-' + key + '" data-pf="' + key + '" value="' + esc(String(val)) + '"></div>';
       }
