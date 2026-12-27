@@ -252,6 +252,10 @@ label.row:has(> input[type=checkbox])>input[type=checkbox],label.chk>input[type=
 label.row:has(> input[type=checkbox]){font-weight:600;font-size:12.5px;color:#4a3d26}
 /* صفوف الكتب: الاسم ثم المفتاح جنبه بدون فراغ (مش space-between) */
 label.libtoggle{display:flex;align-items:center;justify-content:flex-start;gap:6px;margin:0;font-weight:400;font-size:12.5px;flex:0 0 auto}
+/* صف الكتاب: الاسم ياخد سطر كامل بعرض معقول، والأزرار تنزل تحته لو المساحة ضيقة */
+.row.librow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row.librow>.libname{flex:1 1 220px;min-width:180px}
+.row.librow>.libtoggle,.row.librow>button{flex:0 0 auto}
 label.libtoggle>input[type=checkbox]{order:0;margin:0;flex:0 0 auto}
 .row>.libname{flex:1 1 auto;min-width:0}
 html[data-theme="dark"] label.row:has(> input[type=checkbox]){color:#ded6c4}
@@ -1561,17 +1565,18 @@ function libFlatBooks(lib){
 }
 function libRowsHtml(lib){
   var rows = libFlatBooks(lib);
-  if (!rows.length) return '<p class="mut">لا توجد كتب. استخدم «كتب محذوفة» للاسترجاع.</p>';
+  if (!rows.length) return '<p class="mut">لا توجد كتب.</p>';
   return rows.map(function(b, i){
     var on = (S.libHidden || []).indexOf(b.id) < 0;
     var nm = (S.libNames && S.libNames[b.id]) || b.name;
     return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-librow="' + esc(b.id) + '">' +
-      '<div class="row" style="align-items:center;gap:6px;flex-wrap:nowrap">' +
+      '<div class="row librow" style="align-items:center;gap:6px">' +
         '<span class="pill">' + (i + 1) + '</span>' +
         '<input class="grow libname" data-lib-f="name" value="' + esc(nm) + '" style="min-width:0">' +
         '<label class="libtoggle"><input type="checkbox" data-lib-f="on"' + (on ? ' checked' : '') + '> ظاهر</label>' +
         '<button class="b sec sm" type="button" data-act="lib-up" data-id="' + esc(b.id) + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button class="b sec sm" type="button" data-act="lib-down" data-id="' + esc(b.id) + '"' + (i === rows.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b sec sm" type="button" data-act="book-open" data-id="' + esc(b.id) + '">المحتوى</button>' +
         '<button class="b bad sm" type="button" data-act="lib-del" data-id="' + esc(b.id) + '">حذف</button>' +
       '</div>' +
       '<div class="mut" style="margin:6px 0 0">' + esc(b.section) + ' · المعرّف: ' + esc(b.id) + '</div>' +
@@ -1598,10 +1603,23 @@ function libRowsSync(){
   // الترتيب الحالى من ترتيب الصفوف المعروضة
   S.libOrder = Array.prototype.map.call(document.querySelectorAll('[data-librow]'), function(r){ return r.getAttribute('data-librow'); });
 }
+function libGoneHtml(){
+  var gone = S.libGone || [];
+  if (!gone.length) return '';
+  var names = S.libBaseNames || {};
+  return '<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(id){
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
+        '<span class="grow">' + esc(names[id] || ('كتاب ' + id)) + '</span>' +
+        '<button class="b sec sm" type="button" data-act="lib-restore" data-id="' + esc(id) + '">استرجاع</button></div>';
+    }).join('');
+}
 function libRowsRender(){
   var el = document.getElementById('lib-rows');
   var lib = (S.overview && S.overview.library && S.overview.library.sections) ? S.overview.library.sections : [];
   if (el) el.innerHTML = libRowsHtml(lib);
+  var ge = document.getElementById('lib-gone');
+  if (ge) ge.innerHTML = libGoneHtml();
 }
 
 function appDefaultsCard(o){
@@ -1645,6 +1663,7 @@ function appDefaultsCard(o){
   if (lib.length) {
     h += '<p class="mut">الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/يظهر الكتاب، و▲▼ بيرتّبوا ظهوره فى المكتبة، و«حذف» بيشيله خالص.</p>';
     h += '<div id="lib-rows">' + libRowsHtml(lib) + '</div>';
+    h += '<div id="lib-gone">' + libGoneHtml() + '</div>';
   } else {
     h += '<p class="mut">لا توجد قائمة كتب متاحة الآن.</p>';
   }
@@ -1757,7 +1776,10 @@ function saveAppDefaults(){
     var k = el.getAttribute('data-kd');
     if (k !== 'daily') { khatma[k] = n; kdSum += n; }
   });
-  khatma.daily = Math.max(0, Math.min(100, kdSum || parseInt((document.getElementById('kd-daily') || {}).value, 10) || 0));
+  // «ورد اليوم» اللى المستخدم كتبه هو اللى بيتحفظ (التطبيق بيقرا daily + الأوراد الخمسة).
+  // لو سابه صفر، بنستخدم مجموع الأوراد.
+  var typedDaily = Math.max(0, Math.min(100, parseInt((document.getElementById('kd-daily') || {}).value, 10) || 0));
+  khatma.daily = typedDaily > 0 ? typedDaily : Math.max(0, Math.min(100, kdSum));
   var hidden = [];
   var libEls = document.querySelectorAll('[data-lib]');
   Array.prototype.forEach.call(libEls, function(el){
@@ -3845,7 +3867,10 @@ function renderLibrary(){
   h += libSectionsCard();
   h += libTafsirCard();
   h += libBookEditorCard();
-  h += libBooksCard();
+  // إدارة الكتب بقت فى مكان واحد بس: «افتراضيات التطبيق ← كتب المكتبة»
+  h += '<div class="card"><h3>كتب المكتبة</h3>' +
+    '<p class="mut">إدارة الكتب (الاسم، الظهور، الترتيب، الحذف) بقت فى مكان واحد: «افتراضيات التطبيق ← كتب المكتبة».</p>' +
+    '<p><button class="b sec sm" type="button" data-act="goto-libbooks">افتح كتب المكتبة</button></p></div>';
   h += libExtraCard();
   h += libImportCard();
   shell(h);
@@ -4495,6 +4520,12 @@ document.addEventListener('click', function(ev){
     if (li >= 0 && lj >= 0 && lj < order.length) { var tmp = order[li]; order[li] = order[lj]; order[lj] = tmp; S.libOrder = order; }
     return libRowsRender();
   }
+  if (a === 'lib-restore') {
+    libRowsSync();
+    var rid = String(t.dataset.id || '');
+    S.libGone = (S.libGone || []).filter(function(x){ return String(x) !== rid; });
+    return libRowsRender();
+  }
   if (a === 'lib-del') {
     libRowsSync();
     var did = String(t.dataset.id || '');
@@ -5077,6 +5108,14 @@ document.addEventListener('click', function(ev){
     S.libExtra.splice(bi, 1);
     toast('اتشال — اضغط «نشر للتطبيق» عشان يتنشر');
     return renderLibrary();
+  }
+  if (a === 'goto-libbooks') {
+    showTab('app');
+    setTimeout(function(){
+      var el = document.getElementById('cfgsec-libhidden');
+      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+    }, 700);
+    return;
   }
   if (a === 'lib-import') { return libImportRun(); }
   if (a === 'lib-import-stop') { if (S.libImport) S.libImport.stop = true; return renderLibrary(); }
