@@ -1181,7 +1181,7 @@ function toggleLibraryCard(){
       { key:'app_config', value: JSON.stringify(doc), updated_at: new Date().toISOString() },
       { key:'app_config_version', value: String(doc.version), updated_at: new Date().toISOString() }
     ],'resolution=merge-duplicates,return=minimal');
-  }).then(function(){ toast('اتحفظ. التطبيقات هتاخد التغيير عند الفتح.'); return loadConfig(); }).catch(function(e){ toast(e.message, true); });
+  }).then(function(){ pubOk('النسخة ' + doc.version); return loadConfig(); }).catch(function(e){ pubFail(e); });
 }
 function adhkarOrderCard(){
   var want = ['morning','evening','salah','sleep','prayer'];
