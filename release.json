@@ -1,23 +1,23 @@
 {
-  "version": "2.11.102",
+  "version": "2.11.103",
   "sizeMb": "161.5",
-  "sizeBytes": 169391897,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.102/almuslim-2.11.102.apk",
-  "sha256": "8f35e1def7396a16d52ca03c7e05a59264aec5cfef9e10c40124e4b0032b0ca3",
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.102/patch-2.11.100-2.11.102.patch",
-  "patchFrom": "2.11.100",
-  "patchSizeMb": "17.55",
-  "patchSizeBytes": 18407596,
-  "patchSha256": "4be966963ed651e9ce3e698b9224b97038dafaa5e5163d88ae0a3db48ae4d00d",
-  "lastUpdated": "٢٧ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.102",
-  "savedAt": "2026-12-27T21:34:00.000Z",
+  "sizeBytes": 169394196,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.103/almuslim-2.11.103.apk",
+  "sha256": "bd692aeebb982a29006d4d4f238e4b48ee8dd99fe8b80dd83b6030e2c2fada60",
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.103/patch-2.11.102-2.11.103.patch",
+  "patchFrom": "2.11.102",
+  "patchSizeMb": "8.46",
+  "patchSizeBytes": 8872985,
+  "patchSha256": "4343a45541604929d1132a4eb644c2b5027774d5064653e07972170cf218bb9f",
+  "lastUpdated": "٢٨ ديسمبر ٢٠٢٦",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.103",
+  "savedAt": "2026-12-28T04:01:00.000Z",
   "patches": [
     {
-      "from": "2.11.100",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.102/patch-2.11.100-2.11.102.patch",
-      "sha256": "4be966963ed651e9ce3e698b9224b97038dafaa5e5163d88ae0a3db48ae4d00d",
-      "size": 18407596
+      "from": "2.11.102",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.103/patch-2.11.102-2.11.103.patch",
+      "sha256": "4343a45541604929d1132a4eb644c2b5027774d5064653e07972170cf218bb9f",
+      "size": 8872985
     }
   ]
 }
