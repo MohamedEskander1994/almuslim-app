@@ -1,23 +1,23 @@
 {
-  "version": "2.11.106",
+  "version": "2.11.107",
   "sizeMb": "161.5",
-  "sizeBytes": 169410621,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.106/almuslim-2.11.106.apk",
-  "sha256": "4fc16bdd0b3d3d94377611e577f3cf4e0347892c32bcb4e6b87fabbe629e5c6c",
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.106/patch-2.11.104-2.11.106.patch",
-  "patchFrom": "2.11.104",
-  "patchSizeMb": "4.11",
-  "patchSizeBytes": 4306587,
-  "patchSha256": "77b1783a28755d953ae69be0c201a10c8f83d2f7cfa94eaf1c11d1cf8feeae8c",
+  "sizeBytes": 169410625,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.107/almuslim-2.11.107.apk",
+  "sha256": "e056f8d6de08f9a5fa979ccc3c7ce1ede084d2ccf301b0f03ea7b3f6a17d94ab",
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.107/patch-2.11.106-2.11.107.patch",
+  "patchFrom": "2.11.106",
+  "patchSizeMb": "4.06",
+  "patchSizeBytes": 4257491,
+  "patchSha256": "cd65a09e28ee73f236d8e634c9f6e1ac8ea6fbb3204a2759ba9d551ed1bf70ad",
   "lastUpdated": "٢٨ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.106",
-  "savedAt": "2026-12-28T05:47:00.000Z",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.107",
+  "savedAt": "2026-12-28T07:07:00.000Z",
   "patches": [
     {
-      "from": "2.11.104",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.106/patch-2.11.104-2.11.106.patch",
-      "sha256": "77b1783a28755d953ae69be0c201a10c8f83d2f7cfa94eaf1c11d1cf8feeae8c",
-      "size": 4306587
+      "from": "2.11.106",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.107/patch-2.11.106-2.11.107.patch",
+      "sha256": "cd65a09e28ee73f236d8e634c9f6e1ac8ea6fbb3204a2759ba9d551ed1bf70ad",
+      "size": 4257491
     }
   ]
 }
