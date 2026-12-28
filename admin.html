@@ -2388,6 +2388,17 @@ function cfgNormalize(doc){
         salat_count: scn === '' ? '' : String(scn)
       };
     })(),
+    qibla: (function(){
+      var q = (doc.qibla && typeof doc.qibla === 'object') ? doc.qibla : {};
+      var tv = String(q.tolerance == null ? '' : q.tolerance).replace(/[^0-9]/g, '');
+      var tn = tv ? Math.min(10, Math.max(1, parseInt(tv, 10) || 3)) : '';
+      return {
+        glow: q.glow !== false,
+        tick: q.tick !== false,
+        vibrate: q.vibrate !== false,
+        tolerance: tn === '' ? '' : String(tn)
+      };
+    })(),
     governorates: (Array.isArray(doc.governorates) && doc.governorates.length)
       ? doc.governorates.map(function(x){ return String(x).trim(); }).filter(Boolean)
       : CFG_GOV.slice(),
@@ -3474,7 +3485,14 @@ function renderConfig(){
     '<label for="qib-note">نص شرح شاشة القبلة (فاضي = النص الافتراضي)</label>' +
     '<input id="qib-note" value="' + esc(d.app.qiblaNote || '') + '" placeholder="حرّك الموبايل لحد ما السهم يتوسّط الكعبة">' +
     '<label for="qib-btn">نص زرار المعايرة</label>' +
-    '<input id="qib-btn" value="' + esc(d.app.qiblaButton || '') + '" placeholder="معايرة البوصلة"></div>';
+    '<input id="qib-btn" value="' + esc(d.app.qiblaButton || '') + '" placeholder="معايرة البوصلة">' +
+    '<div style="margin-top:16px"><b>إعدادات شاشة القبلة</b></div>' +
+    '<p class="mut" style="margin:4px 0 0">دي الافتراضيات للمستخدم اللي لسه مظبطش حاجة بنفسه، وبتتحفظ مع «حفظ ونشر للتطبيق».</p>' +
+    '<label class="row" style="font-weight:400;margin-top:10px"><input id="qib-glow" type="checkbox"' + (d.qibla.glow ? ' checked' : '') + '> نور على الكعبة</label>' +
+    '<label class="row" style="font-weight:400"><input id="qib-tick" type="checkbox"' + (d.qibla.tick ? ' checked' : '') + '> صوت التكة</label>' +
+    '<label class="row" style="font-weight:400"><input id="qib-vib" type="checkbox"' + (d.qibla.vibrate ? ' checked' : '') + '> اهتزاز</label>' +
+    '<div class="row" style="margin-top:6px"><div class="grow" style="max-width:260px"><label for="qib-tol">حساسية النطاق بالدرجات (١–١٠)</label><input id="qib-tol" type="number" min="1" max="10" step="1" dir="ltr" value="' + esc(d.qibla.tolerance) + '" placeholder="٣"></div>' +
+    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">فاضية = التطبيق يمشي على الافتراضي (٣).</p></div></div></div>';
   h += '<div class="card" id="cfgsec-drive"><h3>النسخ الاحتياطي على درايف</h3>' +
     '<p class="mut">نسخة من بيانات المستخدم (العلامات، الموضع، الإعدادات) على حساب جوجل بتاعه، ويرجّعها لو غيّر الموبايل.</p>' +
     '<label class="row" style="font-weight:400"><input id="dr-on" type="checkbox"' + ((d.app.drive !== 'off') ? ' checked' : '') + '> تشغيل النسخ الاحتياطي</label>' +
@@ -3656,6 +3674,13 @@ function cfgCollect(){
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
     S.cfg.doc.app.qiblaNote = (document.getElementById('qib-note').value || '').trim();
     S.cfg.doc.app.qiblaButton = (document.getElementById('qib-btn').value || '').trim();
+    var qibTol = String((document.getElementById('qib-tol') || {}).value || '').replace(/[^0-9]/g, '');
+    S.cfg.doc.qibla = {
+      glow: !!(document.getElementById('qib-glow') || {}).checked,
+      tick: !!(document.getElementById('qib-tick') || {}).checked,
+      vibrate: !!(document.getElementById('qib-vib') || {}).checked,
+      tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : ''
+    };
   }
   var drOn = document.getElementById('dr-on');
   if (drOn) {
