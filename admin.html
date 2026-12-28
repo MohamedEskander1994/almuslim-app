@@ -3503,7 +3503,7 @@ function renderConfig(){
     '<label class="row" style="font-weight:400"><input id="qib-tick" type="checkbox"' + (d.qibla.tick ? ' checked' : '') + '> صوت التكة</label>' +
     '<label class="row" style="font-weight:400"><input id="qib-vib" type="checkbox"' + (d.qibla.vibrate ? ' checked' : '') + '> اهتزاز</label>' +
     '<div class="row" style="margin-top:6px"><div class="grow" style="max-width:260px"><label for="qib-tol">حساسية النطاق بالدرجات (١–١٠)</label><input id="qib-tol" type="number" min="1" max="10" step="1" dir="ltr" value="' + esc(d.qibla.tolerance) + '" placeholder="٣"></div>' +
-    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">فاضية = التطبيق يمشي على الافتراضي (٣).</p></div></div></div>';
+    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">لو سيبتها فاضية بتتحفظ ٣ (الافتراضي).</p></div></div></div>';
   h += '<div class="card" id="cfgsec-drive"><h3>النسخ الاحتياطي على درايف</h3>' +
     '<p class="mut">نسخة من بيانات المستخدم (العلامات، الموضع، الإعدادات) على حساب جوجل بتاعه، ويرجّعها لو غيّر الموبايل.</p>' +
     '<label class="row" style="font-weight:400"><input id="dr-on" type="checkbox"' + ((d.app.drive !== 'off') ? ' checked' : '') + '> تشغيل النسخ الاحتياطي</label>' +
@@ -3696,7 +3696,7 @@ function cfgCollect(){
       show_hint: qibChk('qib-hint'),
       show_button_text: qibChk('qib-btnshow'),
       show_info: qibChk('qib-info'),
-      tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : ''
+      tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : '3'
     };
   }
   var drOn = document.getElementById('dr-on');
