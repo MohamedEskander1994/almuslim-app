@@ -2396,6 +2396,7 @@ function cfgNormalize(doc){
         glow: q.glow !== false,
         tick: q.tick !== false,
         vibrate: q.vibrate !== false,
+        show_calibrate: q.show_calibrate !== false,
         tolerance: tn === '' ? '' : String(tn)
       };
     })(),
@@ -3482,6 +3483,7 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-qibla"><h3>القبلة</h3>' +
     '<p class="mut">دايرة القبلة اللي في الرئيسية، والنص اللي يظهر جوه شاشتها.</p>' +
     '<label class="row" style="font-weight:400"><input id="qib-on" type="checkbox"' + ((d.app.qibla !== 'off') ? ' checked' : '') + '> إظهار دايرة القبلة في الرئيسية</label>' +
+    '<label class="row" style="font-weight:400"><input id="qib-cal" type="checkbox"' + (d.qibla.show_calibrate ? ' checked' : '') + '> إظهار زرار معايرة البوصلة في شاشة القبلة</label>' +
     '<label for="qib-note">نص شرح شاشة القبلة (فاضي = النص الافتراضي)</label>' +
     '<input id="qib-note" value="' + esc(d.app.qiblaNote || '') + '" placeholder="حرّك الموبايل لحد ما السهم يتوسّط الكعبة">' +
     '<label for="qib-btn">نص زرار المعايرة</label>' +
@@ -3679,6 +3681,7 @@ function cfgCollect(){
       glow: !!(document.getElementById('qib-glow') || {}).checked,
       tick: !!(document.getElementById('qib-tick') || {}).checked,
       vibrate: !!(document.getElementById('qib-vib') || {}).checked,
+      show_calibrate: !!(document.getElementById('qib-cal') || {}).checked,
       tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : ''
     };
   }
