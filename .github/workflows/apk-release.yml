@@ -1,7 +1,8 @@
 name: apk-release
+# اتقفل النشر الأوتوماتيك مؤقتًا: المسار بيقرا طلب رفع من app_settings بالمفتاح العلنى
+# وبينشر release بصلاحية contents: write. لازم التأكد من RLS الأول، وبعدها يرجع
+# يدوى من Actions → apk-release → Run workflow.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch: {}
 permissions:
   contents: write
