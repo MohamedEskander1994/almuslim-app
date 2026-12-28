@@ -5812,14 +5812,22 @@ document.getElementById('logout').onclick = function(){ saveSession(null); S = {
 /* ---------------- الموقع: نصوص صفحة التحميل وآخر إصدار ---------------- */
 /* القيم الحقيقية اللي صفحة التحميل شغالة بيها دلوقتي — بنستخدمها لو لا يوجد صف محفوظ في السيرفر. */
 var SITE_SEED = {
-  version: '2.11.97',
-  sizeMb: '147.9',
-  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.97/almuslim-2.11.97.apk',
-  lastUpdated: '',
+  version: '2.11.111',
+  sizeMb: '161.6',
+  url: 'https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.111/almuslim-2.11.111.apk',
+  lastUpdated: '٢٨ ديسمبر ٢٠٢٦',
   title: 'المُسْلِم',
   subtitle: 'تطبيق المُسْلِم للأندرويد',
   buttonLabel: 'حمّل تطبيق الأندرويد'
 };
+/* أقرب رقم إصدار بعد الحالى — بيتعرض كمثال فى شاشة رفع التحديث بدل رقم ثابت قديم */
+function nextVersionHint(){
+  var v = String((S.site && S.site.version) || SITE_SEED.version || '');
+  var p = v.split('.');
+  if (p.length < 3) return v;
+  p[2] = String((parseInt(p[2], 10) || 0) + 1);
+  return p.join('.');
+}
 var GH_REPO = 'MohamedEskander1994/almuslim-app';
 /** آخر إصدار منشور على GitHub: رقم الإصدار والحجم واللينك وتاريخ النشر. */
 function fetchLatestRelease(){
@@ -5855,21 +5863,36 @@ function loadSite(){
     var row = (rows || []).filter(function(x){ return x.key === 'site_release'; })[0];
     S.site = row ? parseJson(row.value, SITE_SEED) : SITE_SEED;
     renderSite();
-    // بعد الرسم: نجيب آخر إصدار من GitHub ونحدّث القيم تلقائيًا
-    return fetchLatestRelease().then(function(rel){
-      if (!rel) return;
-      var changed = String(S.site.version || '') !== rel.version || String(S.site.sizeMb || '') !== rel.sizeMb ||
-                    String(S.site.url || '') !== rel.url || String(S.site.lastUpdated || '') !== arDate(rel.published);
-      if (!changed) return;
-      S.site.version = rel.version;
-      S.site.sizeMb = rel.sizeMb;
-      S.site.url = rel.url;
-      S.site.lastUpdated = arDate(rel.published);
-      S.site.releasePage = rel.page;
-      S.site.savedAt = new Date().toISOString();
-      return rest('POST','app_settings?on_conflict=key',[{ key:'site_release', value: JSON.stringify(S.site), updated_at: S.site.savedAt }],'resolution=merge-duplicates,return=minimal')
-        .then(function(){ if (S.tab === 'site') renderSite(); });
-    });
+    // مصدر تانى على نفس الموقع: release.json (بيتحدّث مع كل إصدار) — عشان ما نفضلش على رقم قديم
+    return fetch('release.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; })
+      .then(function(rj){
+        if (rj && rj.version) {
+          S.site.version = rj.version;
+          if (rj.sizeMb) S.site.sizeMb = rj.sizeMb;
+          if (rj.url) S.site.url = rj.url;
+          if (rj.lastUpdated) S.site.lastUpdated = rj.lastUpdated;
+          if (rj.releasePage) S.site.releasePage = rj.releasePage;
+          if (S.tab === 'site') renderSite();
+        }
+        // بعد الرسم: نجيب آخر إصدار من GitHub ونحدّث القيم تلقائيًا
+        return fetchLatestRelease();
+      })
+      .then(function(rel){
+        if (!rel) return;
+        var changed = String(S.site.version || '') !== rel.version || String(S.site.sizeMb || '') !== rel.sizeMb ||
+                      String(S.site.url || '') !== rel.url || String(S.site.lastUpdated || '') !== arDate(rel.published);
+        if (!changed) return;
+        S.site.version = rel.version;
+        S.site.sizeMb = rel.sizeMb;
+        S.site.url = rel.url;
+        S.site.lastUpdated = arDate(rel.published);
+        S.site.releasePage = rel.page;
+        S.site.savedAt = new Date().toISOString();
+        return rest('POST','app_settings?on_conflict=key',[{ key:'site_release', value: JSON.stringify(S.site), updated_at: S.site.savedAt }],'resolution=merge-duplicates,return=minimal')
+          .then(function(){ if (S.tab === 'site') renderSite(); });
+      });
   });
 }
 function siteVal(k, d){ var v = S.site[k]; return (v === undefined || v === null || v === '') ? (d || '') : v; }
@@ -5893,7 +5916,7 @@ function renderSite(){
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
     '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتطلب من GitHub ينشئ الإصدار. الإصدار بيظهر خلال ربع ساعة بحد أقصى، وصفحة التحميل بتتحدّث لوحدها.</p>' +
-    '<label for="st-ver">رقم الإصدار (زى 2.11.75)</label><input id="st-ver" dir="ltr" placeholder="2.11.75">' +
+    '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
     '<p><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p>' +
@@ -6021,7 +6044,7 @@ async function apkUpload(){
   var verEl = document.getElementById('st-ver');
   var ver = (verEl && verEl.value || '').trim().replace(/^v/i, '');
   if (!file) { toast('اختار ملف الـAPK الأول', true); return; }
-  if (!/^\d+(\.\d+){1,3}$/.test(ver)) { toast('اكتب رقم إصدار صح، زى 2.11.75', true); return; }
+  if (!/^\d+(\.\d+){1,3}$/.test(ver)) { toast('اكتب رقم إصدار صح، زى ' + nextVersionHint(), true); return; }
   // لو الرقم ده اتنشر قبل كده: GitHub هيتجاهل الطلب، فالأفضل نقولها من الأول
   try {
     var rel0 = await fetchLatestRelease();
