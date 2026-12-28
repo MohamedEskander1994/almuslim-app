@@ -2854,6 +2854,7 @@ function cfgDefaultsCard(){
     '<label class="row" style="margin-top:10px;font-weight:400"><input id="d-asr" type="checkbox"' + (f.asr_hanafi ? ' checked' : '') + '> العصر بالظل مرتين (حنفي)</label>' +
     '<label class="row" style="font-weight:400"><input id="d-adhan" type="checkbox"' + (f.adhan_on ? ' checked' : '') + '> الأذان شغال</label>' +
     '<div class="row"><div class="grow"><label for="d-sound">صوت الأذان</label><select id="d-sound"><option value="full"' + (f.adhan_sound === 'full' ? ' selected' : '') + '>أذان كامل</option><option value="short"' + (f.adhan_sound === 'short' ? ' selected' : '') + '>تكبير فقط</option></select></div></div>' +
+    '<p class="mut" style="margin:4px 0 0">«تكبير فقط» بيشتغل بصوت الشيخ اللى المستخدم مختاره من «أصوات الأذان».</p>' +
     '<p class="mut" style="margin:10px 0 2px"><b>الصلوات الظاهرة</b></p><div class="row">' +
     CFG_PRAYERS.map(function(p){
       return '<label class="row" style="font-weight:400;margin-left:12px"><input type="checkbox" data-prayer="' + p[0] + '"' + (f.enabled.indexOf(p[0]) >= 0 ? ' checked' : '') + '> ' + p[1] + '</label>';
@@ -3535,19 +3536,19 @@ function renderConfig(){
         '<input data-str="' + esc(x[0]) + '" value="' + esc(v) + '" placeholder="' + esc(ph) + '"></div>';
     }).join('') + '</div>';
   h += '<div class="card" id="cfgsec-reminders"><h3>مواعيد التذكيرات</h3>' +
-    '<p class="mut">دي المواعيد الافتراضية للمستخدم اللي لسه مظبطش تذكيره بنفسه. اللي تكتبه هنا هو اللي بيتحفظ ويوصل للتطبيق مع «حفظ ونشر للتطبيق» (صيغة ٢٤ ساعة). سيب الخانة فاضية = التطبيق يمشي على اللي جواه.</p>' +
+    '<p class="mut">دي المواعيد الافتراضية للمستخدم اللي لسه مظبطش تذكيره بنفسه. اللي تكتبه هنا هو اللي بيتحفظ ويوصل للتطبيق مع «حفظ ونشر للتطبيق» (صيغة ٢٤ ساعة)، وبيغلب الحساب التلقائي.</p>' +
     '<div class="row">' +
-    '<div class="grow"><label for="cfg-rem-kahf">تذكير سورة الكهف (الجمعة)</label><input id="cfg-rem-kahf" type="time" dir="ltr" value="' + esc(d.reminders.kahf) + '"></div>' +
-    '<div class="grow"><label for="cfg-rem-wird">تذكير ورد الختمة</label><input id="cfg-rem-wird" type="time" dir="ltr" value="' + esc(d.reminders.wird) + '"></div>' +
+    '<div class="grow"><label for="cfg-rem-kahf">تذكير سورة الكهف (الجمعة)</label><input id="cfg-rem-kahf" type="time" dir="ltr" value="' + esc(d.reminders.kahf) + '"><span class="mut" style="display:block;font-size:11px">فاضية = مقفول</span></div>' +
+    '<div class="grow"><label for="cfg-rem-wird">تذكير ورد الختمة</label><input id="cfg-rem-wird" type="time" dir="ltr" value="' + esc(d.reminders.wird) + '"><span class="mut" style="display:block;font-size:11px">فاضية = مقفول</span></div>' +
     '</div>' +
     '<div class="row" style="margin-top:6px">' +
-    '<div class="grow"><label for="cfg-rem-morning">تذكير أذكار الصباح</label><input id="cfg-rem-morning" type="time" dir="ltr" value="' + esc(d.reminders.morning) + '" placeholder="تلقائي"></div>' +
-    '<div class="grow"><label for="cfg-rem-evening">تذكير أذكار المساء</label><input id="cfg-rem-evening" type="time" dir="ltr" value="' + esc(d.reminders.evening) + '" placeholder="تلقائي"></div>' +
-    '<div class="grow"><label for="cfg-rem-sleep">تذكير أذكار النوم</label><input id="cfg-rem-sleep" type="time" dir="ltr" value="' + esc(d.reminders.sleep) + '" placeholder="تلقائي"></div>' +
+    '<div class="grow"><label for="cfg-rem-morning">تذكير أذكار الصباح</label><input id="cfg-rem-morning" type="time" dir="ltr" value="' + esc(d.reminders.morning) + '"><span class="mut" style="display:block;font-size:11px">فاضية = تلقائي (فجر + ٣٠ دقيقة)</span></div>' +
+    '<div class="grow"><label for="cfg-rem-evening">تذكير أذكار المساء</label><input id="cfg-rem-evening" type="time" dir="ltr" value="' + esc(d.reminders.evening) + '"><span class="mut" style="display:block;font-size:11px">فاضية = تلقائي (عصر + ٣٠ دقيقة)</span></div>' +
+    '<div class="grow"><label for="cfg-rem-sleep">تذكير أذكار النوم</label><input id="cfg-rem-sleep" type="time" dir="ltr" value="' + esc(d.reminders.sleep) + '"><span class="mut" style="display:block;font-size:11px">فاضية = ١٠:٣٠ مساءً</span></div>' +
     '</div>' +
     '<div class="row" style="margin-top:6px">' +
-    '<div class="grow" style="max-width:260px"><label for="cfg-rem-salatcount">تذكير الصلاة على النبي — عدد المرات فى اليوم (١–٢٠)</label><input id="cfg-rem-salatcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.salat_count) + '" placeholder="عدد المرات"></div>' +
-    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">التطبيق بيوزّع المرات دى على اليوم، مش ميعاد واحد.</p></div>' +
+    '<div class="grow" style="max-width:260px"><label for="cfg-rem-salatcount">تذكير الصلاة على النبي — عدد المرات فى اليوم (١–٢٠)</label><input id="cfg-rem-salatcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.salat_count) + '" placeholder="٧"></div>' +
+    '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">التطبيق بيوزّع المرات دى على اليوم، مش ميعاد واحد. فاضية = ٧ مرات.</p></div>' +
     '</div></div>';
   h += '<div class="card" id="cfgsec-gov"><h3>المحافظات</h3>' +
     '<p class="mut">كل محافظة في سطر. دي القايمة اللي بتظهر للمستخدم لما يختار مكانه.</p>' +
