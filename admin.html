@@ -3489,13 +3489,9 @@ function renderConfig(){
   h += '<div class="card" id="cfgsec-qibla"><h3>القبلة</h3>' +
     '<p class="mut">دايرة القبلة اللي في الرئيسية، والعناصر اللي تظهر جوه شاشتها. المفتاح مفتوح = العنصر ظاهر، ومقفول = مخفي.</p>' +
     '<label class="row" style="font-weight:400"><input id="qib-on" type="checkbox"' + ((d.app.qibla !== 'off') ? ' checked' : '') + '> إظهار دايرة القبلة في الرئيسية</label>' +
-    '<label class="row" style="font-weight:400"><input id="qib-cal" type="checkbox"' + (d.qibla.show_calibrate ? ' checked' : '') + '> إظهار زرار معايرة البوصلة في شاشة القبلة</label>' +
     '<label class="row" style="font-weight:400"><input id="qib-hint" type="checkbox"' + (d.qibla.show_hint ? ' checked' : '') + '> إظهار نص شرح شاشة القبلة</label>' +
     '<label for="qib-note">نص شرح شاشة القبلة (فاضي = النص الافتراضي)</label>' +
     '<input id="qib-note" value="' + esc(d.app.qiblaNote || '') + '" placeholder="حرّك الموبايل لحد ما السهم يتوسّط الكعبة">' +
-    '<label class="row" style="font-weight:400;margin-top:8px"><input id="qib-btnshow" type="checkbox"' + (d.qibla.show_button_text ? ' checked' : '') + '> إظهار نص زرار المعايرة</label>' +
-    '<label for="qib-btn">نص زرار المعايرة</label>' +
-    '<input id="qib-btn" value="' + esc(d.app.qiblaButton || '') + '" placeholder="معايرة البوصلة">' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="qib-info" type="checkbox"' + (d.qibla.show_info ? ' checked' : '') + '> إظهار بيانات المكان (المكان + المسافة للكعبة + اتجاه الجهاز الآن)</label>' +
     '<div style="margin-top:16px"><b>إعدادات شاشة القبلة</b></div>' +
     '<p class="mut" style="margin:4px 0 0">دي الافتراضيات للمستخدم اللي لسه مظبطش حاجة بنفسه، وبتتحفظ مع «حفظ ونشر للتطبيق». المفتاح مفتوح = شغال (وده الافتراضي)، ومقفول = متقفلة.</p>' +
@@ -3684,17 +3680,18 @@ function cfgCollect(){
   if (qibOn) {
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
     S.cfg.doc.app.qiblaNote = (document.getElementById('qib-note').value || '').trim();
-    S.cfg.doc.app.qiblaButton = (document.getElementById('qib-btn').value || '').trim();
+    var qibBtnEl = document.getElementById('qib-btn');
+    if (qibBtnEl) S.cfg.doc.app.qiblaButton = (qibBtnEl.value || '').trim();
     var qibTol = String((document.getElementById('qib-tol') || {}).value || '').replace(/[^0-9]/g, '');
     function qibChk(id){ return !!(document.getElementById(id) || {}).checked; }
     S.cfg.doc.qibla = {
       glow: qibChk('qib-glow'),
       tick: qibChk('qib-tick'),
       vibrate: qibChk('qib-vib'),
-      show_calibrate: qibChk('qib-cal'),
+      show_calibrate: false,
       show_circle: qibOn.checked,
       show_hint: qibChk('qib-hint'),
-      show_button_text: qibChk('qib-btnshow'),
+      show_button_text: false,
       show_info: qibChk('qib-info'),
       tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : '3'
     };
