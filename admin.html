@@ -1896,14 +1896,25 @@ function collectPrefs(){
    الإعدادات قبل أى كتابة، عشان ما يبقاش فيه مكانين لنفس البيانات. */
 function cfgDocOut(doc){
   var out = {};
-  // reciters: القسم اتشال من التطبيق خلاص — بنشيل الحقل من المستند نهائي
-  Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books' && k !== 'reciters') out[k] = doc[k]; });
-  // حقول القبلة الميتة: مالهاش واجهة ومفيش حاجة بتقراها
-  if (out.qibla && typeof out.qibla === 'object') {
-    delete out.qibla.show_calibrate; delete out.qibla.show_hint; delete out.qibla.show_button_text;
-  }
-  if (out.app && typeof out.app === 'object') { delete out.app.qiblaNote; delete out.app.qiblaButton; }
+  Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books') out[k] = doc[k]; });
   return JSON.stringify(out);
+}
+
+/* دمج آمن: أى مفتاح محفوظ واللوحة مش عارفاه (reciters, sheikhs, أى حقل قديم)
+   بيفضل زى ما هو — الحفظ عمره ما يضيّع بيانات. */
+function keepUnknownKeys(prev, next){
+  if (!prev || typeof prev !== 'object') return next;
+  var out = Object.assign({}, prev);
+  Object.keys(next || {}).forEach(function(k){ out[k] = next[k]; });
+  ['app', 'qibla', 'defaults', 'theme', 'features', 'reminders', 'announce', 'hadith'].forEach(function(k){
+    var pv = prev[k], nv = (next || {})[k];
+    if (pv && nv && typeof pv === 'object' && typeof nv === 'object' && !Array.isArray(pv) && !Array.isArray(nv)) {
+      var m = Object.assign({}, pv);
+      Object.keys(nv).forEach(function(k2){ m[k2] = nv[k2]; });
+      out[k] = m;
+    }
+  });
+  return out;
 }
 
 /* يحفظ مستند إعدادات التطبيق (app_config) لو فيه تغيير فعلى.
@@ -1919,6 +1930,8 @@ function saveConfigCore(){
   var d = keepCounters(S.cfg.doc);
   var prevDoc = null;
   try { prevDoc = prevRaw ? JSON.parse(prevRaw) : null; } catch (e) { prevDoc = null; }
+  // مفاتيح اللوحة مش عارفاها (reciters, sheikhs, أى حقل قديم) بتفضل محفوظة زى ما هى
+  if (prevDoc) d = keepUnknownKeys(prevDoc, d);
   if (prevDoc) {
     var a = Object.assign({}, prevDoc); delete a.version;
     var b = Object.assign({}, d); delete b.version;
@@ -2404,9 +2417,12 @@ function cfgNormalize(doc){
         glow: q.glow !== false,
         tick: q.tick !== false,
         vibrate: q.vibrate !== false,
+        show_calibrate: q.show_calibrate !== false,
         show_circle: (q.show_circle === undefined || q.show_circle === null)
           ? ((doc.app && doc.app.qibla) !== 'off')
           : q.show_circle !== false,
+        show_hint: q.show_hint !== false,
+        show_button_text: q.show_button_text !== false,
         show_info: q.show_info !== false,
         tolerance: tn === '' ? '' : String(tn)
       };
@@ -2434,6 +2450,8 @@ function cfgNormalize(doc){
       versionLabel: String(app.versionLabel || '').trim(),
       // القبلة والدرايف والمزامنة: كانت بتتمسح من المستند عند أى حفظ فترجع مفتوحة
       qibla: (app.qibla === 'off') ? 'off' : 'on',
+      qiblaNote: (app.qiblaNote === undefined || app.qiblaNote === null) ? '' : String(app.qiblaNote).trim(),
+      qiblaButton: (app.qiblaButton === undefined || app.qiblaButton === null) ? '' : String(app.qiblaButton).trim(),
       drive: (app.drive === 'off') ? 'off' : 'on',
       driveNote: (app.driveNote === undefined || app.driveNote === null) ? '' : String(app.driveNote).trim(),
       cloud: (app.cloud === 'off') ? 'off' : 'on',
@@ -3593,13 +3611,22 @@ function cfgCollect(){
   var qibOn = document.getElementById('qib-on');
   if (qibOn) {
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
+    var qibNoteEl = document.getElementById('qib-note');
+    if (qibNoteEl) S.cfg.doc.app.qiblaNote = (qibNoteEl.value || '').trim();
+    var qibBtnEl = document.getElementById('qib-btn');
+    if (qibBtnEl) S.cfg.doc.app.qiblaButton = (qibBtnEl.value || '').trim();
     var qibTol = String((document.getElementById('qib-tol') || {}).value || '').replace(/[^0-9]/g, '');
     function qibChk(id){ return !!(document.getElementById(id) || {}).checked; }
+    // الحقول اللى مالهاش خانة (show_calibrate/show_hint/show_button_text) بتفضل بقيمتها المحفوظة
+    var prevQ = (S.cfg.doc.qibla && typeof S.cfg.doc.qibla === 'object') ? S.cfg.doc.qibla : {};
     S.cfg.doc.qibla = {
       glow: qibChk('qib-glow'),
       tick: qibChk('qib-tick'),
       vibrate: qibChk('qib-vib'),
+      show_calibrate: prevQ.show_calibrate !== false,
       show_circle: qibOn.checked,
+      show_hint: prevQ.show_hint !== false,
+      show_button_text: prevQ.show_button_text !== false,
       show_info: qibChk('qib-info'),
       tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : '3'
     };
