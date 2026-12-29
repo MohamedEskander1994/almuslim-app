@@ -883,7 +883,7 @@ function saveTafsirEdits(){
       cfg.version = (Number(cfg.version) || 0) + 1;
       S.cfg.doc.strings = cfg.strings;
       S.cfg.doc.version = cfg.version;
-      rows.push({ key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp });
+      rows.push({ key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp });
       rows.push({ key: 'app_config_version', value: String(cfg.version), updated_at: stamp });
       return rest('POST','app_settings?on_conflict=key', rows, 'resolution=merge-duplicates,return=minimal');
     }).then(afterTafsirSave).catch(function(e){ toast((e && e.message) || 'خطأ', true); });
@@ -1258,7 +1258,7 @@ function publishAdhkarNow(){
     var stamp = new Date().toISOString();
     var payload = [
       { key: 'app_adhkar', value: JSON.stringify(out), updated_at: stamp },
-      { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+      { key: 'app_config', value: cfgDocOut(doc), updated_at: stamp },
       { key: 'app_config_version', value: String(doc.version), updated_at: stamp }
     ];
     return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal');
@@ -1366,7 +1366,7 @@ function publishAnnList(out){
     var stamp = new Date().toISOString();
     var payload = [
       { key: 'app_announcements', value: JSON.stringify(out), updated_at: stamp },
-      { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+      { key: 'app_config', value: cfgDocOut(doc), updated_at: stamp },
       { key: 'app_config_version', value: String(doc.version), updated_at: stamp }
     ];
     return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal');
@@ -1897,6 +1897,14 @@ function collectPrefs(){
    بيجمع كل المفاتيح اللى اللوحة مسؤولة عنها ويحفظها مرة واحدة.
    قاعدة الأمان: أى مفتاح ليه قيمة حقيقية على السيرفر مش بيتمسح ولا بيتكتب بقيمة فاضية.
    المفاتيح اللى لسه ما اتكوّنتش بتتكتب بقيمها الافتراضية المعروفة فى اللوحة/التطبيق. */
+/* كتب الحديث بقت فى مفتاح لوحدها (app_hadith_books). بنشيل نسختها القديمة من مستند
+   الإعدادات قبل أى كتابة، عشان ما يبقاش فيه مكانين لنفس البيانات. */
+function cfgDocOut(doc){
+  var out = {};
+  Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books') out[k] = doc[k]; });
+  return JSON.stringify(out);
+}
+
 /* يحفظ مستند إعدادات التطبيق (app_config) لو فيه تغيير فعلى.
    بيرجّع سطور للتقرير بدل ما يعمل رسالة لوحده، عشان يبقى جزء من زرار «حفظ ونشر للتطبيق» الواحد. */
 function saveConfigCore(){
@@ -1919,7 +1927,7 @@ function saveConfigCore(){
   d.version = next;
   var stamp = new Date().toISOString();
   var rows = [
-    { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
+    { key: 'app_config', value: cfgDocOut(d), updated_at: stamp },
     { key: 'app_config_version', value: String(next), updated_at: stamp }
   ];
   if (prevRaw) rows.push(cfgLogRow(prevRaw, prevVer, stamp));
@@ -3018,13 +3026,28 @@ function hadithBooksCard(){
 }
 function hadithBooksSave(){
   var books = hadithBooksLocal();
-  var o = S.overview || {};
-  var ver = (parseInt(appSetting(o, 'app_hadith_extra_version'), 10) || 0) + 1;
   var stamp = new Date().toISOString();
-  return guard(rest('POST','app_settings?on_conflict=key', [
-    { key: 'app_hadith_books', value: JSON.stringify(books), updated_at: stamp },
-    { key: 'app_hadith_extra_version', value: String(ver), updated_at: stamp }
-  ], 'resolution=merge-duplicates,return=minimal'));
+  // رقم النسخة لازم يتقرا من السيرفر وقت الحفظ: S.overview بيتحمّل فى تاب التطبيق بس،
+  // فمن تاب الإعدادات كان بيبدأ من صفر ويكتب رقم أقل من اللى على السيرفر.
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_hadith_extra_version')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_hadith_extra_version'; })[0];
+    var base = parseInt(row && row.value, 10);
+    if (isNaN(base)) base = parseInt(appSetting(S.overview || {}, 'app_hadith_extra_version'), 10) || 0;
+    var ver = base + 1;
+    return guard(rest('POST','app_settings?on_conflict=key', [
+      { key: 'app_hadith_books', value: JSON.stringify(books), updated_at: stamp },
+      { key: 'app_hadith_extra_version', value: String(ver), updated_at: stamp }
+    ], 'resolution=merge-duplicates,return=minimal')).then(function(r){
+      // نظّم الرقم فى الذاكرة كمان (بدون تكرار) عشان الشاشة تعرض الصح
+      if (S.overview) {
+        S.overview.settings = S.overview.settings || [];
+        var hit = S.overview.settings.filter(function(x){ return x.key === 'app_hadith_extra_version'; })[0];
+        if (hit) hit.value = String(ver);
+        else S.overview.settings.push({ key: 'app_hadith_extra_version', value: String(ver) });
+      }
+      return r;
+    });
+  });
 }
 
 function cfgStationsCard(){
@@ -3894,7 +3917,7 @@ function saveMaint(off, msg){
   var stamp = new Date().toISOString();
   var prevRaw = S.cfg.rawDoc || '', prevVer = S.cfg.version;
   var rows = [
-    { key: 'app_config', value: JSON.stringify(d), updated_at: stamp },
+    { key: 'app_config', value: cfgDocOut(d), updated_at: stamp },
     { key: 'app_config_version', value: String(ver), updated_at: stamp }
   ];
   if (prevRaw) rows.push(cfgLogRow(prevRaw, prevVer, stamp));
@@ -4085,7 +4108,7 @@ function rollbackCfg(i){
   doc.version = next;
   var stamp = new Date().toISOString();
   var rows = [
-    { key: 'app_config', value: JSON.stringify(doc), updated_at: stamp },
+    { key: 'app_config', value: cfgDocOut(doc), updated_at: stamp },
     { key: 'app_config_version', value: String(next), updated_at: stamp }
   ];
   if (S.cfg.rawDoc) rows.push(cfgLogRow(S.cfg.rawDoc, S.cfg.version, stamp));
@@ -4383,7 +4406,7 @@ function libPublishSections(){
     S.libDirty = false;
     var stamp = new Date().toISOString();
     var payload = [
-      { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
+      { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
       { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
     ];
     // كل تعديل مكتبة بيتسجل زى أى تعديل إعدادات، عشان «رجوع» يرجّعه
@@ -4541,7 +4564,7 @@ function libDeleteStored(id){
       var stamp = new Date().toISOString();
       return rest('POST','app_settings?on_conflict=key', [
         { key: 'app_library', value: JSON.stringify(doc), updated_at: stamp },
-        { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
+        { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
         { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
       ], 'resolution=merge-duplicates,return=minimal');
     });
@@ -4571,7 +4594,7 @@ function libPublishBook(entry){
       var stamp = new Date().toISOString();
       return rest('POST','app_settings?on_conflict=key', [
         { key: 'app_library', value: JSON.stringify(doc), updated_at: stamp },
-        { key: 'app_config', value: JSON.stringify(cfg), updated_at: stamp },
+        { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
         { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
       ], 'resolution=merge-duplicates,return=minimal');
     });
@@ -5050,8 +5073,6 @@ document.addEventListener('click', function(ev){
     toast('بيتحفظ…');
     return hadithBooksSave().then(function(){
       toast('اتضاف «' + name + '» — هيظهر فى المكتبة عند المستخدم أول ما يفتح التطبيق');
-      S.overview = S.overview || {};
-      (S.overview.settings = S.overview.settings || []).push({ key: 'app_hadith_extra_version', value: String((parseInt(appSetting(S.overview,'app_hadith_extra_version'),10)||0)+1) });
       renderConfig();
     }).catch(function(e){ toast(e.message || 'فشل الحفظ', true); });
   }
@@ -5179,14 +5200,6 @@ document.addEventListener('click', function(ev){
     toast('رجع للافتراضى — اضغط حفظ عشان يوصل للتطبيق');
     return;
   }
-  if (a === 'th-reset-all') {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-thcol]'), function(el){
-      el.value = thDef(el.getAttribute('data-thcol'), el.getAttribute('data-key'), el.getAttribute('data-mode'));
-    });
-    CFG_THEME_IDS.forEach(function(t){ thPaint(t[0]); });
-    toast('كل ألوان الثيمات رجعت للافتراضى — اضغط حفظ عشان توصل للتطبيق');
-    return;
-  }
   if (a === 'cfg-col-reset') {
     var key = b.getAttribute('data-key'), def = cfgColorDef(key);
     if (def) {
@@ -5241,15 +5254,6 @@ document.addEventListener('click', function(ev){
   }
   if (a === 'gback') { S.view = 'home'; S.pageAnim = 'back'; S.jump = null; S.anchor = null; return renderHome('back'); }
   if (a === 'gsec') { return goNav(t.dataset.k); }
-  if (a === 'gnav') {
-    var gi = t.dataset.g;
-    var grp = null;
-    Array.prototype.forEach.call(document.querySelectorAll('.pnavgroup'), function(x){ if (x.dataset.g === gi) grp = x; });
-    var wasOpen = !!(grp && grp.classList.contains('open'));
-    Array.prototype.forEach.call(document.querySelectorAll('.pnavgroup'), function(x){ x.classList.remove('open'); });
-    if (grp && !wasOpen) grp.classList.add('open');
-    return;
-  }
   if (a === 'sh-import') {
     var cur = (S.cfg.doc.sheikhs || []).slice();
     var have = {};
@@ -5488,12 +5492,6 @@ document.addEventListener('click', function(ev){
     pdImport(Number(t.dataset.i), t);
     return;
   }
-  if (a === 'pd-series') {
-    try { cfgCollect(); } catch (e) {}
-    var pds = Number(t.dataset.i);
-    S.pdOpen = (S.pdOpen === pds ? null : pds);
-    return renderConfig();
-  }
   if (a === 'pd-s-add') {
     try { cfgCollect(); } catch (e) {}
     var psI = Number(t.dataset.i), psL = pdList(psI);
@@ -5629,37 +5627,6 @@ document.addEventListener('click', function(ev){
     var tmp = S.libSecOrder[si]; S.libSecOrder[si] = S.libSecOrder[sj]; S.libSecOrder[sj] = tmp;
     return libSaveSections();
   }
-  if (a === 'book-cover') {
-    var ci = Number(t.dataset.i);
-    if (!(S.libExtra || [])[ci]) return;
-    S.libExtra[ci].cover = String(t.value || '').trim();
-    toast('الغلاف اتظبط — اضغط «نشر للتطبيق»');
-    return;
-  }
-  if (a === 'book-del-stored') {
-    var sid = Number(id);
-    var nm = '';
-    try {
-      var found = (libBookRows() || []).filter(function(r){ return Number(r.id) === sid; })[0];
-      if (found) nm = found.name || '';
-    } catch (e0) {}
-    if (!nm) {
-      var elNm = document.querySelector('[data-librow="' + sid + '"] [data-lib-f=name]');
-      if (elNm) nm = String(elNm.value || '').trim();
-    }
-    if (!window.confirm('حذف الكتاب «' + nm + '» من المكتبة لكل المستخدمين؟')) return;
-    return libDeleteStored(sid);
-  }
-  if (a === 'book-del') {
-    var bi = Number(t.dataset.i);
-    if (!(S.libExtra || [])[bi]) return;
-    var nmExtra = (S.libExtra[bi].name || '').trim();
-    if (!nmExtra) { var elx = document.querySelector('[data-librow="' + (S.libExtra[bi].id || '') + '"] [data-lib-f=name]'); if (elx) nmExtra = String(elx.value || '').trim(); }
-    if (!window.confirm('حذف الكتاب «' + nmExtra + '» من المكتبة؟')) return;
-    S.libExtra.splice(bi, 1);
-    toast('اتشال — اضغط «نشر للتطبيق» عشان يتنشر');
-    return renderLibrary();
-  }
   if (a === 'kd-days') {
     S.kdDays = Math.max(1, Math.min(604, parseInt(t.dataset.d, 10) || 30));
     return renderApp();
@@ -5728,7 +5695,6 @@ document.addEventListener('click', function(ev){
     toast('بيتنشر…');
     return libPublishBook(bk).then(function(){ renderLibrary(); });
   }
-  if (a === 'lib-toggle') { S.libOpen = !S.libOpen; return renderLibrary(); }
   if (a === 'content-group') { S.content.group = id; return renderContent(); }
   if (a === 'content-publish') return publishContent();
   if (a === 'content-upload') return uploadFromForm();
@@ -5898,7 +5864,7 @@ function loadSite(){
 function siteVal(k, d){ var v = S.site[k]; return (v === undefined || v === null || v === '') ? (d || '') : v; }
 function renderSite(){
   var h = '<div class="card"><h2>الموقع</h2>' +
-    '<p class="mut">اللي هنا بيظهر على صفحة التحميل والرئيسية من غير ما نعمل نسخة جديدة من الموقع. الصفحات بتقرا القيم دي أول ما تفتح، ولو النت قطع بتفضل على آخر قيم متسجلة.</p></div>';
+    '<p class="mut">اللي هنا بيظهر على صفحة الموقع (نفس الصفحة اللي فيها زرار التحميل) من غير ما نعمل نسخة جديدة. الصفحة بتقرا القيم دي أول ما تفتح، ولو النت قطع بتفضل على آخر قيم متسجلة.</p></div>';
   h += '<div class="card"><h3>آخر إصدار</h3>' +
     '<p class="mut">القيم دى بتتجاب تلقائيًا من آخر إصدار على GitHub وقت فتح اللوحة — مش بتتكتب بالإيد.</p>' +
     '<div class="kvrow">' +
@@ -5915,7 +5881,7 @@ function renderSite(){
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
-    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتطلب من GitHub ينشئ الإصدار. الإصدار بيظهر خلال ربع ساعة بحد أقصى، وصفحة التحميل بتتحدّث لوحدها.</p>' +
+    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ربع ساعة وينشئ الإصدار، وممكن يتأخر لحد نص ساعة لو GitHub كان مضغوط. بعد النشر صفحة التحميل بتتحدّث لوحدها.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
@@ -5975,6 +5941,21 @@ async function apkPendingCheck(){
     var rows = r.ok ? await r.json() : [];
     if (!rows || !rows.length) { box.style.display = 'none'; return; }
     var req = {}; try { req = JSON.parse(rows[0].value); } catch (e) {}
+    // لو النسخة اللى كانت مرفوعة اتنشرت خلاص: ننضّف أجزاءها وطلبها تلقائيًا
+    // (من غير كده الأجزاء بتفضل متخزنة على السيرفر للأبد)
+    try {
+      var relP = await fetchLatestRelease();
+      if (relP && relP.version && req.version && cmpVer(String(req.version), String(relP.version)) <= 0) {
+        var namesP = await apkListParts(req.id);
+        for (var kp = 0; kp < namesP.length; kp++) {
+          await fetch(API + '/storage/v1/object/content/' + encodeURIComponent('apk-pending/' + req.id + '/' + namesP[kp]), { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
+        }
+        try { await rest('DELETE', 'app_settings?key=eq.apk_upload_request'); } catch (e2) {}
+        box.style.display = 'none';
+        box.dataset.req = '';
+        return;
+      }
+    } catch (e1) {}
     box.style.display = 'block';
     box.dataset.req = JSON.stringify(req);
     if (txt) txt.textContent = 'فيه رفع معلّق لنسخة ' + (req.version || '؟') + ' (' + arNum(req.parts || 0) + ' جزء) — لو مش عايزه دوس تنضيف.';
@@ -6088,7 +6069,7 @@ async function apkUpload(){
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
     // rest() بترجع null لما الرد 204 (return=minimal)، وبترمى استثناء لو السيرفر رفض
     await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
-    toast('اترفع — GitHub هيعمل الإصدار خلال ربع ساعة');
+    toast('اترفع — GitHub هيعمل الإصدار تلقائيًا خلال ربع ساعة تقريبًا');
     apkBusy(false);
     apkStateSet(null);
     apkPoll(id, ver, parts);
