@@ -52,13 +52,13 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.
 box-shadow:0 20px 44px -20px rgba(0,0,0,.9),0 0 0 1px var(--line2),0 0 40px -12px rgba(230,204,160,.45)}
 h1{font-family:'Noto Naskh Arabic','Noto Sans Arabic',system-ui,sans-serif;font-size:31px;line-height:1.95;margin:0;letter-spacing:0;color:var(--gold);font-weight:800;
 text-shadow:0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.6)}
-.tag{margin:7px auto 0;color:var(--ink2);font-size:13.5px;max-width:300px}
 .dl{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 0;padding:15px 20px;
 border-radius:17px;background:linear-gradient(180deg,#f3ddb2,#d3b47e 55%,#bd9a60);color:var(--goldink);
 font-weight:800;font-size:16.5px;text-decoration:none;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 6px rgba(120,88,40,.35),
 0 20px 36px -20px rgba(230,204,160,.6),0 0 0 1px rgba(255,255,255,.16)}
 .dl:active{transform:translateY(1px)}
+.tag{margin:7px auto 0;color:var(--ink2);font-size:13.5px;max-width:300px}
 .dl svg{width:23px;height:23px;flex:0 0 auto}
 .dl-meta{text-align:center;color:var(--ink3);font-size:12.5px;margin:10px 0 0}
 .dl-note{text-align:center;color:var(--ink3);font-size:11.5px;margin:2px 0 0}
@@ -78,13 +78,6 @@ figure{margin:0}
 .wide{grid-column:1 / -1;padding:5px;border-radius:17px;max-width:250px;margin:0 auto}
 .wide img{width:100%;height:auto;display:block;border-radius:13px}
 .wide figcaption{font-size:11.5px;color:var(--ink2);text-align:center;padding:7px 2px 2px}
-.cmp{padding:10px;border-radius:18px;margin-bottom:10px}
-.cmp .cap{font-size:13px;color:var(--gold);font-weight:800;margin:0 0 8px;text-align:center}
-.cmp .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.cmp .tag{font-size:10.5px;font-weight:800;text-align:center;border-radius:9px;padding:3px 0;margin:0 0 5px}
-.tag.day{color:#2b2110;background:linear-gradient(180deg,#f4e6cb,#ddc49b);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
-.tag.night{color:var(--gold);background:linear-gradient(180deg,rgba(24,36,60,.95),rgba(8,12,22,.95));border:1px solid var(--line2)}
-.cmp img{width:100%;height:auto;display:block;border-radius:11px;box-shadow:0 14px 26px -20px rgba(0,0,0,.9)}
 .feats{display:grid;grid-template-columns:1fr;gap:9px}
 .feat{padding:11px 12px;border-radius:16px;display:flex;gap:11px;align-items:flex-start}
 .feat .em{width:31px;height:31px;flex:0 0 auto;border-radius:10px;display:flex;align-items:center;justify-content:center;
@@ -117,20 +110,6 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
 </div>
 </div>
 
-<h2 class="sec"><span class="ic"><img src="img/app/i-tasbeeh.png" alt=""></span>نهار وليل</h2>
-<p style="margin:0 0 12px;font-size:13px;color:var(--ink3)">نفس الشاشة في الوضع النهاري وجنبها الوضع الليلي.</p>
-<div class="cmp glass"><p class="cap">الرئيسية</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/home.jpg" alt="الرئيسية نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/home.jpg" alt="الرئيسية ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">مواقيت الصلاة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/prayer.jpg" alt="مواقيت الصلاة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/prayer.jpg" alt="مواقيت الصلاة ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">المصحف</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/mushaf.jpg" alt="المصحف نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/mushaf.jpg" alt="المصحف ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">القبلة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/qibla.jpg" alt="القبلة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/qibla.jpg" alt="القبلة ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">أذكار الصباح</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/adhkar-morning.jpg" alt="أذكار الصباح نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/adhkar-morning.jpg" alt="أذكار الصباح ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">أذكار النوم</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/adhkar-sleep.jpg" alt="أذكار النوم نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/adhkar-sleep.jpg" alt="أذكار النوم ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">المسبحة والوِرد</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tasbih-wird.jpg" alt="المسبحة والوِرد نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tasbih.jpg" alt="المسبحة والوِرد ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">التسميع</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tasmee.jpg" alt="التسميع نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tasmee.jpg" alt="التسميع ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">المكتبة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/library.jpg" alt="المكتبة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/library.jpg" alt="المكتبة ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">الحديث</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/hadith.jpg" alt="الحديث نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/hadith.jpg" alt="الحديث ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">التفسير</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/tafsir.jpg" alt="التفسير نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/tafsir.jpg" alt="التفسير ليل" loading="lazy" decoding="async"></div></div></div>
-<div class="cmp glass"><p class="cap">الإذاعة</p><div class="row"><div><p class="tag day">نهار</p><img src="img/app/radio.jpg" alt="الإذاعة نهار" loading="lazy" decoding="async"></div><div><p class="tag night">ليل</p><img src="img/app/n/radio.jpg" alt="الإذاعة ليل" loading="lazy" decoding="async"></div></div></div>
 <h2 class="sec"><span class="ic"><img src="img/app/i-library.png" alt=""></span>والتطبيق يحتوى على</h2>
 <h3 class="sec" style="font-size:15px;color:var(--gold);margin:16px 0 9px;opacity:.95"><span class="ic" style="width:30px;height:30px;border-radius:10px"><img src="img/app/i-prayer.png" style="width:20px;height:20px" alt=""></span>الصلاة</h3>
 <div class="feats">
