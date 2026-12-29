@@ -12,6 +12,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -160,19 +161,58 @@ def main():
         f.write("\n")
     print("release.json written:", version, size_mib, "MiB")
 
-    # كوميت التحديث عشان الموقع المنشور يقراه
+    # رقم الإصدار الاحتياطى فى اللوحة (panel/config.js) — بيتحدّث مع كل نشر
     try:
-        subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-        subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
-        subprocess.run(["git", "add", "release.json", "index.html", "download.html"], check=True)
-        if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
-            subprocess.run(["git", "commit", "-m", "الإصدار %s: تحديث الموقع والـrelease.json تلقائيًا" % version], check=True)
-            subprocess.run(["git", "push"], check=True)
-            print("COMMITTED")
-        else:
-            print("nothing to commit")
+        cfgp = "panel/config.js"
+        if os.path.exists(cfgp):
+            txt = open(cfgp, encoding="utf-8").read()
+            new_txt = re.sub(r'(APP_VERSION\s*:\s*")[^"]*(")', r'\g<1>%s\g<2>' % version, txt, count=1)
+            if new_txt != txt:
+                open(cfgp, "w", encoding="utf-8").write(new_txt)
+                print("CONFIG_VERSION", version)
     except Exception as ex:
-        print("commit skipped:", ex)
+        print("config version bump failed:", ex)
+
+    # كوميت التحديث عشان الموقع المنشور يقراه — لو الـpush فشل، الـrun كله يفشل
+    subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+    subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+    subprocess.run(["git", "add", "release.json", "index.html", "download.html", "panel/config.js"], check=True)
+    if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+        subprocess.run(["git", "commit", "-m", "الإصدار %s: تحديث الموقع والـrelease.json تلقائيًا" % version], check=True)
+        subprocess.run(["git", "push"], check=True)
+        print("COMMITTED")
+    else:
+        print("nothing to commit")
+
+    # تنظيف الرفع المعلّق: أجزاء الـAPK + طلب الرفع
+    hdrs = {"apikey": KEY, "Authorization": "Bearer " + KEY}
+    for i in range(1, parts + 1):
+        try:
+            req = urllib.request.Request(
+                f"{SB}/storage/v1/object/content/apk-pending/{rid}/part-%03d" % i,
+                headers=hdrs, method="DELETE")
+            urllib.request.urlopen(req, timeout=60).read()
+        except Exception as ex:
+            print("part delete failed:", i, ex)
+    print("PENDING_PARTS_CLEANED")
+    try:
+        req = urllib.request.Request(f"{SB}/rest/v1/app_settings?key=eq.apk_upload_request",
+                                     headers=hdrs, method="DELETE")
+        urllib.request.urlopen(req, timeout=60).read()
+        print("REQUEST_ROW_DELETED")
+    except Exception as ex:
+        # المفتاح العلنى مش مسموح له يمسح صفوف app_settings — اللوحة بتمسحه أول ما تتفتح
+        print("REQUEST_ROW_DELETE_REFUSED:", ex)
+
+    # نسخة واحدة بس على GitHub: نمسح الإصدارات القديمة وتاجاتها بعد نجاح الجديد
+    try:
+        for t in published_tags():
+            if t == tag:
+                continue
+            gh("release", "delete", t, "--yes", "--cleanup-tag")
+            print("old release deleted:", t)
+    except Exception as ex:
+        print("old release cleanup skipped:", ex)
 
     print("SHA256_APK", doc["sha256"])
     print("DONE", tag)

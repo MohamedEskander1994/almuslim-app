@@ -1854,16 +1854,27 @@ function collectPrefs(){
     else out[key] = v;
   });
   if (enabled.length) out.enabled = enabled;
-  // صوت الأذان الافتراضى: التطبيق بيقرا app_prefs.adhan_voice
+  // صوت الأذان الافتراضى: التطبيق بيقرا app_prefs.adhan_voice — بنكتبه بس لو المستخدم غيّره
+  var savedP0 = (S.prefsCur && typeof S.prefsCur === 'object') ? S.prefsCur : {};
   var avRadio = document.querySelector('input[name="av-def"]:checked');
-  if (avRadio && String(avRadio.value || '').trim()) out.adhan_voice = String(avRadio.value).trim();
+  if (avRadio && String(avRadio.value || '').trim()) {
+    var av = String(avRadio.value).trim();
+    // المقارنة بالقيمة اللى كانت ظاهرة للمستخدم أول ما فتح الكارت — مش بمجرد الرسم
+    if (av !== adhanDefaultId()) out.adhan_voice = av;
+  }
   // مقطع التكبير لكل شيخ: خريطة نص JSON جوه app_prefs.adhan_takbir (أسماء موارد مدمجة بس)
   var tkMap = {}, tkAny = false;
   Array.prototype.forEach.call(document.querySelectorAll('[data-takbir]'), function(el){
     var vid = el.getAttribute('data-takbir'), v = String(el.value || '').trim();
     if (vid && v) { tkMap[vid] = v; tkAny = true; }
   });
-  if (tkAny || document.querySelector('[data-takbir]')) out.adhan_takbir = JSON.stringify(tkMap);
+  if (document.querySelector('[data-takbir]')) {
+    // بنكتب الخريطة بس لو المستخدم غيّرها
+    var tkOld = {};
+    try { tkOld = savedP0.adhan_takbir ? (JSON.parse(String(savedP0.adhan_takbir)) || {}) : {}; } catch (e) { tkOld = {}; }
+    function tkNorm(o){ return JSON.stringify(Object.keys(o || {}).sort().reduce(function(a, k){ a[k] = String(o[k] || ''); return a; }, {})); }
+    if (tkNorm(tkOld) !== tkNorm(tkMap)) out.adhan_takbir = JSON.stringify(tkMap);
+  }
   // تذكير التسبيح: التطبيق بيقرا كمان app_prefs.tasbeeh_h/_m و tasbeeh_on
   var tsbEl = document.getElementById('cfg-rem-tasbeeh');
   if (tsbEl) {
@@ -2418,13 +2429,10 @@ function cfgNormalize(doc){
       // مفاتيح التحديث: لازم تفضل فى المستند وإلا الحفظ بيرجّعها للافتراضى (المفتاح كان بيرجع مفتوح)
       updatePrompt: (app.updatePrompt === 'off') ? 'off' : 'on',
       updateButton: (app.updateButton === 'off') ? 'off' : 'on',
-      updates: (app.updates === 'off' || (app.updates === undefined && app.updatePrompt === 'off' && app.updateButton === 'off')) ? 'off' : 'on',
       updateAuto: (app.updateAuto === 'auto') ? 'auto' : 'manual',
       downloadUrl: String(app.downloadUrl || '').trim(),
       versionLabel: String(app.versionLabel || '').trim(),
       // القبلة والدرايف والمزامنة: كانت بتتمسح من المستند عند أى حفظ فترجع مفتوحة
-      updateButton: app.updateButton !== false,
-      updatePrompt: app.updatePrompt !== false,
       qibla: (app.qibla === 'off') ? 'off' : 'on',
       drive: (app.drive === 'off') ? 'off' : 'on',
       driveNote: (app.driveNote === undefined || app.driveNote === null) ? '' : String(app.driveNote).trim(),
@@ -2502,9 +2510,16 @@ function loadConfig(){
     S.voiceDefault = String((prefsObj0 && prefsObj0.adhan_voice) || '');
     S.prefsCur = prefsObj0 || {};
     // تنظيف مرة واحدة: مفاتيح صوت الأذان القديمة بقت ميتة — التطبيق بيقرا app_prefs.adhan_voice
-    ['adhan_default','adhan_voices'].forEach(function(dk){
-      if (rows.some(function(x){ return x.key === dk; })) rest('DELETE','app_settings?key=eq.' + dk).catch(function(){});
-    });
+    var deadKeys = ['adhan_default','adhan_voices'].filter(function(dk){ return rows.some(function(x){ return x.key === dk; }); });
+    if (deadKeys.length) {
+      Promise.all(deadKeys.map(function(dk){
+        return rest('DELETE','app_settings?key=eq.' + dk).then(function(){ return null; }).catch(function(){ return dk; });
+      })).then(function(failed){
+        var left = failed.filter(Boolean);
+        if (left.length) toast('مفتاحين قديمين لسه فى قاعدة البيانات ومش راضيين يتمسحوا: ' + left.join('، '), true);
+        else toast('المفاتيح القديمة اتشالت ✓');
+      });
+    }
     S.cfgLoading = false;
     renderConfig();
   }).catch(function(e){
@@ -3538,15 +3553,20 @@ function cfgCollect(){
     list[i].label = lab || list[i].label;
     list[i].on = row.querySelector('[data-f=on]').checked;
   });
-  var pc = {}, pcolEls = document.querySelectorAll('[data-pcol]');
+  var pc = {}, pcChanged = false, pcolEls = document.querySelectorAll('[data-pcol]');
+  var curPc = (S.cfg.doc.paper_colors && typeof S.cfg.doc.paper_colors === 'object') ? S.cfg.doc.paper_colors : {};
   Array.prototype.forEach.call(pcolEls, function(el){
     var id2 = el.getAttribute('data-pcol');
     var v = String(el.value || '').trim();
     if (!/^#[0-9a-fA-F]{6}$/.test(v)) return;
     // لون واحد للخلفية: نفس القيمة للنهار والليل
     pc[id2] = { light: v.toUpperCase(), dark: v.toUpperCase() };
+    var oldV = curPc[id2] && curPc[id2].light ? String(curPc[id2].light).toUpperCase()
+             : (CFG_PAPER_COLORS[id2] ? String(CFG_PAPER_COLORS[id2][0]).toUpperCase() : '');
+    if (oldV !== v.toUpperCase()) pcChanged = true;
   });
-  if (pcolEls.length) S.cfg.doc.paper_colors = pc;
+  // بنكتب الألوان بس لو المستخدم غيّر لون فعلاً (مش بمجرد فتح الصفحة)
+  if (pcolEls.length && pcChanged) S.cfg.doc.paper_colors = pc;
   var name = document.getElementById('cfg-name');
   if (name) S.cfg.doc.app.name = name.value.trim() || CFG_APP.name;
   var cname = document.getElementById('cfg-cname');

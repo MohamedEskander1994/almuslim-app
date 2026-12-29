@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""يحدّث رقم الإصدار والحجم ولينك التحميل فى index.html و download.html
+"""يحدّث رقم الإصدار والحجم ولينك التحميل فى index.html (وdownload.html بقى تحويل ليه)
 من آخر Release على GitHub. لو أى حاجة مش مظبوطة، الملفات ما بتتلمسش
 وزرار التحميل بيفضل شغال على آخر قيمة سليمة."""
 import json
@@ -12,7 +12,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "MohamedEskander1994/almuslim-app")
 TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
 API = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
 
-PAGES = ["index.html", "download.html"]
+PAGES = ["index.html"]  # download.html بقى تحويل لـindex.html، مش صفحة مستقلة
 
 
 def fetch_releases():
