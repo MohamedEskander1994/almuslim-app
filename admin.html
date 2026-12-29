@@ -620,7 +620,6 @@ var PANEL_NAV = [
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
   ['nav-khatma','الختمة','app','','cfgsec-khatma'],
-  ['nav-audio','الشيوخ والصوتيات','config','audio','cfgsec-audio'],
   ['nav-prayer','الصلاة والأذان','config','prayer','cfgsec-prayer'],
   ['nav-prefs','افتراضيات المواقيت','app','','cfgsec-prefs'],
   ['nav-adhkar','الأذكار','adhkar','',''],
@@ -668,7 +667,7 @@ var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-more','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
-  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-audio','nav-files']],
+  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
@@ -1812,7 +1811,6 @@ var PREF_FIELDS = [
     ['hadith_font_size','حجم خط الحديث','number'],
     ['library_font_size','حجم خط المكتبة','number'],
     ['mushaf_paper','خلفية صفحة المصحف','text'],
-    ['quran_reciter','القارئ الافتراضى','text'],
     ['dark_mode','الوضع الليلى افتراضيًا','bool']
   ]]
 ];
@@ -2167,6 +2165,8 @@ var NOTIFY_STRINGS = [
   ['حان وقت أذكار المساء','نص تذكير أذكار المساء'],
   ['أذكار النوم','عنوان تذكير أذكار النوم'],
   ['حان وقت أذكار النوم','نص تذكير أذكار النوم'],
+  ['إشعار التسبيح','عنوان إشعار التسبيح'],
+  ['حان وقت التسبيح','نص إشعار التسبيح'],
   ['إشعار التسبيح','عنوان تذكير التسبيح'],
   ['حان وقت التسبيح','نص تذكير التسبيح']
 ];
@@ -2373,6 +2373,7 @@ function cfgNormalize(doc){
         morning: t('morning'),
         evening: t('evening'),
         sleep: t('sleep'),
+        tasbeeh: t('tasbeeh'),
         salat_count: scn === '' ? '' : String(scn)
       };
     })(),
@@ -2417,6 +2418,8 @@ function cfgNormalize(doc){
       downloadUrl: String(app.downloadUrl || '').trim(),
       versionLabel: String(app.versionLabel || '').trim(),
       // القبلة والدرايف والمزامنة: كانت بتتمسح من المستند عند أى حفظ فترجع مفتوحة
+      updateButton: app.updateButton !== false,
+      updatePrompt: app.updatePrompt !== false,
       qibla: (app.qibla === 'off') ? 'off' : 'on',
       qiblaNote: (app.qiblaNote === undefined || app.qiblaNote === null) ? '' : String(app.qiblaNote).trim(),
       qiblaButton: (app.qiblaButton === undefined || app.qiblaButton === null) ? '' : String(app.qiblaButton).trim(),
@@ -2448,7 +2451,6 @@ function cfgNormalize(doc){
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
     podcasts: cfgPodcasts(doc),
-    sheikhs: cfgSheikhs(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     theme: cfgTheme(doc),
     announce: String(doc.announce || ''),
@@ -2879,7 +2881,6 @@ function cfgDefaultsCard(){
   h += cfgAdhkarCard();
   h += cfgStationsCard();
   h += cfgPodcastsCard();
-  h += cfgSheikhsCard();
   h += cfgSurahsCard();
   return h;
 }
@@ -3476,6 +3477,8 @@ function renderConfig(){
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (اقفل العلامة = لا يوجد تنبيه يظهر للمستخدمين)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
+    '<label class="row" style="font-weight:400"><input id="cfg-upbtn" type="checkbox"' + (d.app.updateButton ? ' checked' : '') + '> إظهار زرار التحديث للمستخدم</label>' +
+    '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + (d.app.updatePrompt ? ' checked' : '') + '> إظهار رسالة التحديث الإجبارى</label>' +
     '<p class="mut">الإصدار المنشور على GitHub دلوقتى: <b>' + ((S.site && S.site.version) ? esc(arNum(S.site.version)) : 'مش معروف') + '</b>. لو سبت الخانتين فاضيين، التطبيق هياخد اللينك ورقم الإصدار من GitHub لوحده.</p>' +
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="سيبه فاضي — من GitHub" value="' + esc(d.app.downloadUrl || '') + '">' +
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="سيبه فاضي — من GitHub" value="' + esc(d.app.versionLabel || '') + '">' +
@@ -3545,6 +3548,7 @@ function renderConfig(){
     '<div class="grow"><label for="cfg-rem-morning">تذكير أذكار الصباح</label><input id="cfg-rem-morning" type="time" dir="ltr" value="' + esc(d.reminders.morning) + '"><span class="mut" style="display:block;font-size:11px">فاضية = تلقائي (فجر + ٣٠ دقيقة)</span></div>' +
     '<div class="grow"><label for="cfg-rem-evening">تذكير أذكار المساء</label><input id="cfg-rem-evening" type="time" dir="ltr" value="' + esc(d.reminders.evening) + '"><span class="mut" style="display:block;font-size:11px">فاضية = تلقائي (عصر + ٣٠ دقيقة)</span></div>' +
     '<div class="grow"><label for="cfg-rem-sleep">تذكير أذكار النوم</label><input id="cfg-rem-sleep" type="time" dir="ltr" value="' + esc(d.reminders.sleep) + '"><span class="mut" style="display:block;font-size:11px">فاضية = ١٠:٣٠ مساءً</span></div>' +
+    '<div class="grow"><label for="cfg-rem-tasbeeh">تذكير التسبيح</label><input id="cfg-rem-tasbeeh" type="time" dir="ltr" value="' + esc(d.reminders.tasbeeh) + '"><span class="mut" style="display:block;font-size:11px">فاضية = ٨ مساءً</span></div>' +
     '</div>' +
     '<div class="row" style="margin-top:6px">' +
     '<div class="grow" style="max-width:260px"><label for="cfg-rem-salatcount">تذكير الصلاة على النبي — عدد المرات فى اليوم (١–٢٠)</label><input id="cfg-rem-salatcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.salat_count) + '" placeholder="٧"></div>' +
@@ -3669,6 +3673,10 @@ function cfgCollect(){
   if (upbtn) S.cfg.doc.app.updateButton = upbtn.checked ? 'on' : 'off';
   var upauto = document.getElementById('cfg-upauto');
   if (upauto) S.cfg.doc.app.updateAuto = upauto.checked ? 'auto' : 'manual';
+  var upbtn = document.getElementById('cfg-upbtn');
+  if (upbtn) S.cfg.doc.app.updateButton = !!upbtn.checked;
+  var upprompt = document.getElementById('cfg-upprompt');
+  if (upprompt) S.cfg.doc.app.updatePrompt = !!upprompt.checked;
   var upurl = document.getElementById('cfg-upurl');
   if (upurl) S.cfg.doc.app.downloadUrl = upurl.value.trim();
   var upver = document.getElementById('cfg-upver');
@@ -3821,6 +3829,7 @@ function cfgCollect(){
       morning: val('cfg-rem-morning'),
       evening: val('cfg-rem-evening'),
       sleep: val('cfg-rem-sleep'),
+      tasbeeh: val('cfg-rem-tasbeeh'),
       salat_count: remSc ? String(Math.min(20, Math.max(1, parseInt(remSc, 10) || 1))) : ''
     };
   }
@@ -5858,7 +5867,7 @@ function renderSite(){
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
-    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. النشر التلقائى مقفول دلوقتى، فلازم حد يشغّل النشر من GitHub: صفحة Actions ← apk-release ← Run workflow. بعد ما الإصدار يتنشر، صفحة التحميل بتتحدّث لوحدها.</p>' +
+    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ربع ساعة وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
@@ -6046,7 +6055,7 @@ async function apkUpload(){
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
     // rest() بترجع null لما الرد 204 (return=minimal)، وبترمى استثناء لو السيرفر رفض
     await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
-    toast('اترفع — الطلب اتسجل. النشر التلقائى مقفول: شغّله من GitHub (Actions ← apk-release ← Run workflow)', true, 9000);
+    toast('اترفع — الإصدار بيظهر خلال ربع ساعة تقريبًا');
     apkBusy(false);
     apkStateSet(null);
     apkPoll(id, ver, parts);
