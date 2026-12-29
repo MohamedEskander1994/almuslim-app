@@ -602,6 +602,7 @@ function start(){
     S.view = 'home'; S.pageAnim = ''; S.nav = ''; S.jump = null; S.anchor = null;
     S.openCat = null; S.openSec = null; S.editItem = null; S.picked = false;
     renderHome('');
+    cleanDeadKeys();
     apkAutoClean();
     // إصدار التطبيق المنشور: بنجيبه من GitHub بدل ما يفضل قيمة قديمة لحد ما تفتح تبويب الموقع
     fetchLatestRelease().then(function(rel){
@@ -2499,6 +2500,30 @@ function cfgNormalize(doc){
   };
 }
 
+/* مفاتيح صوت الأذان القديمة (adhan_default / adhan_voices) — ميتة، والتطبيق بيقرا app_prefs.adhan_voice.
+   بنحاول نمسحها بنداء مباشر (مش rest) عشان لو السيرفر رفض ما نطردش المستخدم بره اللوحة. */
+function cleanDeadKeys(){
+  var hdr = { apikey: KEY, Authorization: 'Bearer ' + session.access_token };
+  return fetch(API + '/rest/v1/app_settings?select=key&key=in.(adhan_default,adhan_voices)', { headers: hdr, cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : []; })
+    .then(function(list){
+      var keys = (list || []).map(function(x){ return String(x.key); });
+      S.deadKeysLeft = keys.slice();
+      if (!keys.length) return null;
+      return Promise.all(keys.map(function(k){
+        return fetch(API + '/rest/v1/app_settings?key=eq.' + k, { method: 'DELETE', headers: hdr })
+          .then(function(r){ return r.ok ? null : k; })
+          .catch(function(){ return k; });
+      })).then(function(failed){
+        S.deadKeysLeft = failed.filter(Boolean);
+        if (S.deadKeysLeft.length) toast('فيه ' + arNum(S.deadKeysLeft.length) + ' مفتاح قديم لسه فى قاعدة البيانات — مسحه محتاج صلاحية أدمن', true);
+        else toast('المفاتيح القديمة اتشالت ✓');
+        if (S.tab === 'site') renderSite();
+      });
+    })
+    .catch(function(){});
+}
+
 function loadConfig(){
   S.cfgLoading = true;
   // محتاجين نعرف آخر إصدار على GitHub عشان نمسح أى رقم قديم مكتوب بإيد
@@ -2531,16 +2556,7 @@ function loadConfig(){
     S.voiceDefault = String((prefsObj0 && prefsObj0.adhan_voice) || '');
     S.prefsCur = prefsObj0 || {};
     // تنظيف مرة واحدة: مفاتيح صوت الأذان القديمة بقت ميتة — التطبيق بيقرا app_prefs.adhan_voice
-    var deadKeys = ['adhan_default','adhan_voices'].filter(function(dk){ return rows.some(function(x){ return x.key === dk; }); });
-    if (deadKeys.length) {
-      Promise.all(deadKeys.map(function(dk){
-        return rest('DELETE','app_settings?key=eq.' + dk).then(function(){ return null; }).catch(function(){ return dk; });
-      })).then(function(failed){
-        var left = failed.filter(Boolean);
-        if (left.length) toast('مفتاحين قديمين لسه فى قاعدة البيانات ومش راضيين يتمسحوا: ' + left.join('، '), true);
-        else toast('المفاتيح القديمة اتشالت ✓');
-      });
-    }
+    cleanDeadKeys();
     S.cfgLoading = false;
     renderConfig();
   }).catch(function(e){
@@ -5827,6 +5843,10 @@ function renderSite(){
     '<p><button class="b sec sm" type="button" data-act="apk-clean">تنظيف الرفع المعلق</button></p></div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
     '<div class="mut" id="apk-pct" style="margin-top:4px"></div></div></div>';
+  if ((S.deadKeysLeft || []).length) {
+    h += '<div class="card" style="border-color:rgba(164,52,42,.35)"><h3>مفاتيح قديمة</h3>' +
+      '<p class="mut">المفاتيح دى بقت ميتة (التطبيق بيقرا app_prefs.adhan_voice) بس لسه فى قاعدة البيانات، والمسح اترفض من السيرفر: <b>' + esc(S.deadKeysLeft.join('، ')) + '</b>. مسحها محتاج مفتاح خدمة (service_role) أو صلاحية أدمن على جدول app_settings.</p></div>';
+  }
   h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ بيانات الموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
@@ -5879,6 +5899,39 @@ function apkBusy(on){
   if (b) { b.disabled = !!on; b.style.opacity = on ? '.5' : ''; b.textContent = on ? 'جارى الرفع…' : 'ارفع تحديث'; }
   if (p) { p.disabled = !!on; p.style.opacity = on ? '.5' : ''; }
 }
+/* ينضّف أى مجلد رفع قديم فى apk-pending مش مرتبط بطلب موجود */
+async function apkCleanOrphans(curId){
+  try {
+    var r = await fetch(API + '/storage/v1/object/list/content', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix: 'apk-pending/', limit: 100 })
+    });
+    if (!r.ok) return;
+    var folders = await r.json();
+    var removed = 0, refused = 0;
+    for (var i = 0; i < folders.length; i++) {
+      var fid = String(folders[i].name || '');
+      if (!fid || fid === curId) continue;
+      var lr = await fetch(API + '/storage/v1/object/list/content', {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: 'apk-pending/' + fid + '/', limit: 100 })
+      });
+      var parts = lr.ok ? await lr.json() : [];
+      for (var j = 0; j < parts.length; j++) {
+        var dr = await fetch(API + '/storage/v1/object/content/' + encodeURIComponent('apk-pending/' + fid + '/' + parts[j].name), {
+          method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }
+        });
+        if (dr.ok || dr.status === 404) removed++; else refused++;
+      }
+    }
+    if (removed || refused) {
+      S.orphanNote = removed + '/' + refused;
+      if (S.tab === 'site') renderSite();
+    }
+  } catch (e) {}
+}
 async function apkPendingCheck(){
   var box = document.getElementById('apk-pending'), txt = document.getElementById('apk-pending-txt');
   if (!box) return;
@@ -5886,7 +5939,7 @@ async function apkPendingCheck(){
     await fresh();
     var r = await fetch(API + '/rest/v1/app_settings?select=value&key=eq.apk_upload_request', { headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
     var rows = r.ok ? await r.json() : [];
-    if (!rows || !rows.length) { box.style.display = 'none'; return; }
+    if (!rows || !rows.length) { box.style.display = 'none'; apkCleanOrphans(''); return; }
     var req = {}; try { req = JSON.parse(rows[0].value); } catch (e) {}
     // لو النسخة اللى كانت مرفوعة اتنشرت خلاص: ننضّف أجزاءها وطلبها تلقائيًا
     // (من غير كده الأجزاء بتفضل متخزنة على السيرفر للأبد)
@@ -5903,6 +5956,7 @@ async function apkPendingCheck(){
         return;
       }
     } catch (e1) {}
+    apkCleanOrphans(String(req.id || ''));
     box.style.display = 'block';
     box.dataset.req = JSON.stringify(req);
     if (txt) txt.textContent = 'فيه رفع معلّق لنسخة ' + (req.version || '؟') + ' (' + arNum(req.parts || 0) + ' جزء) — لو مش عايزه دوس تنضيف.';
