@@ -1,23 +1,23 @@
 {
-  "version": "2.11.115",
-  "sizeMb": "164.4",
-  "sizeBytes": 172397300,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.115/almuslim-2.11.115.apk",
-  "sha256": "679efa373ba31ba9a8e6d139d119bf7e5ef4d97180284f236aa91162c8242087",
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.115/patch-2.11.114-2.11.115.patch",
-  "patchFrom": "2.11.114",
-  "patchSizeMb": "8.67",
-  "patchSizeBytes": 9094947,
-  "patchSha256": "b7b79af8f8d037ea90365958bfb5b26254b26e62c683c742d6c72699714af019",
-  "lastUpdated": "٢٨ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.115",
-  "savedAt": "2026-12-28T19:18:12.000Z",
+  "version": "2.11.116",
+  "sizeMb": "164.6",
+  "sizeBytes": 172580504,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.116/almuslim-2.11.116.apk",
+  "sha256": "03ac778216c6440a7392930421b4c2fd824acfe2ffefb66f05df3a4ecd8b86db",
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.116/patch-2.11.115-2.11.116.patch",
+  "patchFrom": "2.11.115",
+  "patchSizeMb": "9.68",
+  "patchSizeBytes": 10149305,
+  "patchSha256": "d05c26bc34cf697040e8db2b10458ee8d1847fafc1bc556e1e6ac7e439f67d76",
+  "lastUpdated": "٢٩ ديسمبر ٢٠٢٦",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.116",
+  "savedAt": "2026-12-29T06:53:26.000Z",
   "patches": [
     {
-      "from": "2.11.114",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.115/patch-2.11.114-2.11.115.patch",
-      "sha256": "b7b79af8f8d037ea90365958bfb5b26254b26e62c683c742d6c72699714af019",
-      "size": 9094947
+      "from": "2.11.115",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.116/patch-2.11.115-2.11.116.patch",
+      "sha256": "d05c26bc34cf697040e8db2b10458ee8d1847fafc1bc556e1e6ac7e439f67d76",
+      "size": 10149305
     }
   ]
 }
