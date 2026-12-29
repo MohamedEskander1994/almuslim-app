@@ -1465,24 +1465,6 @@ function renderStats(){
    A section is one row in `sections` with a schema; its content is rows in `section_items`.
    Adding a new section is data, not code: no tab, no function, no deploy. */
 /* ---------------- quran ---------------- */
-var RECITERS = [
-  ['Alafasy_128kbps', 'مشاري راشد العفاسي'],
-  ['Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد (مرتل)'],
-  ['Husary_128kbps', 'محمود خليل الحصري'],
-  ['Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي (مرتل)'],
-  ['Abdurrahmaan_As-Sudais_192kbps', 'عبد الرحمن السديس'],
-  ['Saood_ash-Shuraym_128kbps', 'سعود الشريم'],
-  ['MaherAlMuaiqly128kbps', 'ماهر المعيقلي'],
-  ['Yasser_Ad-Dussary_128kbps', 'ياسر الدوسري'],
-  ['Hudhaify_128kbps', 'علي الحذيفي'],
-  ['Abu_Bakr_Ash-Shaatree_128kbps', 'أبو بكر الشاطري'],
-  ['Muhammad_Ayyoub_128kbps', 'محمد أيوب'],
-  ['Salah_Al_Budair_128kbps', 'صلاح البدير'],
-  ['Fares_Abbad_64kbps', 'فارس عباد'],
-  ['Nasser_Alqatami_128kbps', 'ناصر القطامي'],
-  ['Ghamadi_40kbps', 'سعد الغامدي'],
-  ['Muhammad_Jibreel_128kbps', 'محمد جبريل']
-];
 /* ---------------- app overview ---------------- */
 function loadApp(){
   guard(Promise.all([
@@ -2203,8 +2185,6 @@ var CFG_APP = {
 };
 var CFG_METHODS = [['egypt','الهيئة المصرية العامة للمساحة'],['umm_alqura','أم القرى'],['mwl','رابطة العالم الإسلامي'],['isna','أمريكا الشمالية (ISNA)'],['karachi','كراتشي'],['dubai','دبي'],['kuwait','الكويت'],['qatar','قطر'],['turkey','تركيا'],['singapore','سنغافورة'],['tehran','طهران']];
 var CFG_PRAYERS = [['fajr','الفجر'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
-// قايمة القراء واحدة للاتنين — منعاً لتلخبط القارئ الافتراضى
-var CFG_RECITERS = RECITERS;
 var CFG_TAFSIR = [['ar-tafsir-muyassar','التفسير الميسر'],['ar-tafseer-al-saddi','تفسير السعدي'],['ar-tafsir-al-wasit','التفسير الوسيط'],['ar-tafsir-al-baghawi','تفسير البغوي'],['ar-tafsir-al-tabari','تفسير الطبري'],['ar-tafseer-al-qurtubi','تفسير القرطبي'],['ar-tafsir-ibn-kathir','تفسير ابن كثير']];
 var CFG_FONTS = [['kfgqpc','خط مجمع الملك فهد (عثماني)'],['amiri','أميري نسخ']];
 var CFG_PAPERS = [['white','أبيض ناصع'],['cream','ورق كريمي'],['parchment','ورق دافئ'],['green','أخضر هادي'],['grey','رمادي فاتح']];
@@ -2447,7 +2427,6 @@ function cfgNormalize(doc){
     },
     circles: list('circles', CFG_CIRCLES),
     tabs: list('tabs', CFG_TABS),
-    reciters: listKeep('reciters', CFG_RECITERS),
     tafsir: listKeep('tafsir', CFG_TAFSIR),
     papers: listKeep('papers', CFG_PAPERS),
     paper_colors: cfgPaperColors(doc),
@@ -2615,7 +2594,6 @@ function cfgListOf(kind){
   var d = S.cfg.doc;
   if (kind === 'circle') return d.circles;
   if (kind === 'tab') return d.tabs;
-  if (kind === 'reciter') return d.reciters;
   if (kind === 'tafsir') return d.tafsir;
   if (kind === 'hadith') return d.hadith;
   if (kind === 'surah') return d.surahs;
@@ -2869,7 +2847,6 @@ function cfgDefaultsCard(){
     }).join('') + '</div></div>';
 
   h += '<div class="card" id="cfgsec-qurandefaults"><h3>افتراضيات القرآن</h3>' +
-    '<div class="row"><div class="grow"><label for="d-reciter">القارئ الافتراضي</label><select id="d-reciter">' + cfgOpts(CFG_RECITERS, f.quran_reciter) + '</select></div>' +
     '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(CFG_PAPERS, f.mushaf_paper) + '</select></div></div>' +
     '<div class="row"><div class="grow"><label for="d-qfont">حجم خط المصحف</label><input id="d-qfont" type="number" min="15" max="40" value="' + f.quran_font_size + '"></div>' +
     '<div class="grow"><label for="d-qfont2">خط المصحف الافتراضي</label><select id="d-qfont2">' + cfgOpts(CFG_FONTS, f.mushaf_font || 'kfgqpc') + '</select></div></div>' +
@@ -3754,7 +3731,7 @@ function cfgCollect(){
     dv.adhan_on = on('d-adhan');
     dv.adhan_sound = val('d-sound') === 'short' ? 'short' : 'full';
     dv.adhan_voice = (S.cfg.doc.defaults && S.cfg.doc.defaults.adhan_voice) || CFG_DEF.adhan_voice;
-    dv.quran_reciter = val('d-reciter') || CFG_DEF.quran_reciter;
+    dv.quran_reciter = (S.cfg.doc.defaults && S.cfg.doc.defaults.quran_reciter) || CFG_DEF.quran_reciter;
     dv.quran_font_size = num('d-qfont', CFG_DEF.quran_font_size, 15, 40);
     dv.mushaf_paper = val('d-paper') || CFG_DEF.mushaf_paper;
     dv.mushaf_font = (val('d-qfont2') === 'amiri') ? 'amiri' : 'kfgqpc';
