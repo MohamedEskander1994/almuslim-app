@@ -664,9 +664,9 @@ var PNAV_ICONS = {
 };
 /* المجموعات الست: كل زرار بيفتح قسمه هو بس */
 var PANEL_GROUPS = [
-  ['الرئيسية', ['nav-home','nav-tabs','nav-more','nav-ann','nav-maint','nav-features']],
+  ['الرئيسية', ['nav-home','nav-tabs','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
-  ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-tasmee','nav-khatma']],
+  ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-more','nav-tasmee','nav-khatma']],
   ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
@@ -1693,7 +1693,8 @@ function libGoneHtml(){
     gone.map(function(id){
       return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
         '<span class="grow">' + esc(names[id] || ('كتاب ' + id)) + '</span>' +
-        '<button class="b sec sm" type="button" data-act="lib-restore" data-id="' + esc(id) + '">استرجاع</button></div>';
+        '<button class="b sec sm" type="button" data-act="lib-restore" data-id="' + esc(id) + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="lib-gone-purge" data-id="' + esc(id) + '">امسح الملف</button></div>';
     }).join('');
 }
 
@@ -1853,6 +1854,27 @@ function collectPrefs(){
     else out[key] = v;
   });
   if (enabled.length) out.enabled = enabled;
+  // صوت الأذان الافتراضى: التطبيق بيقرا app_prefs.adhan_voice
+  var avRadio = document.querySelector('input[name="av-def"]:checked');
+  if (avRadio && String(avRadio.value || '').trim()) out.adhan_voice = String(avRadio.value).trim();
+  // مقطع التكبير لكل شيخ: خريطة نص JSON جوه app_prefs.adhan_takbir (أسماء موارد مدمجة بس)
+  var tkMap = {}, tkAny = false;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-takbir]'), function(el){
+    var vid = el.getAttribute('data-takbir'), v = String(el.value || '').trim();
+    if (vid && v) { tkMap[vid] = v; tkAny = true; }
+  });
+  if (tkAny || document.querySelector('[data-takbir]')) out.adhan_takbir = JSON.stringify(tkMap);
+  // تذكير التسبيح: التطبيق بيقرا كمان app_prefs.tasbeeh_h/_m و tasbeeh_on
+  var tsbEl = document.getElementById('cfg-rem-tasbeeh');
+  if (tsbEl) {
+    var tsbV = String(tsbEl.value || '').trim();
+    if (/^\d{1,2}:\d{2}$/.test(tsbV)) {
+      var tsbP = tsbV.split(':');
+      out.tasbeeh_h = parseInt(tsbP[0], 10);
+      out.tasbeeh_m = parseInt(tsbP[1], 10);
+      out.tasbeeh_on = true;
+    }
+  }
   return out;
 }
 /* ============ حفظ ونشر كل حاجة (زرار واحد) ============
@@ -1971,22 +1993,19 @@ function saveEverythingKeys(){
 
     // ٥) الإعدادات العامة — بتتاخد من الكارت نفسه، فلو مش مفتوح بنسيبها زى ما هى
     var prefsRow = null;
-    if (document.getElementById('cfgsec-prefs')) {
-      var savedP = parseJson(cur['app_prefs'], {}) || {};
-      var newP = collectPrefs();
-      Object.keys(savedP).forEach(function(k){ if (!(k in newP)) newP[k] = savedP[k]; });
-      prefsRow = { key: 'app_prefs', value: JSON.stringify(newP), updated_at: stamp };
-    } else {
-      // مش محتاجين الكارت مفتوح: بناخد المحفوظ، ولو مفيش بنكتب الافتراضى (نفس اللى الكارت بيعرضه)
+    (function(){
+      // المحفوظ أولاً، وبعدين اللى على الصفحة (كارت الإعدادات العامة أو كارت أصوات الأذان/التذكيرات)
       var cfgDoc = parseJson(cur['app_config'], {}) || {};
-      var savedPrefs = null;
-      if (cur['app_prefs'] !== undefined) savedPrefs = parseJson(cur['app_prefs'], null);
-      if ((!savedPrefs || !Object.keys(savedPrefs).length) && cfgDoc.app_prefs && Object.keys(cfgDoc.app_prefs).length) savedPrefs = cfgDoc.app_prefs;
-      var prefsVal = (savedPrefs && Object.keys(savedPrefs).length)
-        ? savedPrefs
-        : { enabled: ['fajr','dhuhr','asr','maghrib','isha'] };
-      prefsRow = { key: 'app_prefs', value: JSON.stringify(prefsVal), updated_at: stamp };
-    }
+      var savedP = null;
+      if (cur['app_prefs'] !== undefined) savedP = parseJson(cur['app_prefs'], null);
+      if ((!savedP || !Object.keys(savedP).length) && cfgDoc.app_prefs && Object.keys(cfgDoc.app_prefs).length) savedP = cfgDoc.app_prefs;
+      savedP = savedP || {};
+      var newP = {};
+      try { newP = collectPrefs() || {}; } catch (e) { newP = {}; }
+      Object.keys(savedP).forEach(function(k){ if (!(k in newP)) newP[k] = savedP[k]; });
+      if (!newP.enabled || !newP.enabled.length) newP.enabled = savedP.enabled && savedP.enabled.length ? savedP.enabled : ['fajr','dhuhr','asr','maghrib','isha'];
+      prefsRow = { key: 'app_prefs', value: JSON.stringify(newP), updated_at: stamp };
+    })();
     // الإعدادات العامة بتتكتب الأول وبمفردها
     if (prefsRow) out.unshift(prefsRow);
 
@@ -2006,14 +2025,19 @@ function saveEverythingKeys(){
       });
     }
 
-    // ٦-ب) أصوات الأذان — مدمجة جوه التطبيق بس (مفيش لينكات): بنكتب الافتراضى،
-    // وبنفضّى أى أصوات بلينكات كانت اتضافت قبل كده عشان تختفى من التطبيق
-    out.push({ key: 'adhan_voices', value: '[]', updated_at: stamp });
-    out.push({ key: 'adhan_default', value: String(adhanDefaultId()), updated_at: stamp });
+    // ٦-ب) أصوات الأذان مدمجة جوه التطبيق (مفيش لينكات). الافتراضى بيتكتب فى
+    // app_prefs.adhan_voice — المفتاح الوحيد اللى التطبيق بيقراه — من غير مفاتيح ميتة.
 
     // ٧) رقم الافتراضيات
-    var nextVer = (parseInt(cur['app_defaults_version'], 10) || 0) + 1;
-    out.push({ key: 'app_defaults_version', value: String(nextVer), updated_at: stamp });
+    // رقم نسخة الافتراضيات بيزيد بس لما الافتراضيات نفسها تتغيّر — مش مع كل ضغطة حفظ
+    var sigSrc = out.filter(function(r){ return r.key !== 'app_defaults_sig'; })
+      .map(function(r){ return r.key + '=' + r.value; }).sort().join('|') + '|doc=' + String((S.cfg && S.cfg.rawDoc) || '');
+    var sig = '';
+    (function(){ var hh = 5381; for (var si = 0; si < sigSrc.length; si++) hh = ((hh * 33) ^ sigSrc.charCodeAt(si)) >>> 0; sig = String(hh); })();
+    if (String(cur['app_defaults_sig'] || '') !== sig) {
+      out.push({ key: 'app_defaults_sig', value: sig, updated_at: stamp });
+      out.push({ key: 'app_defaults_version', value: String((parseInt(cur['app_defaults_version'], 10) || 0) + 1), updated_at: stamp });
+    }
 
     if (!out.length) { toast('مفيش حاجة تتحفظ', true); return; }
     toast('بيتم الحفظ…');
@@ -2146,9 +2170,7 @@ var NOTIFY_STRINGS = [
   ['أذكار النوم','عنوان تذكير أذكار النوم'],
   ['حان وقت أذكار النوم','نص تذكير أذكار النوم'],
   ['إشعار التسبيح','عنوان إشعار التسبيح'],
-  ['حان وقت التسبيح','نص إشعار التسبيح'],
-  ['إشعار التسبيح','عنوان تذكير التسبيح'],
-  ['حان وقت التسبيح','نص تذكير التسبيح']
+  ['حان وقت التسبيح','نص إشعار التسبيح']
 ];
 var FILES_BUCKET = 'app-files';
 var FILES_FOLDERS = [
@@ -2473,9 +2495,15 @@ function loadConfig(){
     var hbRow = rows.filter(function(x){ return x.key === 'app_hadith_books'; })[0];
     var hb = hbRow ? parseJson(hbRow.value, null) : null;
     if (Array.isArray(hb)) S.cfg.doc.hadith_books = hb;
-    // صوت الأذان الافتراضى (adhan_default) — الأصوات نفسها مدمجة فى التطبيق
-    var adRow = rows.filter(function(x){ return x.key === 'adhan_default'; })[0];
-    S.voiceDefault = adRow ? String(adRow.value || '') : '';
+    // صوت الأذان الافتراضى — المصدر الوحيد اللى التطبيق بيقراه: app_prefs.adhan_voice
+    var prefsRow0 = rows.filter(function(x){ return x.key === 'app_prefs'; })[0];
+    var prefsObj0 = prefsRow0 ? parseJson(prefsRow0.value, {}) : {};
+    S.voiceDefault = String((prefsObj0 && prefsObj0.adhan_voice) || '');
+    S.prefsCur = prefsObj0 || {};
+    // تنظيف مرة واحدة: مفاتيح صوت الأذان القديمة بقت ميتة — التطبيق بيقرا app_prefs.adhan_voice
+    ['adhan_default','adhan_voices'].forEach(function(dk){
+      if (rows.some(function(x){ return x.key === dk; })) rest('DELETE','app_settings?key=eq.' + dk).catch(function(){});
+    });
     S.cfgLoading = false;
     renderConfig();
   }).catch(function(e){
@@ -2711,13 +2739,22 @@ function cfgStringsCard(){
   var over = S.cfg.doc.strings || {};
   var q = (S.cfg.q || '').trim();
   var base = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
+  /* نصوص الإشعارات ليها كارت لوحدها — بنشيلها من هنا عشان التعديل ما يتكتبش مرتين */
+  var nk = {};
+  NOTIFY_STRINGS.forEach(function(x){ nk[x[0]] = true; });
+  base = base.filter(function(k){ return !nk[k]; });
   /* نصوص مضافة من اللوحة (مش من قايمة التطبيق) — بتظهر فوق عشان تتعرف وتتعدل وتتشال */
-  var added = Object.keys(over).filter(function(k){ return base.indexOf(k) < 0; });
+  var added = Object.keys(over).filter(function(k){ return base.indexOf(k) < 0 && !nk[k]; });
   var edited = Object.keys(over).filter(function(k){ return base.indexOf(k) >= 0; }).length;
   var all = added.concat(base);
   var keys = all.filter(function(k){ return !q || k.indexOf(q) >= 0 || String(over[k] || '').indexOf(q) >= 0; });
+  /* بنعرض جزء منهم بس عشان الصفحة تفتح بسرعة — البحث بيوصل للباقى */
+  var STR_PAGE = 40;
+  var keysAll = keys;
+  if (!q && !S.cfg.strAll && keys.length > STR_PAGE) keys = keys.slice(0, STR_PAGE);
   var h = '<div class="card" id="cfgsec-strings"><h3>نصوص الواجهة</h3>' +
     '<p class="mut">' + arNum(base.length) + ' نص في التطبيق، معدّل منها ' + arNum(edited) + (added.length ? '، ومضاف ' + arNum(added.length) : '') + '. سيب الخانة فاضية عشان النص يفضل زي ما هو. اكتب في الخانة عشان تغيّره في كل الشاشات.</p>' +
+    '<p class="mut" style="margin:0 0 6px">' + (q ? 'نتيجة البحث: ' + arNum(keys.length) + ' نص' : (keys.length < keysAll.length ? 'بيعرض ' + arNum(keys.length) + ' من ' + arNum(keysAll.length) + ' — استخدم البحث للباقى' : arNum(keysAll.length) + ' نص')) + '</p>' +
     '<div style="border:1px dashed rgba(22,35,60,.22);border-radius:12px;padding:10px 10px 2px;margin:0 0 12px">' +
       '<div style="font-weight:800;margin:0 0 6px">إضافة نص جديد</div>' +
       '<p class="mut" style="margin:0 0 8px">اكتب النص الأصلى بالحرف زى ما هو ظاهر في التطبيق، والنص الجديد اللي يظهر مكانه.</p>' +
@@ -2738,7 +2775,8 @@ function cfgStringsCard(){
       (isNew ? '<button class="b bad sm" type="button" data-act="str-del" data-k="' + esc(k) + '">حذف</button>' : '') +
       '</div></div>';
   });
-  h += '</div><p class="mut" id="cfg-qinfo" style="margin:6px 0 0"></p></div>';
+  h += '</div>' + (keys.length < keysAll.length ? '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="str-more">اعرض الـ' + arNum(keysAll.length) + ' كلهم</button></p>' : '') +
+    '<p class="mut" id="cfg-qinfo" style="margin:6px 0 0"></p></div>';
   return h;
 }
 
@@ -2753,6 +2791,8 @@ function cfgStringAdd(){
   if (v === k) { toast('النص الجديد هو هو الأصلى — لا يوجد تغيير', true); return; }
   var base = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
   var over = S.cfg.doc.strings || {};
+  var isNotify = NOTIFY_STRINGS.some(function(x){ return x[0] === k; });
+  if (isNotify) { toast('ده نص إشعار — عدّله من كارت «نصوص الإشعارات»', true); return; }
   if (over[k]) {
     toast('النص ده موجود في القايمة — عدّله من خانته', true);
     return;
@@ -2808,8 +2848,20 @@ function cfgOpts(pairs, value){
   }).join('');
 }
 
+/* القوايم الافتراضية بتتبع الموجود فعلاً: اللي اتشال أو اتقفل ما ينفعش يبقى هو الافتراضى */
+function cfgAvailOpts(key, fallbackPairs, current){
+  var doc = (S.cfg && S.cfg.doc) || {};
+  var list = Array.isArray(doc[key]) ? doc[key].filter(function(e){ return e && e.id && e.on !== false; }) : [];
+  var pairs = list.length ? list.map(function(e){ return [String(e.id), String(e.label || e.id)]; }) : fallbackPairs.slice();
+  if (!pairs.length) pairs = fallbackPairs.slice();
+  var has = pairs.some(function(p){ return p[0] === current; });
+  return { pairs: pairs, value: has ? current : pairs[0][0] };
+}
+
 function cfgDefaultsCard(){
   var f = cfgDef();
+  var papO = cfgAvailOpts('papers', CFG_PAPERS, f.mushaf_paper);
+  var tafO = cfgAvailOpts('tafsir', CFG_TAFSIR, f.tafsir_slug);
   var h = '<div class="card" id="cfgsec-prayer"><h3>افتراضيات الصلاة</h3>' +
     '<p class="mut">دي الافتراضيات لأي مستخدم لسه مظبطش حاجة بنفسه. اللي المستخدم غيّره بنفسه ما بيتغيّرش عليه.</p>' +
     '<div class="row"><div class="grow"><label for="d-method">طريقة حساب المواقيت</label><select id="d-method">' + cfgOpts(CFG_METHODS, f.calc_method) + '</select></div>' +
@@ -2824,11 +2876,11 @@ function cfgDefaultsCard(){
     }).join('') + '</div></div>';
 
   h += '<div class="card" id="cfgsec-qurandefaults"><h3>افتراضيات القرآن</h3>' +
-    '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(CFG_PAPERS, f.mushaf_paper) + '</select></div></div>' +
+    '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(papO.pairs, papO.value) + '</select></div></div>' +
     '<div class="row"><div class="grow"><label for="d-qfont">حجم خط المصحف</label><input id="d-qfont" type="number" min="15" max="40" value="' + f.quran_font_size + '"></div>' +
     '<div class="grow"><label for="d-qfont2">خط المصحف الافتراضي</label><select id="d-qfont2">' + cfgOpts(CFG_FONTS, f.mushaf_font || 'kfgqpc') + '</select></div></div>' +
     '<p class="mut">الخط ده هو اللي بيتكتب بيه المصحف لأي مستخدم لسه مختارش. لو المستخدم غيّره من التطبيق، اختياره هو اللي يمشي.</p>' +
-    '<div class="row"><div class="grow"><label for="d-tafsir">التفسير الافتراضي</label><select id="d-tafsir">' + cfgOpts(CFG_TAFSIR, f.tafsir_slug) + '</select></div></div>' +
+    '<div class="row"><div class="grow"><label for="d-tafsir">التفسير الافتراضي</label><select id="d-tafsir">' + cfgOpts(tafO.pairs, tafO.value) + '</select></div></div>' +
     '<div class="row"><div class="grow"><label for="d-libfont">حجم خط المكتبة</label><input id="d-libfont" type="number" min="14" max="30" value="' + f.library_font_size + '"></div>' +
     '<div class="grow"><label for="d-hadfont">حجم خط الحديث</label><input id="d-hadfont" type="number" min="15" max="26" value="' + f.hadith_font_size + '"></div></div>' +
     '<div class="row"><div class="grow"><label for="d-tafsize">حجم خط التفسير</label><input id="d-tafsize" type="number" min="14" max="30" value="' + f.tafsir_font_size + '"></div>' +
@@ -2876,16 +2928,38 @@ function adhanDefaultId(){
   var ok = ADHAN_BUILTIN.some(function(v){ return v[0] === id; });
   return ok ? id : 'qatami';
 }
+/* ملفات التكبير المتاحة جوه التطبيق (res/raw) — أسماء موارد بس، مفيش مسارات ولا لينكات */
+var ADHAN_TAKBIR_RAW = [
+  ['reminder_takbir', 'مقطع التكبير العام'],
+  ['adhan_qatami', 'القطامي'],
+  ['adhan_ali', 'علي محمود'],
+  ['adhan_ghamdi', 'سعد الغامدي'],
+  ['adhan_tobar', 'نصر الدين طوبار'],
+  ['adhan_haram', 'أذان الحرم المكي'],
+  ['adhan_doha', 'أذان الدوحة']
+];
+function adhanTakbirMap(){
+  var raw = (S.prefsCur && S.prefsCur.adhan_takbir) || '';
+  var m = {};
+  try { m = raw ? (JSON.parse(raw) || {}) : {}; } catch (e) { m = {}; }
+  return (m && typeof m === 'object') ? m : {};
+}
 function adhanVoicesCard(){
   var def = adhanDefaultId();
+  var tk = adhanTakbirMap();
   var h = '<p class="mut">الأصوات دى مدمجة جوه التطبيق (مفيش لينكات). اختار الصوت الافتراضى اللى يظهر أول اختيار للمستخدم الجديد — واللى المستخدم غيّره بنفسه ما بيتغيّرش عليه.</p>';
   ADHAN_BUILTIN.forEach(function(v){
-    h += '<div class="row" style="margin:5px 0">' +
+    var cur = String(tk[v[0]] || '');
+    var known = !cur || ADHAN_TAKBIR_RAW.some(function(r){ return r[0] === cur; });
+    h += '<div class="row" style="margin:5px 0;flex-wrap:wrap">' +
       '<label class="row" style="margin:0;font-weight:400"><input type="radio" name="av-def" data-act="av-def" value="' + esc(v[0]) + '"' + (def === v[0] ? ' checked' : '') + '> افتراضى</label>' +
       '<div class="grow"><b>' + esc(v[1]) + '</b></div>' +
-      '<span class="pill">مدمج</span></div>';
+      '<div style="min-width:190px"><select data-takbir="' + esc(v[0]) + '"><option value="">مقطع التكبير: تلقائى (من الأذان)</option>' +
+        ADHAN_TAKBIR_RAW.map(function(r){ return '<option value="' + esc(r[0]) + '"' + (cur === r[0] ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') +
+        (known ? '' : '<option value="' + esc(cur) + '" selected>' + esc(cur) + ' (مش مدمج)</option>') +
+      '</select></div></div>';
   });
-  h += '<p class="mut" style="margin:10px 0 0">الاختيار بيتحفظ مع «حفظ ونشر للتطبيق».</p>';
+  h += '<p class="mut" style="margin:10px 0 0">«مقطع التكبير» هو اللى بيتشغّل لما المستخدم يختار «تكبير فقط» مع الشيخ ده. الاختيار بيتحفظ مع «حفظ ونشر للتطبيق».</p>';
   return h;
 }
 
@@ -3296,8 +3370,6 @@ function renderConfig(){
     '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + ((d.app.updatePrompt || 'on') !== 'off' ? ' checked' : '') + '> إظهار تنبيه التحديث عند فتح التطبيق (اقفل العلامة = لا يوجد تنبيه يظهر للمستخدمين)</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upbtn" type="checkbox"' + ((d.app.updateButton || 'on') !== 'off' ? ' checked' : '') + '> إظهار زرار «تحديث التطبيق» في الإعدادات</label>' +
     '<label class="row" style="font-weight:400;margin-top:8px"><input id="cfg-upauto" type="checkbox"' + ((d.app.updateAuto || 'manual') === 'auto' ? ' checked' : '') + '> يبحث عن تحديث أول ما التطبيق يفتح</label>' +
-    '<label class="row" style="font-weight:400"><input id="cfg-upbtn" type="checkbox"' + (d.app.updateButton ? ' checked' : '') + '> إظهار زرار التحديث للمستخدم</label>' +
-    '<label class="row" style="font-weight:400"><input id="cfg-upprompt" type="checkbox"' + (d.app.updatePrompt ? ' checked' : '') + '> إظهار رسالة التحديث الإجبارى</label>' +
     '<p class="mut">الإصدار المنشور على GitHub دلوقتى: <b>' + ((S.site && S.site.version) ? esc(arNum(S.site.version)) : 'مش معروف') + '</b>. لو سبت الخانتين فاضيين، التطبيق هياخد اللينك ورقم الإصدار من GitHub لوحده.</p>' +
     '<label for="cfg-upurl">لينك تحميل التحديث (فاضي = من GitHub)</label><input id="cfg-upurl" dir="ltr" placeholder="سيبه فاضي — من GitHub" value="' + esc(d.app.downloadUrl || '') + '">' +
     '<label for="cfg-upver">رقم الإصدار اللي التطبيق يقارن بيه (فاضي = من GitHub)</label><input id="cfg-upver" dir="ltr" placeholder="سيبه فاضي — من GitHub" value="' + esc(d.app.versionLabel || '') + '">' +
@@ -3492,10 +3564,6 @@ function cfgCollect(){
   if (upbtn) S.cfg.doc.app.updateButton = upbtn.checked ? 'on' : 'off';
   var upauto = document.getElementById('cfg-upauto');
   if (upauto) S.cfg.doc.app.updateAuto = upauto.checked ? 'auto' : 'manual';
-  var upbtn = document.getElementById('cfg-upbtn');
-  if (upbtn) S.cfg.doc.app.updateButton = !!upbtn.checked;
-  var upprompt = document.getElementById('cfg-upprompt');
-  if (upprompt) S.cfg.doc.app.updatePrompt = !!upprompt.checked;
   var upurl = document.getElementById('cfg-upurl');
   if (upurl) S.cfg.doc.app.downloadUrl = upurl.value.trim();
   var upver = document.getElementById('cfg-upver');
@@ -3644,10 +3712,11 @@ function cfgCollect(){
   }
   // كارت نصوص الواجهة لازم يكون ظاهر في الصفحة، وإلا الجمع بيمسح كل النصوص المحفوظة
   if (document.getElementById('cfgsec-strings')) {
-    var strings = {};
+    // بنبدأ من المحفوظ: أى نص مش ظاهر في الصفحة بيفضل زى ما هو
+    var strings = Object.assign({}, S.cfg.doc.strings || {});
     Array.prototype.forEach.call(document.querySelectorAll('[data-str]'), function(el){
       var key = el.getAttribute('data-str'), v = el.value.trim();
-      if (v && v !== key) strings[key] = v;
+      if (v && v !== key) strings[key] = v; else delete strings[key];
     });
     S.cfg.doc.strings = strings;
   }
@@ -3868,6 +3937,30 @@ function cfgSearchRun(q){
   NOTIFY_STRINGS.forEach(function(x){ if (String(x[0]).indexOf(q) >= 0 || String(x[1]).indexOf(q) >= 0) ids.push('nav-notifytexts'); });
   CFG_FEATURES.forEach(function(f){ if (String(f[1]).indexOf(q) >= 0) ids.push('nav-features'); });
   CFG_GOV.forEach(function(g){ if (String(g).indexOf(q) >= 0) ids.push('nav-gov'); });
+  // عناوين الحقول وأسماء المحطات والبودكاست والكتب
+  PREF_FIELDS.forEach(function(g){
+    if (String(g[0]).indexOf(q) >= 0) ids.push('nav-prefs');
+    g[1].forEach(function(f){ if (String(f[1]).indexOf(q) >= 0) ids.push('nav-prefs'); });
+  });
+  (function(){
+    var doc = (S.cfg && S.cfg.doc) || {};
+    function scan(key, navId, fields){
+      var list = Array.isArray(doc[key]) ? doc[key] : [];
+      list.forEach(function(e){
+        if (!e) return;
+        var hay = fields.map(function(f){ return String(e[f] || ''); }).join(' ');
+        if (hay && hay.indexOf(q) >= 0) ids.push(navId);
+      });
+    }
+    scan('stations', 'nav-radio', ['name','id']);
+    scan('podcasts', 'nav-podcast', ['name','title','id']);
+    scan('hadith', 'nav-hadith', ['label','key']);
+    scan('tafsir', 'nav-tafsir', ['label','id']);
+    scan('papers', 'nav-papers', ['label','id']);
+    scan('mushaf_editions', 'nav-quran', ['name','id']);
+    Object.keys(S.libBaseNames || {}).forEach(function(k){ if (String(S.libBaseNames[k]).indexOf(q) >= 0) ids.push('nav-library'); });
+    Object.keys(S.libNames || {}).forEach(function(k){ if (String(S.libNames[k]).indexOf(q) >= 0) ids.push('nav-library'); });
+  })();
   ids = ids.filter(function(v, i){ return ids.indexOf(v) === i; }).slice(0, 8);
   var secs = ids.map(function(id){ var n = PANEL_NAV.filter(function(x){ return x[0] === id; })[0]; return n || [id, id]; });
   var baseKeys = Array.isArray(S.cfg.strings) ? S.cfg.strings : [];
@@ -4105,7 +4198,7 @@ function renderLibrary(){
   S.libSeen = true;
   var h = '';
   h += '<div class="card" id="cfgsec-libone"><h3>المكتبة</h3>' +
-    '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيشيل (وترجّعه من «محذوفة» تحت). الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
+    '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيخفي الكتاب من التطبيق (وترجّعه من «محذوفة» تحت). الملف نفسه بيفضل على السيرفر لحد ما تدوس «امسح الملف». الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
     '<div id="lib-tree">' + libTreeHtml() + '</div>' +
     '<div id="lib-gone">' + libGoneHtml() + '</div>' +
     libAddSectionHtml() +
@@ -4787,11 +4880,24 @@ document.addEventListener('click', function(ev){
     S.libGone = (S.libGone || []).filter(function(x){ return String(x) !== rid; });
     return libRowsRender();
   }
+  if (a === 'lib-gone-purge') {
+    var gid = String(t.dataset.id || '');
+    if (!gid) return;
+    if (!window.confirm('تمسح ملف الكتاب من التخزين نهائيًا؟\n\nالكتاب مش هيظهر في التطبيق، والملف نفسه هيتشال من السيرفر — مش هينفع ترجّعه.')) return;
+    return guard(fetch(API + '/storage/v1/object/content/library/' + encodeURIComponent(gid) + '.json', {
+      method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }
+    }).then(function(r){
+      if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status);
+      toast('الملف اتمسح من التخزين ✓');
+    })).catch(function(e){ toast('ماحصلش: ' + ((e && e.message) || 'خطأ'), true); });
+  }
   if (a === 'lib-del') {
     libRowsSync();
     var did = String(t.dataset.id || '');
     S.libGone = (S.libGone || []).concat([did]);
-    return libRowsRender();
+    libRowsRender();
+    toast('اتشال من القايمة — اضغط «حفظ ونشر للتطبيق» عشان يتمسح من التطبيق');
+    return;
   }
   if (a === 'cfg-reload') { S.cfg = null; return loadConfig(); }
   if (a === 'av-def') { S.voiceDefault = String(t.value || ''); return; }
@@ -4986,6 +5092,7 @@ document.addEventListener('click', function(ev){
   if (a === 'files-copy') { return filesCopy(t.dataset.p); }
   if (a === 'files-del') { return filesDelete(t.dataset.p); }
   if (a === 'str-add') { return cfgStringAdd(); }
+  if (a === 'str-more') { S.cfg.strAll = true; S.keepScroll = true; return renderConfig(); }
   if (a === 'str-del') { return cfgStringDel(t.dataset.k); }
   if (a === 'files-goto') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
   if (a === 'acat-toggle') {
@@ -5554,6 +5661,13 @@ function loadSite(){
           if (rj.url) S.site.url = rj.url;
           if (rj.lastUpdated) S.site.lastUpdated = rj.lastUpdated;
           if (rj.releasePage) S.site.releasePage = rj.releasePage;
+          if (rj.sha256) S.site.sha256 = rj.sha256;
+          if (Array.isArray(rj.patches)) S.site.patches = rj.patches;
+          if (rj.patchUrl) S.site.patchUrl = rj.patchUrl;
+          if (rj.patchFrom) S.site.patchFrom = rj.patchFrom;
+          if (rj.patchSizeMb) S.site.patchSizeMb = rj.patchSizeMb;
+          if (rj.patchSha256) S.site.patchSha256 = rj.patchSha256;
+          if (rj.sizeBytes) S.site.sizeBytes = rj.sizeBytes;
           if (S.tab === 'site') renderSite();
         }
         // بعد الرسم: نجيب آخر إصدار من GitHub ونحدّث القيم تلقائيًا
@@ -5578,7 +5692,7 @@ function loadSite(){
 function siteVal(k, d){ var v = S.site[k]; return (v === undefined || v === null || v === '') ? (d || '') : v; }
 function renderSite(){
   var h = '<div class="card"><h2>الموقع</h2>' +
-    '<p class="mut">اللي هنا بيظهر على صفحة الموقع (نفس الصفحة اللي فيها زرار التحميل) من غير ما نعمل نسخة جديدة. الصفحة بتقرا القيم دي أول ما تفتح، ولو النت قطع بتفضل على آخر قيم متسجلة.</p></div>';
+    '<p class="mut">اللي هنا بيظهر على صفحة التحميل: العنوان والوصف ونص الزرار، من غير ما نعمل نسخة جديدة. الصفحة بتقرا القيم دي أول ما تفتح، ولو النت قطع بتفضل على آخر قيم متسجلة. الرئيسية فيها زرار التحميل ورقم الإصدار بس.</p></div>';
   h += '<div class="card"><h3>آخر إصدار</h3>' +
     '<p class="mut">القيم دى بتتجاب تلقائيًا من آخر إصدار على GitHub وقت فتح اللوحة — مش بتتكتب بالإيد.</p>' +
     '<div class="kvrow">' +
@@ -5868,7 +5982,14 @@ function saveSite(){
   var o = {
     version: S.site.version || '',
     sizeMb: S.site.sizeMb || '',
+    sizeBytes: S.site.sizeBytes || 0,
     url: S.site.url || '',
+    sha256: S.site.sha256 || '',
+    patches: Array.isArray(S.site.patches) ? S.site.patches : [],
+    patchUrl: S.site.patchUrl || '',
+    patchFrom: S.site.patchFrom || '',
+    patchSizeMb: S.site.patchSizeMb || '',
+    patchSha256: S.site.patchSha256 || '',
     lastUpdated: S.site.lastUpdated || '',
     releasePage: S.site.releasePage || '',
     title: v('st-title'),
