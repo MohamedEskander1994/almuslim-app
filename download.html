@@ -6,8 +6,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المُسْلِم — تطبيق الأندرويد</title>
-<link rel="manifest" href="site.webmanifest?v=2">
-<meta name="description" content="تطبيق المُسْلِم: مواقيت الصلاة والقبلة، المصحف كامل مع التفسير والتلاوات، الأذكار، المسبحة، التسميع، والمكتبة — يعمل بدون إنترنت.">
+<link rel="manifest" href="manifest-app.webmanifest?v=2">
+<meta name="description" content="تطبيق المُسْلِم: مواقيت الصلاة والقبلة، المصحف كامل مع التفسير، الأذكار، المسبحة، التسميع، والمكتبة — يعمل بدون إنترنت.">
 <meta name="theme-color" content="#070c17">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="المُسْلِم">
@@ -108,7 +108,6 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
     if (o.title) set('dl-title', o.title);
     if (o.subtitle) set('dl-sub', o.subtitle);
     if (o.buttonLabel) set('dl-label', o.buttonLabel);
-    if (o.lastUpdated) set('dl-updated', o.lastUpdated);
   }
   // ١) ملف الإصدار من نفس الموقع — بيتطلب بلا كاش
   fetch('release.json?_=' + Date.now(), { cache: 'no-store' })
@@ -121,7 +120,6 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
         if (a && o.url) a.href = o.url;
         if (o.sizeMb) set('dl-size', o.sizeMb);
       }
-      if (o.lastUpdated) set('dl-updated', o.lastUpdated);
     })
     .catch(function(){})
     // ٢) إعدادات اللوحة: بتغلب بس لو أحدث من اللى ظاهر
