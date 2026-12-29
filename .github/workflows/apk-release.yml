@@ -1,8 +1,12 @@
 name: apk-release
-# اتقفل النشر الأوتوماتيك مؤقتًا: المسار بيقرا طلب رفع من app_settings بالمفتاح العلنى
-# وبينشر release بصلاحية contents: write. لازم التأكد من RLS الأول، وبعدها يرجع
-# يدوى من Actions → apk-release → Run workflow.
+# النشر التلقائى للتحديث اللى بيترفع من لوحة التحكم:
+# اللوحة بترفع الـAPK على أجزاء فى bucket «content/apk-pending» وبتسجّل طلب فى
+# app_settings (المفتاح apk_upload_request). الـworkflow ده بيشوف الطلب كل ربع ساعة،
+# بينشئ الإصدار (APK + patch)، بيكتب release.json بالقيم الحقيقية، بيحدّث صفحات
+# الموقع، وبيكوميت. مفيش طلب = مفيش شغل (NO_REQUEST) وبس.
 on:
+  schedule:
+    - cron: '*/15 * * * *'
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -14,68 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: جمع الأجزاء ونشر الإصدار
+      - name: نشر الإصدار وتحديث الموقع
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SB: https://syxjciwipyirpflovljv.supabase.co
           SB_KEY: sb_publishable_4z61UsGfbA1NZMWcDaPipQ_d_6jrpi-
         run: |
           set -euo pipefail
-          REQ=$(curl -s "$SB/rest/v1/app_settings?select=value&key=eq.apk_upload_request" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY")
-          echo "$REQ" | head -c 400
-          python3 - "$REQ" <<'PY'
-          import json,sys,os,subprocess,urllib.request
-          rows=json.loads(sys.argv[1] or "[]")
-          if not rows:
-              print("NO_REQUEST"); sys.exit(0)
-          req=json.loads(rows[0]["value"])
-          rid=req["id"]; parts=int(req["parts"]); name=req.get("name") or "almuslim.apk"
-          version=str(req.get("version") or "").strip()
-          size=int(req.get("size") or 0)
-          if not version:
-              print("NO_VERSION"); sys.exit(1)
-          # حماية: نتجاهل أى إصدار أقدم من آخر إصدار منشور
-          import json as _j, subprocess as _sp
-          try:
-              rel=_j.loads(_sp.check_output(["gh","release","list","--json","tagName","--limit","30"]).decode())
-              def _num(v):
-                  return tuple(int(x) for x in v.lstrip("vV").split(".") if x.isdigit())
-              latest=max((_num(r["tagName"]) for r in rel if r.get("tagName","").startswith("v")), default=())
-              if latest and _num(version) <= latest:
-                  print("SKIP older than latest", latest); sys.exit(0)
-          except Exception as ex:
-              print("guard skipped:", ex)
-          out="/tmp/upload.apk"
-          with open(out,"wb") as f:
-              for i in range(1,parts+1):
-                  url=os.environ["SB"]+"/storage/v1/object/content/apk-pending/"+rid+"/part-%03d"%i
-                  r=urllib.request.Request(url, headers={"apikey":os.environ["SB_KEY"],"Authorization":"Bearer "+os.environ["SB_KEY"]})
-                  with urllib.request.urlopen(r) as resp:
-                      f.write(resp.read())
-          got=os.path.getsize(out)
-          print("SIZE",got,"EXPECTED",size)
-          if size and got!=size:
-              raise SystemExit("size mismatch")
-          tag="v"+version
-          subprocess.run(["gh","release","create",tag,out+"#almuslim-"+version+".apk",
-                          "--title",version,"--notes","تحديث مرفوع من لوحة التحكم.","--latest"],check=True)
-          print("RELEASED",tag)
-          # تحديث تفاضلى: patch بين آخر إصدار قبل الجديد والجديد، يتنشر جنب الـAPK
-          try:
-              rels=_j.loads(_sp.check_output(["gh","release","list","--json","tagName","--limit","30"]).decode())
-              prev=[r["tagName"] for r in rels if r["tagName"].startswith("v") and r["tagName"]!=tag]
-              prev=sorted(prev,key=_num)[-1] if prev else ""
-              if prev:
-                  import tempfile, hashlib
-                  pdir=tempfile.mkdtemp()
-                  _sp.run(["gh","release","download",prev,"-p","*.apk","-D",pdir],check=True)
-                  oldapk=[os.path.join(pdir,f) for f in os.listdir(pdir) if f.endswith(".apk")][0]
-                  patch=os.path.join(pdir,"almuslim-%s.patch"%version)
-                  _sp.run(["python3","tools/apk-delta.py",oldapk,out,patch],check=True)
-                  _sp.run(["gh","release","upload",tag,patch,"--clobber"],check=True)
-                  print("PATCH",patch,"from",prev,"size",os.path.getsize(patch))
-                  print("SHA256_NEW",hashlib.sha256(open(out,"rb").read()).hexdigest())
-                  print("PATCH_FROM",prev.lstrip("v"))
-          except Exception as ex:
-              print("patch skipped:", ex)
-          PY
+          python3 tools/publish-release.py
