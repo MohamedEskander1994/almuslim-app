@@ -628,6 +628,7 @@ var PANEL_NAV = [
   ['nav-adhanvoices','أصوات الأذان','config','adhanvoices','cfgsec-adhanvoices'],
   ['nav-library','المكتبة','library','',''],
   ['nav-hadith','الحديث','config','hadith','cfgsec-hadith'],
+  ['nav-sheikhs','الشيوخ (الصوتيات)','config','sheikhs','cfgsec-sheikhs'],
   ['nav-podcast','البودكاست','config','podcasts','cfgsec-podcasts'],
   ['nav-radio','الإذاعة','config','radio','cfgsec-radio'],
   ['nav-more','المزيد','config','more','cfgsec-more'],
@@ -667,7 +668,7 @@ var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-more','nav-tasmee','nav-khatma']],
-  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-podcast','nav-radio','nav-files']],
+  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-sheikhs','nav-podcast','nav-radio','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
@@ -1897,6 +1898,12 @@ function collectPrefs(){
 function cfgDocOut(doc){
   var out = {};
   Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books') out[k] = doc[k]; });
+  // حقول مش مستخدمة فى أى شاشة: بتتشال من المستند نهائي عشان ميبقاش فيه لبس
+  delete out.reciters;
+  if (out.qibla && typeof out.qibla === 'object') {
+    delete out.qibla.show_calibrate; delete out.qibla.show_hint; delete out.qibla.show_button_text;
+  }
+  if (out.app && typeof out.app === 'object') { delete out.app.qiblaNote; delete out.app.qiblaButton; }
   return JSON.stringify(out);
 }
 
@@ -2417,12 +2424,9 @@ function cfgNormalize(doc){
         glow: q.glow !== false,
         tick: q.tick !== false,
         vibrate: q.vibrate !== false,
-        show_calibrate: q.show_calibrate !== false,
         show_circle: (q.show_circle === undefined || q.show_circle === null)
           ? ((doc.app && doc.app.qibla) !== 'off')
           : q.show_circle !== false,
-        show_hint: q.show_hint !== false,
-        show_button_text: q.show_button_text !== false,
         show_info: q.show_info !== false,
         tolerance: tn === '' ? '' : String(tn)
       };
@@ -2450,8 +2454,6 @@ function cfgNormalize(doc){
       versionLabel: String(app.versionLabel || '').trim(),
       // القبلة والدرايف والمزامنة: كانت بتتمسح من المستند عند أى حفظ فترجع مفتوحة
       qibla: (app.qibla === 'off') ? 'off' : 'on',
-      qiblaNote: (app.qiblaNote === undefined || app.qiblaNote === null) ? '' : String(app.qiblaNote).trim(),
-      qiblaButton: (app.qiblaButton === undefined || app.qiblaButton === null) ? '' : String(app.qiblaButton).trim(),
       drive: (app.drive === 'off') ? 'off' : 'on',
       driveNote: (app.driveNote === undefined || app.driveNote === null) ? '' : String(app.driveNote).trim(),
       cloud: (app.cloud === 'off') ? 'off' : 'on',
@@ -2479,6 +2481,7 @@ function cfgNormalize(doc){
     hadith_books: Array.isArray(doc.hadith_books) ? doc.hadith_books : undefined,
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
+    sheikhs: cfgSheikhs(doc),
     podcasts: cfgPodcasts(doc),
     strings: (doc.strings && typeof doc.strings === 'object') ? doc.strings : {},
     theme: cfgTheme(doc),
@@ -2584,6 +2587,21 @@ function cfgHadith(doc){
     if (!out.some(function(o){ return o.key === h[0]; })) out.push({ key: h[0], label: h[1], on: true });
   });
   return out;
+}
+
+/* شيوخ «الصوتيات»: الاسم + لينك مجلد السورات + الحجم بالبايت + الظهور */
+function cfgSheikhs(doc){
+  var src = Array.isArray(doc && doc.sheikhs) ? doc.sheikhs : [];
+  return src.map(function(e, i){
+    if (!e || !String(e.server || '').trim()) return null;
+    return {
+      id: String(e.id || ('s' + i)).trim(),
+      name: String(e.name || '').trim() || ('شيخ ' + (i + 1)),
+      server: String(e.server).trim(),
+      bytes: Number(e.bytes) || 0,
+      on: e.on !== false
+    };
+  }).filter(Boolean);
 }
 
 function cfgStations(doc){
@@ -2942,6 +2960,7 @@ function cfgDefaultsCard(){
   h += cfgAdhkarCard();
   h += cfgStationsCard();
   h += cfgPodcastsCard();
+  h += cfgSheikhsCard();
   h += cfgSurahsCard();
   return h;
 }
@@ -3065,6 +3084,45 @@ function hadithBooksSave(){
       return r;
     });
   });
+}
+
+function shSync(){
+  var rows = document.querySelectorAll('[data-shrow]');
+  if (!rows.length) return;
+  var out = [];
+  Array.prototype.forEach.call(rows, function(r, i){
+    function v(f){ var el = r.querySelector('[data-sh="' + f + '"]'); return el ? String(el.value || '').trim() : ''; }
+    var onEl = r.querySelector('[data-sh="on"]');
+    var server = v('server');
+    if (!server) return;
+    out.push({
+      id: v('id') || ('s' + i),
+      name: v('name') || ('شيخ ' + (i + 1)),
+      server: server,
+      bytes: Math.max(0, parseInt(v('bytes'), 10) || 0),
+      on: onEl ? !!onEl.checked : true
+    });
+  });
+  S.cfg.doc.sheikhs = out;
+}
+
+function cfgSheikhsCard(){
+  var list = Array.isArray(S.cfg.doc.sheikhs) ? S.cfg.doc.sheikhs : [];
+  var h = '<div class="card" id="cfgsec-sheikhs"><h3>الشيوخ (الصوتيات)</h3>' +
+    '<p class="mut">كل شيخ صف: الاسم، ولينك مجلد سوراته، وحجم القرآن كامل بالبايت، و«ظاهر». القايمة دى هى اللى التطبيق بيعرضها — لو فاضية بيرجع للمضمّنين.</p>';
+  if (!list.length) h += '<p class="mut">مفيش شيوخ مخصصين — التطبيق بيعرض المضمّنين.</p>';
+  list.forEach(function(sh, i){
+    h += '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-shrow="' + i + '">' +
+      '<div class="row"><div class="grow"><label>الاسم</label><input data-sh="name" value="' + esc(sh.name || '') + '"></div>' +
+      '<div style="max-width:120px;align-self:flex-end"><label class="row" style="font-weight:400"><input type="checkbox" data-sh="on"' + (sh.on !== false ? ' checked' : '') + '> ظاهر</label></div></div>' +
+      '<label>لينك مجلد السورات</label><input dir="ltr" data-sh="server" value="' + esc(sh.server || '') + '" placeholder="https://cdn.mp3quran.net/audio/…/r1/">' +
+      '<div class="row"><div class="grow"><label>الحجم بالبايت</label><input type="number" min="0" step="1" dir="ltr" data-sh="bytes" value="' + (Number(sh.bytes) || 0) + '"></div>' +
+      '<div class="grow" style="max-width:150px"><label>المعرّف</label><input dir="ltr" data-sh="id" value="' + esc(sh.id || '') + '"></div></div>' +
+      '<p style="margin:6px 0 0"><button class="b bad sm" type="button" data-act="sh-del" data-i="' + i + '">حذف الشيخ</button></p></div>';
+  });
+  h += '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="sh-add">+ أضف شيخ</button></p>' +
+    '<p class="mut" style="margin:6px 0 0">المعرّف بيتولّد لو سيبته فاضي. الحجم رقم بالبايت (مش ميجا).</p></div>';
+  return h;
 }
 
 function cfgStationsCard(){
@@ -3563,6 +3621,7 @@ function renderConfig(){
 
 function cfgCollect(){
   try { if (typeof libTafsirCollect === 'function') libTafsirCollect(); } catch (e) {}
+  try { if (document.querySelector('[data-shrow]')) shSync(); } catch (e) {}
   Array.prototype.forEach.call(document.querySelectorAll('[data-cfg]'), function(row){
     var kind = row.getAttribute('data-cfg'), i = Number(row.getAttribute('data-i'));
     var list = cfgListOf(kind);
@@ -3611,22 +3670,13 @@ function cfgCollect(){
   var qibOn = document.getElementById('qib-on');
   if (qibOn) {
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
-    var qibNoteEl = document.getElementById('qib-note');
-    if (qibNoteEl) S.cfg.doc.app.qiblaNote = (qibNoteEl.value || '').trim();
-    var qibBtnEl = document.getElementById('qib-btn');
-    if (qibBtnEl) S.cfg.doc.app.qiblaButton = (qibBtnEl.value || '').trim();
     var qibTol = String((document.getElementById('qib-tol') || {}).value || '').replace(/[^0-9]/g, '');
     function qibChk(id){ return !!(document.getElementById(id) || {}).checked; }
-    // الحقول اللى مالهاش خانة (show_calibrate/show_hint/show_button_text) بتفضل بقيمتها المحفوظة
-    var prevQ = (S.cfg.doc.qibla && typeof S.cfg.doc.qibla === 'object') ? S.cfg.doc.qibla : {};
     S.cfg.doc.qibla = {
       glow: qibChk('qib-glow'),
       tick: qibChk('qib-tick'),
       vibrate: qibChk('qib-vib'),
-      show_calibrate: prevQ.show_calibrate !== false,
       show_circle: qibOn.checked,
-      show_hint: prevQ.show_hint !== false,
-      show_button_text: prevQ.show_button_text !== false,
       show_info: qibChk('qib-info'),
       tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : '3'
     };
@@ -5138,6 +5188,17 @@ document.addEventListener('click', function(ev){
   if (a === 'files-copy') { return filesCopy(t.dataset.p); }
   if (a === 'files-del') { return filesDelete(t.dataset.p); }
   if (a === 'str-add') { return cfgStringAdd(); }
+  if (a === 'sh-add') {
+    try { shSync(); } catch (e) {}
+    S.cfg.doc.sheikhs = (S.cfg.doc.sheikhs || []).concat([{ id: 's' + Date.now(), name: '', server: '', bytes: 0, on: true }]);
+    S.keepScroll = true; return renderConfig();
+  }
+  if (a === 'sh-del') {
+    try { shSync(); } catch (e) {}
+    var shi = Number(t.dataset.i);
+    if (S.cfg.doc.sheikhs && S.cfg.doc.sheikhs[shi]) S.cfg.doc.sheikhs.splice(shi, 1);
+    S.keepScroll = true; return renderConfig();
+  }
   if (a === 'str-more') { S.cfg.strAll = true; S.keepScroll = true; return renderConfig(); }
   if (a === 'str-del') { return cfgStringDel(t.dataset.k); }
   if (a === 'files-goto') { S.files = S.files || {}; S.files.folder = t.dataset.f; return goNav('nav-files'); }
