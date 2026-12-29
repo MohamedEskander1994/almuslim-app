@@ -5708,11 +5708,13 @@ function renderSite(){
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
-    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ربع ساعة وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم.</p>' +
+    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «شغّل النشر فورًا» بعد الرفع ودوس Run workflow.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
-    '<p><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button> <span class="mut" id="apk-state"></span></p>' +
+    '<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button>' +
+    '<a class="b sec" href="' + RELEASE_WORKFLOW_URL + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px">شغّل النشر فورًا</a>' +
+    ' <span class="mut" id="apk-state"></span></p>' +
     '<div id="apk-pending" style="display:none;margin-top:8px"><p class="mut" id="apk-pending-txt"></p>' +
     '<p><button class="b sec sm" type="button" data-act="apk-clean">تنظيف الرفع المعلق</button></p></div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
@@ -5753,6 +5755,16 @@ function apkProgress(pct, txt){
   box.style.display = pct == null ? 'none' : 'block';
   if (pct != null && bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
   if (lab) lab.textContent = txt || '';
+}
+var RELEASE_WORKFLOW_URL = 'https://github.com/MohamedEskander1994/almuslim-app/actions/workflows/apk-release.yml';
+/* طلب نشر فورى (dispatch): محتاج نقطة نهاية على السيرفر بتحمل توكن GitHub — التوكن عمره ما يتحط فى الصفحة */
+async function apkDispatch(ver){
+  var url = String(((window.APP_CONFIG || {}).DISPATCH_URL) || '').trim();
+  if (!url) return false;
+  try {
+    var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: String(ver || '') }) });
+    return !!r.ok;
+  } catch (e) { return false; }
 }
 function apkBusy(on){
   var b = document.getElementById('apk-btn'), p = document.querySelector('[data-act="apk-pick"]');
@@ -5896,7 +5908,10 @@ async function apkUpload(){
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
     // rest() بترجع null لما الرد 204 (return=minimal)، وبترمى استثناء لو السيرفر رفض
     await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
-    toast('اترفع — الإصدار بيظهر خلال ربع ساعة تقريبًا');
+    var sent = await apkDispatch(ver);
+    toast(sent
+      ? 'اترفع ✓ — طلبنا النشر دلوقتي، الإصدار بيظهر خلال دقيقة'
+      : 'اترفع ✓ — الإصدار بيظهر خلال ٥ دقايق، أو دوس «شغّل النشر فورًا» وينشر على طول');
     apkBusy(false);
     apkStateSet(null);
     apkPoll(id, ver, parts);

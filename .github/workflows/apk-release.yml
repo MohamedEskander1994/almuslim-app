@@ -1,13 +1,11 @@
 name: apk-release
 # النشر التلقائى للتحديث اللى بيترفع من لوحة التحكم:
 # اللوحة بترفع الـAPK على أجزاء فى bucket «content/apk-pending» وبتسجّل طلب فى
-# app_settings (المفتاح apk_upload_request). الـworkflow ده بيشوف الطلب كل ربع ساعة،
+# app_settings (المفتاح apk_upload_request). الـworkflow ده بيشوف الطلب كل ٥ دقايق،
 # بينشئ الإصدار (APK + patch)، بيكتب release.json بالقيم الحقيقية، بيحدّث صفحات
 # الموقع، وبيكوميت. مفيش طلب = مفيش شغل (NO_REQUEST) وبس.
 on:
   schedule:
-    # كل ٥ دقايق بدل ربع ساعة: الـrelease.json بيتكتب فى نفس تشغيل النشر، والفارق الوحيد
-    # اللى المستخدم كان بيشوفه هو استنى الـcron — قلّلناه لأقصى حد مسموح عند جيتهاب.
     - cron: '*/5 * * * *'
   workflow_dispatch: {}
 permissions:
