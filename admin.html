@@ -5881,7 +5881,7 @@ function renderSite(){
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد"></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
-    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ربع ساعة وينشئ الإصدار، وممكن يتأخر لحد نص ساعة لو GitHub كان مضغوط. بعد النشر صفحة التحميل بتتحدّث لوحدها.</p>' +
+    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. النشر التلقائى مقفول دلوقتى، فلازم حد يشغّل النشر من GitHub: صفحة Actions ← apk-release ← Run workflow. بعد ما الإصدار يتنشر، صفحة التحميل بتتحدّث لوحدها.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
@@ -6069,7 +6069,7 @@ async function apkUpload(){
     var payload = { id: id, parts: parts, name: file.name || ('almuslim-' + ver + '.apk'), size: file.size, version: ver, created: stamp };
     // rest() بترجع null لما الرد 204 (return=minimal)، وبترمى استثناء لو السيرفر رفض
     await rest('POST', 'app_settings?on_conflict=key', [{ key: 'apk_upload_request', value: JSON.stringify(payload), updated_at: stamp }], 'resolution=merge-duplicates,return=minimal');
-    toast('اترفع — GitHub هيعمل الإصدار تلقائيًا خلال ربع ساعة تقريبًا');
+    toast('اترفع — الطلب اتسجل. النشر التلقائى مقفول: شغّله من GitHub (Actions ← apk-release ← Run workflow)', true, 9000);
     apkBusy(false);
     apkStateSet(null);
     apkPoll(id, ver, parts);
