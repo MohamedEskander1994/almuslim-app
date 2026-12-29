@@ -6,7 +6,9 @@ name: apk-release
 # الموقع، وبيكوميت. مفيش طلب = مفيش شغل (NO_REQUEST) وبس.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # كل ٥ دقايق بدل ربع ساعة: الـrelease.json بيتكتب فى نفس تشغيل النشر، والفارق الوحيد
+    # اللى المستخدم كان بيشوفه هو استنى الـcron — قلّلناه لأقصى حد مسموح عند جيتهاب.
+    - cron: '*/5 * * * *'
   workflow_dispatch: {}
 permissions:
   contents: write
