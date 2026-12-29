@@ -1885,7 +1885,13 @@ function collectPrefs(){
    الإعدادات قبل أى كتابة، عشان ما يبقاش فيه مكانين لنفس البيانات. */
 function cfgDocOut(doc){
   var out = {};
-  Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books') out[k] = doc[k]; });
+  // reciters: القسم اتشال من التطبيق خلاص — بنشيل الحقل من المستند نهائي
+  Object.keys(doc || {}).forEach(function(k){ if (k !== 'hadith_books' && k !== 'reciters') out[k] = doc[k]; });
+  // حقول القبلة الميتة: مالهاش واجهة ومفيش حاجة بتقراها
+  if (out.qibla && typeof out.qibla === 'object') {
+    delete out.qibla.show_calibrate; delete out.qibla.show_hint; delete out.qibla.show_button_text;
+  }
+  if (out.app && typeof out.app === 'object') { delete out.app.qiblaNote; delete out.app.qiblaButton; }
   return JSON.stringify(out);
 }
 
@@ -2387,12 +2393,9 @@ function cfgNormalize(doc){
         glow: q.glow !== false,
         tick: q.tick !== false,
         vibrate: q.vibrate !== false,
-        show_calibrate: q.show_calibrate !== false,
         show_circle: (q.show_circle === undefined || q.show_circle === null)
           ? ((doc.app && doc.app.qibla) !== 'off')
           : q.show_circle !== false,
-        show_hint: q.show_hint !== false,
-        show_button_text: q.show_button_text !== false,
         show_info: q.show_info !== false,
         tolerance: tn === '' ? '' : String(tn)
       };
@@ -2423,8 +2426,6 @@ function cfgNormalize(doc){
       updateButton: app.updateButton !== false,
       updatePrompt: app.updatePrompt !== false,
       qibla: (app.qibla === 'off') ? 'off' : 'on',
-      qiblaNote: (app.qiblaNote === undefined || app.qiblaNote === null) ? '' : String(app.qiblaNote).trim(),
-      qiblaButton: (app.qiblaButton === undefined || app.qiblaButton === null) ? '' : String(app.qiblaButton).trim(),
       drive: (app.drive === 'off') ? 'off' : 'on',
       driveNote: (app.driveNote === undefined || app.driveNote === null) ? '' : String(app.driveNote).trim(),
       cloud: (app.cloud === 'off') ? 'off' : 'on',
@@ -3572,20 +3573,13 @@ function cfgCollect(){
   var qibOn = document.getElementById('qib-on');
   if (qibOn) {
     S.cfg.doc.app.qibla = qibOn.checked ? 'on' : 'off';
-    var qibNoteEl = document.getElementById('qib-note');
-    if (qibNoteEl) S.cfg.doc.app.qiblaNote = (qibNoteEl.value || '').trim();
-    var qibBtnEl = document.getElementById('qib-btn');
-    if (qibBtnEl) S.cfg.doc.app.qiblaButton = (qibBtnEl.value || '').trim();
     var qibTol = String((document.getElementById('qib-tol') || {}).value || '').replace(/[^0-9]/g, '');
     function qibChk(id){ return !!(document.getElementById(id) || {}).checked; }
     S.cfg.doc.qibla = {
       glow: qibChk('qib-glow'),
       tick: qibChk('qib-tick'),
       vibrate: qibChk('qib-vib'),
-      show_calibrate: false,
       show_circle: qibOn.checked,
-      show_hint: false,
-      show_button_text: false,
       show_info: qibChk('qib-info'),
       tolerance: qibTol ? String(Math.min(10, Math.max(1, parseInt(qibTol, 10) || 3))) : '3'
     };
@@ -4198,7 +4192,7 @@ function renderLibrary(){
   S.libSeen = true;
   var h = '';
   h += '<div class="card" id="cfgsec-libone"><h3>المكتبة</h3>' +
-    '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيخفي الكتاب من التطبيق (وترجّعه من «محذوفة» تحت). الملف نفسه بيفضل على السيرفر لحد ما تدوس «امسح الملف». الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
+    '<p class="mut">كل قسم صف، وتحته كتبه. الاسم بيتعدّل من الخانة، و«ظاهر» بيخفي/بيظهر، و▲▼ بيرتّبوا، و«حذف» بيشيل الكتاب ويمسح ملفه من السيرفر نهائي (بعد تأكيد)، فمش بيرجع. الكتب اللى اتشالت قبل كده وملفاتها لسه موجودة بتلاقى جنبها «امسح الملف». الترتيب اللى تشوفه هنا هو نفسه ترتيب المكتبة فى التطبيق.</p>' +
     '<div id="lib-tree">' + libTreeHtml() + '</div>' +
     '<div id="lib-gone">' + libGoneHtml() + '</div>' +
     libAddSectionHtml() +
@@ -4894,10 +4888,15 @@ document.addEventListener('click', function(ev){
   if (a === 'lib-del') {
     libRowsSync();
     var did = String(t.dataset.id || '');
+    var dnm = (S.libNames && S.libNames[did]) || (S.libBaseNames && S.libBaseNames[did]) || ('كتاب ' + did);
+    if (!window.confirm('حذف «' + dnm + '» نهائي؟\n\nهيتشال من المكتبة ومن التطبيق، وملفه هيتمسح من السيرفر — مش هينفع ترجّعه.')) return;
     S.libGone = (S.libGone || []).concat([did]);
     libRowsRender();
-    toast('اتشال من القايمة — اضغط «حفظ ونشر للتطبيق» عشان يتمسح من التطبيق');
-    return;
+    return guard(fetch(API + '/storage/v1/object/content/library/' + encodeURIComponent(did) + '.json', {
+      method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token }
+    }).then(function(r){ if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); }))
+      .then(function(){ toast('اتشال واتمسح من التخزين — اضغط «حفظ ونشر للتطبيق»'); })
+      .catch(function(e){ toast('اتشال من القايمة، والملف ماتمسحش: ' + ((e && e.message) || 'خطأ'), true); });
   }
   if (a === 'cfg-reload') { S.cfg = null; return loadConfig(); }
   if (a === 'av-def') { S.voiceDefault = String(t.value || ''); return; }
