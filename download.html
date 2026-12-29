@@ -29,20 +29,61 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
 <style>
-:root{color-scheme:light;--ink:#12352c;--paper:#fbf7e9;--gold:#b18a49}
-*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1.25rem;background:#103c32;color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
-main{width:min(100%,32rem);text-align:center;border:1px solid var(--gold);border-radius:1.5rem;padding:clamp(1.65rem,6vw,3rem);background:var(--paper);box-shadow:0 1rem 3rem #071c1780}img{width:5.5rem;height:5.5rem;border-radius:1.15rem;display:block;margin:0 auto 1rem}h1{font-size:2.5rem;margin:0;line-height:1.3}p{margin:.5rem 0 1.4rem}.download{display:block;background:#123f33;color:#fffdf5;border-radius:.75rem;padding:.8rem 1rem;text-decoration:none;font-weight:700}.download:hover{background:#185645}.details{font-size:.88rem;color:#4b5950;margin:.65rem 0 1.4rem}a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}.privacy{color:#34584a;font-size:.84rem;text-underline-offset:.2em}bdi{font-variant-numeric:tabular-nums}
+:root{--ink:#f7f0e1;--ink2:#cfc8b8;--ink3:#a49c8a;--gold:#e6cca0;--gold2:#c9a76d;--goldink:#201808;
+--line:rgba(230,204,160,.22);--line2:rgba(230,204,160,.40)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{color:var(--ink);font-family:"Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+line-height:1.75;-webkit-font-smoothing:antialiased;
+min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 14px;
+background-color:#04100c;background-image:
+ radial-gradient(900px 520px at 50% -12%,rgba(230,204,160,.20),transparent 70%),
+ radial-gradient(700px 460px at 6% 10%,rgba(60,148,110,.22),transparent 72%),
+ radial-gradient(680px 460px at 98% 90%,rgba(34,116,90,.20),transparent 72%),
+ radial-gradient(520px 340px at 50% 120%,rgba(201,167,109,.14),transparent 72%),
+ linear-gradient(180deg,#071a13 0%,#04100c 52%,#061610 100%);
+background-attachment:fixed;background-repeat:no-repeat}
+.wrap{width:100%;max-width:400px;margin:0 auto}
+.card{position:relative;overflow:hidden;padding:30px 22px 22px;text-align:center;border-radius:30px;
+background:linear-gradient(160deg,rgba(255,255,255,.115),rgba(255,255,255,.028) 45%,rgba(255,255,255,.065));
+border:1px solid var(--line2);
+-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(255,255,255,.06),
+inset 0 0 46px rgba(230,204,160,.07),0 34px 74px -36px rgba(0,0,0,.96),0 0 0 1px rgba(230,204,160,.10)}
+.card:before{content:"";position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(120% 66% at 50% -18%,rgba(255,255,255,.20),transparent 62%)}
+.icon{position:relative;width:98px;height:98px;border-radius:27px;display:block;margin:0 auto 16px;
+box-shadow:0 24px 48px -24px rgba(0,0,0,.92),0 0 0 1px var(--line2),0 0 50px -14px rgba(230,204,160,.55)}
+h1{position:relative;font-family:'Noto Naskh Arabic','Noto Sans Arabic',system-ui,sans-serif;font-size:34px;line-height:1.6;
+margin:0;color:var(--gold);font-weight:800;letter-spacing:0;
+text-shadow:0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.62)}
+.sub{position:relative;margin:2px 0 0;font-size:14px;color:var(--ink2)}
+.dl{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 0;padding:16px 20px;
+border-radius:18px;background:linear-gradient(180deg,#f6e2ba,#d8ba86 52%,#bf9d64);color:var(--goldink);
+font-weight:800;font-size:16.5px;text-decoration:none;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.78),inset 0 -2px 7px rgba(120,88,40,.36),
+0 22px 40px -22px rgba(230,204,160,.62),0 0 0 1px rgba(255,255,255,.18)}
+.dl:active{transform:translateY(1px)}
+.dl svg{width:23px;height:23px;flex:0 0 auto}
+.dl-meta{position:relative;margin:14px 0 0;font-size:12.5px;color:var(--ink3);letter-spacing:.2px}
+footer{margin-top:16px;text-align:center;font-size:12.5px;color:var(--ink3)}
+footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--line2);padding-bottom:1px}
 </style>
 </head>
 <body>
-<main>
-<img src="icon-512.png" alt="" width="88" height="88">
-<h1 id="dl-title">المُسْلِم</h1>
-<p id="dl-sub">تطبيق المُسْلِم للأندرويد</p>
-<a id="android-dl-btn" class="download" href="https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.117/almuslim-2.11.117.apk"><span id="dl-label">حمّل تطبيق الأندرويد</span></a>
-<bdi id="dl-version" hidden>2.11.117</bdi>
-<a class="privacy" href="privacy.html">سياسة الخصوصية</a>
-</main>
+<div class="wrap">
+<section class="card">
+<img class="icon" src="icon-512.png" alt="أيقونة تطبيق المُسْلِم">
+<h1>المُسْلِم</h1>
+<p class="sub">تطبيق المسلم للأندرويد</p>
+<a class="dl" id="android-dl-btn" href="https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.117/almuslim-2.11.117.apk">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+<span>حمّل تطبيق الأندرويد</span>
+</a>
+<p class="dl-meta">الإصدار <bdi id="dl-version">2.11.117</bdi> · <bdi id="dl-size">161.8</bdi> ميجابايت · أندرويد ٧ وأحدث</p>
+</section>
+<footer><a href="privacy.html">سياسة الخصوصية</a></footer>
+</div>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration('./').then(r => { if (r) return r.update(); }).catch(() => {});</script>
 <script>
 /* آخر إصدار: بنقرا release.json بلا كاش الأول، وبعدين إعدادات اللوحة — ومفيش حاجة تقدر
