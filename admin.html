@@ -772,7 +772,8 @@ function shell(inner){
   }
   var nav = head + chips + '<div class="gpage' + (S.pageAnim === 'back' ? ' back' : '') + '">';
   S.pageAnim = '';
-  var saveAct = (S.tab === 'app' || S.tab === 'library' || S.tab === 'config') ? 'save-everything' : '';
+  var saveAct = (S.tab === 'app' || S.tab === 'library' || S.tab === 'config') ? 'save-everything'
+              : (S.tab === 'adhkar' ? 'adhkar-save-all' : '');
   document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
   S.keepScroll = false;
@@ -1206,7 +1207,7 @@ function adhkarPublishCard(){
   var baseLine = '';
   if (base.length) {
     var baseItems = base.reduce(function(a,c){ return a + c.n; }, 0);
-    baseLine = '<p class="mut">الأذكار المضمّنة في التطبيق نفسه: <b>' + base.length + ' قسم</b> و<b>' + baseItems + ' ذكر</b>. اللي في القاعدة دلوقتي: <b>' + cats.length + ' قسم</b> و<b>' + n + ' ذكر</b>' +
+    baseLine = '<p class="mut">النسخة المرجعية المحفوظة في اللوحة: <b>' + base.length + ' قسم</b> و<b>' + baseItems + ' ذكر</b>. اللي في القاعدة دلوقتي: <b>' + cats.length + ' قسم</b> و<b>' + n + ' ذكر</b>' +
       (cats.length ? '.' : ' — القاعدة لسه فاضية، اضغط «استيراد» تحت عشان تنزل نسخة كاملة تعدّل عليها.') + '</p>';
   }
   return '<div class="card"><h3>نشر للتطبيق</h3>' + baseLine +
@@ -1214,6 +1215,31 @@ function adhkarPublishCard(){
     '<p><button class="b" data-act="adhkar-publish" type="button">نشر الأذكار للتطبيق</button></p>' +
     '<p class="mut">النشر بيبني نسخة كاملة من الأقسام والأذكار ويزوّد رقم نسختها، والتطبيقات بتاخدها أول ما تفتح.</p></div>';
 }
+/* زرار «حفظ ونشر للتطبيق» فى قسم الأذكار: بيحفظ أى تعديل مفتوح على الشاشة، وبعدين ينشر النسخة للتطبيق */
+function saveAdhkarAll(){
+  var jobs = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.item[data-item]'), function(box){
+    var id = box.getAttribute('data-item');
+    var tEl = box.querySelector('[data-f=text]');
+    if (!id || !tEl) return;
+    var text = String(tEl.value || '').trim();
+    var cntEl = box.querySelector('[data-f=count]');
+    var cnt = parseInt(cntEl ? cntEl.value : '', 10);
+    if (!text || !(cnt >= 1 && cnt <= 10000)) return;
+    var refEl = box.querySelector('[data-f=ref]');
+    var actEl = box.querySelector('[data-f=active]');
+    var orig = (S.items || []).filter(function(x){ return String(x.id) === String(id); })[0] || {};
+    var ref = String(refEl ? refEl.value : '').trim();
+    var act = actEl ? !!actEl.checked : true;
+    var changed = String(orig.text || '') !== text || Number(orig.count || 0) !== cnt ||
+                  String(orig.ref || '') !== ref || (actEl ? !!orig.active !== act : false);
+    if (!changed) return;
+    jobs.push(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { text: text, count: cnt, ref: ref, active: act }));
+  });
+  if (!jobs.length) return publishAdhkar();
+  return guard(Promise.all(jobs)).then(function(){ return publishAdhkar(); });
+}
+
 function publishAdhkar(){
   // بنقرا الأقسام والعناصر من السيرفر وقت الضغط (مش من نسخة الصفحة) عشان أى تعديل لسه محفوظ يوصل
   return guard(Promise.all([
@@ -5647,6 +5673,7 @@ document.addEventListener('click', function(ev){
   if (a === 'cat-save') return saveCatLook(id);
   if (a === 'adhkar-order') return applyAdhkarOrder();
   if (a === 'adhkar-publish') { try { return publishAdhkar(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'adhkar-save-all') { try { return saveAdhkarAll(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'open') { S.openCat = id; return renderAdhkar(); }
   if (a === 'back') { S.openCat = null; return renderAdhkar(); }
   if (a === 'cat-add') {
