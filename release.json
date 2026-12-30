@@ -1,23 +1,23 @@
 {
-  "version": "2.11.124",
+  "version": "2.11.125",
   "sizeMb": "161.0",
-  "sizeBytes": 168801214,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.124/almuslim-2.11.124.apk",
-  "sha256": "ebf1f17f197abaade2eb1ce5eeec1ac390139d374dcfaad303440c5c77f6ef6d",
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.124/patch-2.11.123-2.11.124.patch",
-  "patchFrom": "2.11.123",
-  "patchSizeMb": "4.06",
-  "patchSizeBytes": 4262324,
-  "patchSha256": "9a0c45f6428d906c3e3013f54afe554403b24ba705ff9ae989da955878254dd2",
-  "lastUpdated": "٢٩ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.124",
-  "savedAt": "2026-12-29T17:16:00.000Z",
+  "sizeBytes": 168800757,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.125/almuslim-2.11.125.apk",
+  "sha256": "c7cde35cacdafe3ca9ef078d01c28921718648282d247489afbae92b5d73e5eb",
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.125/patch-2.11.124-2.11.125.patch",
+  "patchFrom": "2.11.124",
+  "patchSizeMb": "9.67",
+  "patchSizeBytes": 10139429,
+  "patchSha256": "147de84844a36cea0d2b33eea23eaa49a8151066e8c76ff5ece3a71e79071566",
+  "lastUpdated": "٣٠ ديسمبر ٢٠٢٦",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.125",
+  "savedAt": "2026-12-30T04:31:00.000Z",
   "patches": [
     {
-      "from": "2.11.123",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.124/patch-2.11.123-2.11.124.patch",
-      "sha256": "9a0c45f6428d906c3e3013f54afe554403b24ba705ff9ae989da955878254dd2",
-      "size": 4262324
+      "from": "2.11.124",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.125/patch-2.11.124-2.11.125.patch",
+      "sha256": "147de84844a36cea0d2b33eea23eaa49a8151066e8c76ff5ece3a71e79071566",
+      "size": 10139429
     }
   ]
 }
