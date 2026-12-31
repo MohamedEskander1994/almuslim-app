@@ -4131,7 +4131,7 @@ function kidsSave(){
     return rest('POST','app_settings?on_conflict=key', [
       { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
       { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
-    ], { 'Prefer': 'resolution=merge-duplicates,return=minimal' }).then(function(){
+    ], 'resolution=merge-duplicates,return=minimal').then(function(){
       toast('ركن الأطفال اتحفظ واتنشر ✓ (' + arNum(out.sections.length) + ' أقسام)');
       kidsRender();
     });
