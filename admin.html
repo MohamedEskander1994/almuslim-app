@@ -177,7 +177,7 @@ body{background:linear-gradient(180deg,#f8f4ea,#f2ead9)}
   .pnavgroup .pnavbody .tab{display:block!important;flex:1 1 100%!important;width:100%!important;max-width:none!important;box-sizing:border-box;margin:0 0 7px;padding:11px 14px;font-size:13.5px;text-align:right;border-radius:12px}
   .pnavgroup .pnavbody .tab:last-child{margin-bottom:0}
   #savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(248,244,234,0) 0%,rgba(248,244,234,.92) 35%,#f8f4ea 100%);pointer-events:none}
-  #savebar .b{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.35)}
+  #savebar .b,button.b.savebtn{pointer-events:auto;display:block;width:100%;padding:15px;border-radius:16px;border:0;background:linear-gradient(145deg,#c9a24a,#a8812f);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(168,129,47,.35)}
 }
 </style>
 <style id="app-ui">
@@ -5894,7 +5894,7 @@ function renderSite(){
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد">' +
     '<label class="row" style="margin-top:14px;font-weight:600"><input type="checkbox" id="st-dl-off"' + (S.site && S.site.downloadsOff ? ' checked' : '') + '> إيقاف التحميل من الموقع</label>' +
     '<p class="mut" style="margin-top:6px">لما يكون مقفول، صفحة التحميل بتخفى زرار «حمّل تطبيق الأندرويد» وتقول إن التحميل متوقف مؤقتًا. الافتراضى: التحميل شغال.</p>' +
-    '<p style="margin-top:12px"><button class="b" data-act="site-save" type="button">حفظ بيانات الموقع</button></p></div>';
+    '<p style="margin-top:12px"><button class="b savebtn" data-act="site-save" type="button">حفظ بيانات الموقع</button></p></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
     '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «شغّل النشر فورًا» بعد الرفع ودوس Run workflow.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
@@ -5911,7 +5911,7 @@ function renderSite(){
     h += '<div class="card" style="border-color:rgba(164,52,42,.35)"><h3>مفاتيح قديمة</h3>' +
       '<p class="mut">المفاتيح دى بقت ميتة (التطبيق بيقرا app_prefs.adhan_voice) بس لسه فى قاعدة البيانات، والمسح اترفض من السيرفر: <b>' + esc(S.deadKeysLeft.join('، ')) + '</b>. مسحها محتاج مفتاح خدمة (service_role) أو صلاحية أدمن على جدول app_settings.</p></div>';
   }
-  h += '<div class="card"><p><button class="b" data-act="site-save" type="button">حفظ بيانات الموقع</button></p>' +
+  h += '<div class="card"><p><button class="b savebtn" data-act="site-save" type="button">حفظ بيانات الموقع</button></p>' +
     '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
   apkBindInput();
