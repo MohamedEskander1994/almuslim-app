@@ -481,7 +481,7 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 <header class="appbar"><div class="brand"><span class="logo"><img src="icon-192.png?v=2" alt="" width="34" height="34"></span><h1>لوحة تحكم المسلم</h1></div><div class="tools"><button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6l1.6-1.6M17 7l1.6-1.6"/></svg></button><button class="b sec sm hide" id="logout" type="button">خروج</button></div></header>
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
-<script src="panel/config.js?v=80"></script>
+<script src="panel/config.js?v=81"></script>
 <script>
 (function(){
 'use strict';
@@ -4128,10 +4128,14 @@ function kidsSave(){
     S.cfg = S.cfg || { doc: {} };
     S.cfg.doc.kids_content = cfg.kids_content;
     S.kids.fromApp = false;
-    return rest('POST','app_settings?on_conflict=key', [
+    var prevRaw = row ? String(row.value || '') : '';
+    var payload = [
       { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
       { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
-    ], 'resolution=merge-duplicates,return=minimal').then(function(){
+    ];
+    // زى أى تعديل إعدادات: نسخة قبل التغيير عشان «رجوع» يرجّعه
+    if (prevRaw) payload.push(cfgLogRow(prevRaw, prevVer, stamp));
+    return rest('POST','app_settings?on_conflict=key', payload, 'resolution=merge-duplicates,return=minimal').then(function(){
       toast('ركن الأطفال اتحفظ واتنشر ✓ (' + arNum(out.sections.length) + ' أقسام)');
       kidsRender();
     });
