@@ -597,7 +597,7 @@ function doLogin(){
 function start(){
   document.getElementById('logout').classList.remove('hide');
   rest('POST', 'rpc/is_admin', {}).then(function(ok){
-    if (ok !== true) { main.innerHTML = '<div class="loginwrap"><div class="card login"><h2>الحساب ده مش أدمن</h2><p class="mut">شغّل في Supabase (SQL Editor) سطر إضافة الأدمن اللي في آخر ملف schema.sql بإيميلك: ' + esc(session.email) + '</p></div>'; return; }
+    if (ok !== true) { main.innerHTML = '<div class="loginwrap"><div class="card login"><h2>الحساب ده مش أدمن</h2><p class="mut">نفّذ في Supabase (SQL Editor) سطر إضافة الأدمن اللي في آخر ملف schema.sql بإيميلك: ' + esc(session.email) + '</p></div>'; return; }
     // كل فتح للوحة يبدأ من الأول: شاشة الأقسام الرئيسية، مش آخر تبويب كان مفتوح
     S.view = 'home'; S.pageAnim = ''; S.nav = ''; S.jump = null; S.anchor = null;
     S.openCat = null; S.openSec = null; S.editItem = null; S.picked = false;
@@ -1436,13 +1436,13 @@ function publishAnnList(out){
 
 function renderAnn(){
   var e = S.editAnn ? S.anns.filter(function(a){ return a.id === S.editAnn; })[0] : null;
-  var h = '<div class="card"><h3>النشر للتطبيق</h3><p class="mut">أى حفظ أو إخفاء أو حذف لإعلان بينشر للتطبيق فورًا — لا يوجد زر نشر منفصل. الظاهر بس هو اللى بيوصل، وأحدث ٥، وكل واحد بيحترم وقت بدايته ونهايته.</p><p class="mut"><b>آخر نشر: ' + (S.annsAt ? esc(statStamp(S.annsAt)) : 'لسه لا يوجد نشر') + '</b></p></div>';
+  var h = '<div class="card"><h3>النشر للتطبيق</h3><p class="mut">أى حفظ أو إخفاء أو حذف لإعلان بينشر للتطبيق الآن — لا يوجد زر نشر منفصل. الظاهر بس هو اللى بيوصل، وأحدث ٥، وكل واحد بيحترم وقت بدايته ونهايته.</p><p class="mut"><b>آخر نشر: ' + (S.annsAt ? esc(statStamp(S.annsAt)) : 'لسه لا يوجد نشر') + '</b></p></div>';
   h += '<div class="card"><h2>' + (e ? 'تعديل إعلان' : 'إعلان جديد') + '</h2><label for="at">العنوان (اختياري)</label><input id="at" value="' + esc(e ? e.title : '') + '">' +
     '<label for="ab">النص</label><textarea id="ab">' + esc(e ? e.body : '') + '</textarea>' +
     '<label for="al">النوع</label><select id="al">' + Object.keys(LEVELS).map(function(k){ return '<option value="' + k + '"' + ((e ? e.level : 'info')===k?' selected':'') + '>' + LEVELS[k] + '</option>'; }).join('') + '</select>' +
     '<label for="as">يبدأ الظهور (اختياري)</label><input id="as" type="datetime-local" value="' + esc(e ? localDT(e.starts_at) : '') + '">' +
     '<label for="ae">ينتهي في (اختياري)</label><input id="ae" type="datetime-local" value="' + esc(e ? localDT(e.ends_at) : '') + '">' +
-    '<p class="mut">الإعلان بيظهر جوه التطبيق فوق الصفحة الرئيسية. لو سبت «يبدأ» فاضي هيبدأ فورًا. التطبيق بيعرض أحدث ٥ إعلانات ظاهرة بس، والأقدم بيتشال من العرض لوحده.</p>' +
+    '<p class="mut">الإعلان بيظهر جوه التطبيق فوق الصفحة الرئيسية. لو سبت «يبدأ» فاضي هيبدأ الآن. التطبيق بيعرض أحدث ٥ إعلانات ظاهرة بس، والأقدم بيتشال من العرض لوحده.</p>' +
     '<p><label class="row"><input id="aa" type="checkbox"' + ((e ? e.active : true)?' checked':'') + '> ظاهر للمستخدمين</label></p>' +
     '<div class="row"><button class="b" data-act="ann-save" type="button">' + (e ? 'حفظ التعديل' : 'نشر الإعلان') + '</button>' + (e ? '<button class="b sec" data-act="ann-cancel" type="button">إلغاء</button>' : '') + '</div></div>';
   h += S.anns.map(function(a){
@@ -4289,7 +4289,7 @@ function loadContent(){
     S.content = { state: (r[0]||[])[0] || null, files: r[1] || [], group: keep.group || 'all', seed: keep.seed || null, seeding: keep.seeding || false, seedStop: keep.seedStop || false };
     renderContent();
   }).catch(function(e){
-    shell('<div class="card"><h2>المحتوى</h2><p class="mut">جداول المحتوى لسه مش موجودة في سوبابيز. شغّل ملف <b>panel/content-schema.sql</b> مرة واحدة في Supabase ← SQL Editor، وبعدها ارجع هنا.</p><p class="mut">' + esc((e && e.message) || '') + '</p></div>');
+    shell('<div class="card"><h2>المحتوى</h2><p class="mut">جداول المحتوى لسه مش موجودة في سوبابيز. نفّذ ملف <b>panel/content-schema.sql</b> مرة واحدة في Supabase ← SQL Editor، وبعدها ارجع هنا.</p><p class="mut">' + esc((e && e.message) || '') + '</p></div>');
   });
 }
 /* ---------------- مكتبة الكتب ---------------- */
@@ -5896,7 +5896,7 @@ function renderSite(){
     '<p class="mut" style="margin-top:6px">لما يكون مقفول، صفحة التحميل بتخفى زرار «حمّل تطبيق الأندرويد» وتقول إن التحميل متوقف مؤقتًا. الافتراضى: التحميل شغال.</p>' +
     '<p style="margin-top:12px"><button class="b savebtn" data-act="site-save" type="button">حفظ بيانات الموقع</button></p></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
-    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «شغّل النشر فورًا» بعد الرفع ودوس Run workflow.</p>' +
+    '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «تشغيل النشر الآن» بعد الرفع ودوس Run workflow.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
     '<p style="margin:16px 0 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center">' +
@@ -5904,7 +5904,7 @@ function renderSite(){
       '<span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
     '<p style="margin:14px 0 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center">' +
       '<button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button>' +
-      '<a class="b sec" href="' + RELEASE_WORKFLOW_URL + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px;white-space:nowrap">شغّل النشر فورًا</a>' +
+      '<a class="b sec" href="' + RELEASE_WORKFLOW_URL + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px;white-space:nowrap">تشغيل النشر الآن</a>' +
     '</p>' +
     '<p class="mut" id="apk-state" style="margin:10px 0 0"></p>' +
     '<div id="apk-pending" style="display:none;margin-top:8px"><p class="mut" id="apk-pending-txt"></p>' +
@@ -6141,7 +6141,7 @@ async function apkUpload(){
     var sent = await apkDispatch(ver);
     toast(sent
       ? 'اترفع ✓ — طلبنا النشر دلوقتي، الإصدار بيظهر خلال دقيقة'
-      : 'اترفع ✓ — الإصدار بيظهر خلال ٥ دقايق، أو دوس «شغّل النشر فورًا» وينشر على طول');
+      : 'اترفع ✓ — الإصدار بيظهر خلال ٥ دقايق، أو دوس «تشغيل النشر الآن» وينشر على طول');
     apkBusy(false);
     apkStateSet(null);
     apkPoll(id, ver, parts);
