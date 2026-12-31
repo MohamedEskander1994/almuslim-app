@@ -1,23 +1,29 @@
 {
-  "version": "2.11.127",
+  "version": "2.11.128",
   "sizeMb": "174.4",
-  "sizeBytes": 182866913,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.127/almuslim-2.11.127.apk",
-  "sha256": "4af512165e5650fa6d213a2943578588bbed69bb848e7d0ef72a4799930566c9",
+  "sizeBytes": 182866918,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.128/almuslim-2.11.128.apk",
+  "sha256": "d09c7a0c23e3ef68d04323d0f92bcb2a5417acbc7216f46b1b619c243ed72714",
   "lastUpdated": "٣١ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.127",
-  "savedAt": "2026-12-31T06:02:00.000Z",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.128",
+  "savedAt": "2026-12-31T07:11:00.000Z",
   "patches": [
     {
+      "from": "2.11.127",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.128/patch-2.11.127-2.11.128.patch",
+      "sha256": "0c64cdca2d3389cf4dea31fa72cdf4ca4fc8d75631e170247e3b34d24fc1d0ac",
+      "size": 4168580
+    },
+    {
       "from": "2.11.126",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.127/patch-2.11.126-2.11.127.patch",
-      "sha256": "7a95804f54767f61414550bed39e6b91b45fba5b8a9529b6a00317ee0d1471fa",
-      "size": 23438482
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.128/patch-2.11.126-2.11.128.patch",
+      "sha256": "89c7144e5181d49486d7ff40793f343685596b108525ebb79888ac11bee86b27",
+      "size": 23438722
     }
   ],
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.127/patch-2.11.126-2.11.127.patch",
-  "patchFrom": "2.11.126",
-  "patchSizeMb": "22.35",
-  "patchSizeBytes": 23438482,
-  "patchSha256": "7a95804f54767f61414550bed39e6b91b45fba5b8a9529b6a00317ee0d1471fa"
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.128/patch-2.11.127-2.11.128.patch",
+  "patchFrom": "2.11.127",
+  "patchSizeMb": "3.98",
+  "patchSizeBytes": 4168580,
+  "patchSha256": "0c64cdca2d3389cf4dea31fa72cdf4ca4fc8d75631e170247e3b34d24fc1d0ac"
 }
