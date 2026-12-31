@@ -5915,8 +5915,6 @@ function renderSite(){
     h += '<div class="card" style="border-color:rgba(164,52,42,.35)"><h3>مفاتيح قديمة</h3>' +
       '<p class="mut">المفاتيح دى بقت ميتة (التطبيق بيقرا app_prefs.adhan_voice) بس لسه فى قاعدة البيانات، والمسح اترفض من السيرفر: <b>' + esc(S.deadKeysLeft.join('، ')) + '</b>. مسحها محتاج مفتاح خدمة (service_role) أو صلاحية أدمن على جدول app_settings.</p></div>';
   }
-  h += '<div class="card"><p><button class="b savebtn" data-act="site-save" type="button">حفظ بيانات الموقع</button></p>' +
-    '<p class="mut">الحفظ بيكتب في Supabase، وصفحات الموقع بتاخد القيم أول ما حد يفتحها.</p></div>';
   shell(h);
   apkBindInput();
   apkShowResume();
