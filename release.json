@@ -7,5 +7,17 @@
   "lastUpdated": "٣١ ديسمبر ٢٠٢٦",
   "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.127",
   "savedAt": "2026-12-31T06:02:00.000Z",
-  "patches": []
+  "patches": [
+    {
+      "from": "2.11.126",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.127/patch-2.11.126-2.11.127.patch",
+      "sha256": "7a95804f54767f61414550bed39e6b91b45fba5b8a9529b6a00317ee0d1471fa",
+      "size": 23438482
+    }
+  ],
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.127/patch-2.11.126-2.11.127.patch",
+  "patchFrom": "2.11.126",
+  "patchSizeMb": "22.35",
+  "patchSizeBytes": 23438482,
+  "patchSha256": "7a95804f54767f61414550bed39e6b91b45fba5b8a9529b6a00317ee0d1471fa"
 }
