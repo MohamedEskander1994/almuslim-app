@@ -3004,7 +3004,7 @@ function cfgDefaultsCard(){
     }).join('') + '</div></div>';
 
   h += '<div class="card" id="cfgsec-qurandefaults"><h3>افتراضيات القرآن</h3>' +
-    '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(papO.pairs, papO.value) + '</select></div></div>' +
+    '<div class="grow"><label for="d-paper">خلفية صفحة المصحف</label><select id="d-paper">' + cfgOpts(papO.pairs, papO.value) + '</select></div>' +
     '<div class="row"><div class="grow"><label for="d-qfont">حجم خط المصحف</label><input id="d-qfont" type="number" min="15" max="40" value="' + f.quran_font_size + '"></div>' +
     '<div class="grow"><label for="d-qfont2">خط المصحف الافتراضي</label><select id="d-qfont2">' + cfgOpts(CFG_FONTS, f.mushaf_font || 'kfgqpc') + '</select></div></div>' +
     '<p class="mut">الخط ده هو اللي بيتكتب بيه المصحف لأي مستخدم لسه مختارش. لو المستخدم غيّره من التطبيق، اختياره هو اللي يمشي.</p>' +
