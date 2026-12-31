@@ -648,6 +648,7 @@ var PANEL_NAV = [
   ['nav-gov','المحافظات','config','gov','cfgsec-gov'],
   ['nav-features','تشغيل الميزات','config','features','cfgsec-features'],
   ['nav-files','الملفات','config','files','cfgsec-files'],
+  ['nav-kids','ركن الأطفال','config','kids','cfgsec-kids'],
   ['nav-stats','الإحصائيات','stats','',''],
   ['nav-qibla','القبلة','config','qibla','cfgsec-qibla'],
   ['nav-drive','النسخ الاحتياطى','config','drive','cfgsec-drive'],
@@ -669,7 +670,7 @@ var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
   ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-more','nav-tasmee','nav-khatma']],
-  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-sheikhs','nav-podcast','nav-radio','nav-files']],
+  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-sheikhs','nav-podcast','nav-radio','nav-kids','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
@@ -3622,6 +3623,7 @@ function renderConfig(){
       return '<label class="row" style="font-weight:400;margin-top:8px"><input id="ft-' + f[0] + '" type="checkbox"' + (((d.features || {})[f[0]] === false) ? '' : ' checked') + '> ' + esc(f[1]) + '</label>';
     }).join('') + '</div>';
   h += filesCard();
+  h += kidsCard();
   h += '<div class="card" id="cfgsec-quran"><h3>المكان والمصحف</h3>' +
     '<p class="mut">المكان: التطبيق بيحدّد موقع المستخدم من الـGPS أول ما يفتح ويحسب المواقيت عليه. المستخدم يقدر يختار مكان بنفسه (ويفضل محفوظ للأوفلاين) — الاختيار اليدوى بيغلب التلقائى عنده بس.</p>' +
     '<label class="row" style="font-weight:400"><input id="cfg-locauto" type="checkbox"' + (d.location_auto === false ? '' : ' checked') + '> المكان تلقائى من الـGPS (الافتراضى للمستخدم الجديد)</label>' +
@@ -3678,6 +3680,7 @@ function renderConfig(){
   var fi = document.getElementById('files-input');
   if (fi) fi.onchange = function(){ var f = this.files && this.files[0]; this.value = ''; if (f) filesUpload(f); };
   if (document.getElementById('files-list')) filesLoad();
+  if (document.getElementById('kids-body')) kidsRender();
   var cs = document.getElementById('cfg-search');
   if (cs) cs.oninput = function(){ cfgSearchRun(this.value); };
   var sb = document.getElementById('cfg-q');
@@ -3696,6 +3699,7 @@ function renderConfig(){
 }
 
 function cfgCollect(){
+  try { if (document.getElementById('kids-body')) kidsCollect(); } catch (e) {}
   try { if (typeof libTafsirCollect === 'function') libTafsirCollect(); } catch (e) {}
   try { if (document.querySelector('[data-shrow]')) shSync(); } catch (e) {}
   Array.prototype.forEach.call(document.querySelectorAll('[data-cfg]'), function(row){
@@ -3986,6 +3990,154 @@ function storageHeaders(extra){
 }
 function filesUrl(path){ return API + '/storage/v1/object/' + FILES_BUCKET + '/' + encodeURI(path); }
 function filesPublic(path){ return API + '/storage/v1/object/public/' + FILES_BUCKET + '/' + encodeURI(path); }
+/* ---------------- ركن الأطفال: أقسام وعناصر (محتوى kids_content) ---------------- */
+var KIDS_TYPES = [['info','معلومة'],['hadith','حديث'],['ayah','آية'],['dua','دعاء'],['step','خطوة']];
+function kidsLoad(){
+  if (S.kids) return S.kids;
+  var raw = '';
+  try { raw = String((S.cfg && S.cfg.doc && S.cfg.doc.kids_content) || ''); } catch (e) {}
+  var secs = [];
+  if (raw) {
+    try { var o = JSON.parse(raw); if (o && Array.isArray(o.sections)) secs = o.sections; } catch (e) { secs = []; }
+  }
+  S.kids = { sections: secs || [], sel: 0, fromApp: !(secs && secs.length) };
+  return S.kids;
+}
+function kidsCard(){
+  var k = kidsLoad();
+  return '<div class="card" id="cfgsec-kids"><h3>ركن الأطفال</h3>' +
+    '<p class="mut">أقسام ركن الأطفال وعناصرها (اللى بتظهر جوه التطبيق). لو سبتها فاضية، التطبيق بيعرض المحتوى المدمج جواه. أول تعديل هنا بيحل محل المحتوى المدمج بالكامل، وبيوصل للتطبيق مع «حفظ ونشر».</p>' +
+    '<p style="margin:6px 0 12px"><button class="b" type="button" data-act="kids-add-sec">+ قسم جديد</button> ' +
+    '<button class="b sec" type="button" data-act="kids-save">حفظ ونشر ركن الأطفال</button>' +
+    (k.fromApp ? ' <span class="mut">(دلوقتى بيعرض محتوى التطبيق المدمج)</span>' : '') + '</p>' +
+    '<div id="kids-body"></div></div>';
+}
+function kidsRender(){
+  var box = document.getElementById('kids-body');
+  if (!box) return;
+  var k = kidsLoad();
+  if (!k.sections.length) {
+    box.innerHTML = '<p class="mut">مفيش أقسام مضافة. دوس «+ قسم جديد» وتكتب المحتوى، أو سيبها فاضية والتطبيق هيعرض محتواه المدمج.</p>';
+    return;
+  }
+  if (k.sel >= k.sections.length) k.sel = 0;
+  var chips = k.sections.map(function(s, i){
+    return '<button class="gchip' + (i === k.sel ? ' on' : '') + '" type="button" data-act="kids-pick" data-i="' + i + '">' + esc(s.title || ('قسم ' + arNum(i + 1))) + '</button>';
+  }).join(' ');
+  var s = k.sections[k.sel] || { items: [] };
+  var items = (s.items || []);
+  var h = '<div style="margin:2px 0 10px">' + chips + '</div>' +
+    '<div class="row"><div class="grow"><label>اسم القسم</label><input data-kf="title" value="' + esc(s.title || '') + '" placeholder="تعليم الصلاة"></div>' +
+    '<div class="grow"><label>مقدمة القسم (اختيارى)</label><input data-kf="intro" value="' + esc(s.intro || '') + '" placeholder="سطر بيظهر أول القسم"></div></div>' +
+    '<p style="margin:8px 0 4px"><button class="b sec sm" type="button" data-act="kids-sec-up">▲ فوق</button> ' +
+    '<button class="b sec sm" type="button" data-act="kids-sec-down">▼ تحت</button> ' +
+    '<button class="b bad sm" type="button" data-act="kids-sec-del">حذف القسم</button></p>' +
+    '<div style="margin-top:12px"><b>العناصر (' + arNum(items.length) + ')</b> ' +
+    '<button class="b sm" type="button" data-act="kids-add-item">+ عنصر</button></div>';
+  items.forEach(function(it, j){
+    h += '<div class="card" style="padding:10px;background:var(--subcard);margin-top:8px" data-kitem="' + j + '">' +
+      '<div class="row"><div class="grow"><label>العنوان</label><input data-kif="title" value="' + esc(it.title || '') + '"></div>' +
+      '<div class="grow" style="max-width:150px"><label>النوع</label><select data-kif="type">' +
+      KIDS_TYPES.map(function(t){ return '<option value="' + t[0] + '"' + ((it.type || 'info') === t[0] ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') +
+      '</select></div></div>' +
+      '<label>النص</label><textarea data-kif="body" rows="3">' + esc(it.body || '') + '</textarea>' +
+      '<div class="row"><div class="grow"><label>إيه اللى هتعمله (اختيارى)</label><input data-kif="action" value="' + esc(it.action || '') + '"></div>' +
+      '<div class="grow"><label>المعنى السهل (اختيارى)</label><input data-kif="meaning" value="' + esc(it.meaning || '') + '"></div></div>' +
+      '<div class="row"><div class="grow"><label>مصدر الحديث (المصدر)</label><input data-kif="src" value="' + esc((((it.sources || [])[0] || {}).display) || '') + '" placeholder="متفق عليه"></div>' +
+      '<div class="grow" style="max-width:180px"><label>الدرجة</label><input data-kif="grade" value="' + esc((((it.sources || [])[0] || {}).grade) || '') + '" placeholder="صحيح"></div></div>' +
+      '<p style="margin:6px 0 0"><button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
+  });
+  h += '<div style="margin-top:14px"><b>معاينة</b></div><div class="card" style="padding:12px;background:var(--subcard)">' +
+    '<div style="font-weight:800;font-size:16px;margin-bottom:6px">' + esc(s.title || 'قسم') + '</div>' +
+    (s.intro ? '<p class="mut" style="margin:0 0 8px">' + esc(s.intro) + '</p>' : '') +
+    (items.length ? items.slice(0, 3).map(function(it){
+      return '<div style="border:1px solid rgba(22,35,60,.12);border-radius:12px;padding:10px;margin-top:8px;background:var(--card)">' +
+        (it.title ? '<div style="font-weight:700;margin-bottom:4px">' + esc(it.title) + '</div>' : '') +
+        '<div style="font-size:13.5px;line-height:1.7">' + esc(it.body || '') + '</div>' +
+        ((it.sources || [])[0] && it.sources[0].display ? '<div class="mut" style="margin-top:6px;font-size:11.5px">' + esc(it.sources[0].display) + (it.sources[0].grade ? ' — ' + esc(it.sources[0].grade) : '') + '</div>' : '') +
+        '</div>';
+    }).join('') : '<p class="mut" style="margin:0">مفيش عناصر لسه.</p>') +
+    (items.length > 3 ? '<p class="mut" style="margin:8px 0 0">… و' + arNum(items.length - 3) + ' عنصر كمان</p>' : '') +
+    '</div>';
+  box.innerHTML = h;
+}
+function kidsCollect(){
+  var k = S.kids;
+  if (!k || !k.sections || !k.sections.length) return;
+  var box = document.getElementById('kids-body');
+  if (!box) return;
+  var s = k.sections[k.sel];
+  if (!s) return;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-kf]'), function(el){
+    var f = el.getAttribute('data-kf');
+    s[f] = String(el.value || '').trim();
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-kitem]'), function(cardEl){
+    var j = Number(cardEl.getAttribute('data-kitem'));
+    var it = (s.items || [])[j];
+    if (!it) return;
+    Array.prototype.forEach.call(cardEl.querySelectorAll('[data-kif]'), function(el){
+      var f = el.getAttribute('data-kif');
+      var v = String(el.value || '').trim();
+      if (f === 'src' || f === 'grade') {
+        it.sources = it.sources || [{}];
+        it.sources[0] = it.sources[0] || {};
+        it.sources[0][f === 'src' ? 'display' : 'grade'] = v;
+        if (!it.sources[0].display && !it.sources[0].grade) it.sources = [];
+      } else {
+        it[f] = v;
+      }
+    });
+  });
+}
+function kidsOut(){
+  var k = kidsLoad();
+  var secs = (k.sections || []).map(function(s, i){
+    return {
+      id: String(s.id || ('kids-' + (i + 1))),
+      title: String(s.title || '').trim(),
+      icon: String(s.icon || '').trim(),
+      order: i + 1,
+      intro: String(s.intro || '').trim(),
+      items: (s.items || []).filter(function(it){ return String(it.body || '').trim(); }).map(function(it, j){
+        return {
+          id: String(it.id || ('kids-' + (i + 1) + '-' + (j + 1))),
+          title: String(it.title || '').trim(),
+          body: String(it.body || '').trim(),
+          type: String(it.type || 'info'),
+          action: String(it.action || '').trim(),
+          meaning: String(it.meaning || '').trim(),
+          sources: (it.sources || []).filter(function(x){ return x && String(x.display || '').trim(); })
+        };
+      })
+    };
+  }).filter(function(s){ return s.title; });
+  return { sections: secs };
+}
+function kidsSave(){
+  kidsCollect();
+  var out = kidsOut();
+  if (!out.sections.length) { toast('اكتب اسم قسم واحد على الأقل', true); return; }
+  return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
+    var row = (rows || []).filter(function(x){ return x.key === 'app_config'; })[0];
+    var cfg = row ? parseJson(row.value, {}) : {};
+    var prevVer = Number(cfg.version) || 0;
+    cfg.version = prevVer + 1;
+    cfg.kids_content = JSON.stringify(out);
+    var stamp = new Date().toISOString();
+    S.cfg = S.cfg || { doc: {} };
+    S.cfg.doc.kids_content = cfg.kids_content;
+    S.kids.fromApp = false;
+    return rest('POST','app_settings?on_conflict=key', [
+      { key: 'app_config', value: cfgDocOut(cfg), updated_at: stamp },
+      { key: 'app_config_version', value: String(cfg.version), updated_at: stamp }
+    ], { 'Prefer': 'resolution=merge-duplicates,return=minimal' }).then(function(){
+      toast('ركن الأطفال اتحفظ واتنشر ✓ (' + arNum(out.sections.length) + ' أقسام)');
+      kidsRender();
+    });
+  });
+}
+
 function filesCard(){
   var st = S.files || (S.files = { folder: 'mushaf', items: null });
   return '<div class="card" id="cfgsec-files"><h3>الملفات</h3>' +
@@ -5013,6 +5165,45 @@ document.addEventListener('click', function(ev){
   var a = t.dataset.act, id = t.dataset.id;
   var b = t;   // أزرار «افتراضى» بتقرا data-* من الزرار نفسه
   if (a === 'save-everything') { try { return saveEverything(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
+  if (a === 'kids-add-sec') {
+    kidsCollect();
+    var kk = kidsLoad();
+    kk.sections.push({ id: 'kids-' + (kk.sections.length + 1) + '-' + Date.now().toString(36), title: '', icon: '', intro: '', items: [] });
+    kk.sel = kk.sections.length - 1; kk.fromApp = false;
+    return kidsRender();
+  }
+  if (a === 'kids-pick') { kidsCollect(); kidsLoad().sel = Number(t.dataset.i) || 0; return kidsRender(); }
+  if (a === 'kids-sec-up' || a === 'kids-sec-down') {
+    kidsCollect();
+    var k2 = kidsLoad(), i2 = k2.sel, j2 = i2 + (a === 'kids-sec-up' ? -1 : 1);
+    if (j2 < 0 || j2 >= k2.sections.length) return;
+    var tmp = k2.sections[i2]; k2.sections[i2] = k2.sections[j2]; k2.sections[j2] = tmp; k2.sel = j2;
+    return kidsRender();
+  }
+  if (a === 'kids-sec-del') {
+    kidsCollect();
+    var k3 = kidsLoad();
+    if (!window.confirm('تحذف القسم ده وكل عناصره؟')) return;
+    k3.sections.splice(k3.sel, 1);
+    if (k3.sel >= k3.sections.length) k3.sel = Math.max(0, k3.sections.length - 1);
+    return kidsRender();
+  }
+  if (a === 'kids-add-item') {
+    kidsCollect();
+    var k4 = kidsLoad(), s4 = k4.sections[k4.sel];
+    if (!s4) return;
+    s4.items = s4.items || [];
+    s4.items.push({ id: 'kids-item-' + Date.now().toString(36), title: '', body: '', type: 'info', action: '', meaning: '', sources: [] });
+    return kidsRender();
+  }
+  if (a === 'kids-del-item') {
+    kidsCollect();
+    var k5 = kidsLoad(), s5 = k5.sections[k5.sel];
+    if (!s5) return;
+    s5.items.splice(Number(t.dataset.i) || 0, 1);
+    return kidsRender();
+  }
+  if (a === 'kids-save') { try { return kidsSave(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'lib-up' || a === 'lib-down') {
     libRowsSync();
     var lid = String(t.dataset.id || '');
