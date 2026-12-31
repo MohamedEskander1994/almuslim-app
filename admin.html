@@ -5899,10 +5899,14 @@ function renderSite(){
     '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «شغّل النشر فورًا» بعد الرفع ودوس Run workflow.</p>' +
     '<label for="st-ver">رقم الإصدار (زى ' + esc(nextVersionHint()) + ')</label><input id="st-ver" dir="ltr" placeholder="' + esc(nextVersionHint()) + '">' +
     '<input type="file" id="st-apk" style="display:none">' +
-    '<p style="margin:8px 0 0"><button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button> <span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
-    '<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button>' +
-    '<a class="b sec" href="' + RELEASE_WORKFLOW_URL + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px">شغّل النشر فورًا</a>' +
-    ' <span class="mut" id="apk-state"></span></p>' +
+    '<p style="margin:16px 0 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center">' +
+      '<button class="b sec" type="button" data-act="apk-pick">اختيار ملف الـAPK</button>' +
+      '<span class="mut" id="apk-file-name">لا يوجد ملف مختار</span></p>' +
+    '<p style="margin:14px 0 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center">' +
+      '<button class="b" type="button" data-act="apk-upload" id="apk-btn">ارفع تحديث</button>' +
+      '<a class="b sec" href="' + RELEASE_WORKFLOW_URL + '" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;padding:9px 16px;white-space:nowrap">شغّل النشر فورًا</a>' +
+    '</p>' +
+    '<p class="mut" id="apk-state" style="margin:10px 0 0"></p>' +
     '<div id="apk-pending" style="display:none;margin-top:8px"><p class="mut" id="apk-pending-txt"></p>' +
     '<p><button class="b sec sm" type="button" data-act="apk-clean">تنظيف الرفع المعلق</button></p></div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
