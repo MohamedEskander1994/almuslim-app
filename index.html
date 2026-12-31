@@ -80,6 +80,7 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
 <span id="dl-label">حمّل تطبيق الأندرويد</span>
 </a>
+<p id="dl-off-msg" class="sub" style="display:none;margin-top:10px">التحميل متوقف مؤقتًا — جرّب تانى بعد شوية.</p>
 <p class="dl-meta">الإصدار <bdi id="dl-version">2.11.126</bdi> · <bdi id="dl-size">161.0</bdi> ميجابايت · أندرويد ٧ وأحدث</p>
 </section>
 <footer><a href="privacy.html">سياسة الخصوصية</a></footer>
@@ -100,8 +101,18 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
     var e = document.getElementById('dl-version');
     return e ? e.textContent.trim() : '';
   }
+  function applyDownloads(o){
+    var a = document.getElementById('android-dl-btn');
+    var msg = document.getElementById('dl-off-msg');
+    var off = !!(o && o.downloadsOff);
+    if (a) a.style.display = off ? 'none' : '';
+    if (msg) msg.style.display = off ? '' : 'none';
+    var meta = document.querySelector('.dl-meta');
+    if (meta) meta.style.display = off ? 'none' : '';
+  }
   function apply(o){
     if (!o) return;
+    applyDownloads(o);
     if (o.version) set('dl-version', o.version);
     if (o.url) { var a = document.getElementById('android-dl-btn'); if (a) a.href = o.url; }
     if (o.sizeMb) set('dl-size', o.sizeMb);
@@ -114,6 +125,7 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(o){
       if (!o) return;
+      applyDownloads(o);
       if (o.version && newer(o.version, current())) {
         set('dl-version', o.version);
         var a = document.getElementById('android-dl-btn');
@@ -131,6 +143,7 @@ footer a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--li
           var o = null;
           try { o = JSON.parse(rows[0].value || '{}'); } catch (e) { return; }
           if (!o) return;
+          applyDownloads(o);
           if (o.version && !newer(o.version, current())) { if (o.title) set('dl-title', o.title); if (o.subtitle) set('dl-sub', o.subtitle); if (o.buttonLabel) set('dl-label', o.buttonLabel); return; }
           apply(o);
         });
