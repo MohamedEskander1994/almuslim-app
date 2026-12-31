@@ -1,29 +1,29 @@
 {
-  "version": "2.11.130",
+  "version": "2.11.131",
   "sizeMb": "174.4",
-  "sizeBytes": 182866923,
-  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.130/almuslim-2.11.130.apk",
-  "sha256": "84d293636520f3ce2e3a62971090ef9c37f5b2337dcc4a073acb02930875fd98",
+  "sizeBytes": 182866918,
+  "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.131/almuslim-2.11.131.apk",
+  "sha256": "38c2122ecd3a809b4ec4c1eaed8fecf5cd7c42eab74da54728e03a38cdf62037",
   "lastUpdated": "٣١ ديسمبر ٢٠٢٦",
-  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.130",
-  "savedAt": "2026-12-31T10:19:00.000Z",
+  "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.131",
+  "savedAt": "2026-12-31T11:10:00.000Z",
   "patches": [
     {
-      "from": "2.11.129",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.130/patch-2.11.129-2.11.130.patch",
-      "sha256": "afbc2053de5e9e3790d9866bd1ada3e3107569400a58103e63b309a300d77ec5",
-      "size": 4258000
+      "from": "2.11.130",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.131/patch-2.11.130-2.11.131.patch",
+      "sha256": "d87f3073edabdef75be94d5dad14fa67131e0fcbd020dcc52d09184027b683d7",
+      "size": 4282815
     },
     {
-      "from": "2.11.128",
-      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.130/patch-2.11.128-2.11.130.patch",
-      "sha256": "7f4c21a97881956ac964eeded2ef1e535e299e1298a1e32e72495db92b1247ed",
-      "size": 4299399
+      "from": "2.11.129",
+      "url": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.131/patch-2.11.129-2.11.131.patch",
+      "sha256": "b32d6a3ef455037f845dd9dab0de27931516d9842506168ccdf8efe162a31ad5",
+      "size": 4289035
     }
   ],
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.130/patch-2.11.129-2.11.130.patch",
-  "patchFrom": "2.11.129",
-  "patchSizeMb": "4.06",
-  "patchSizeBytes": 4258000,
-  "patchSha256": "afbc2053de5e9e3790d9866bd1ada3e3107569400a58103e63b309a300d77ec5"
+  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.131/patch-2.11.130-2.11.131.patch",
+  "patchFrom": "2.11.130",
+  "patchSizeMb": "4.08",
+  "patchSizeBytes": 4282815,
+  "patchSha256": "d87f3073edabdef75be94d5dad14fa67131e0fcbd020dcc52d09184027b683d7"
 }
