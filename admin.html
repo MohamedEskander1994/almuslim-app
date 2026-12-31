@@ -5892,9 +5892,7 @@ function renderSite(){
     '<label for="st-title">عنوان الصفحة</label><input id="st-title" value="' + esc(siteVal('title')) + '" placeholder="المُسْلِم">' +
     '<label for="st-sub">الوصف تحت العنوان</label><input id="st-sub" value="' + esc(siteVal('subtitle')) + '" placeholder="تطبيق المُسْلِم للأندرويد">' +
     '<label for="st-btn">نص زرار التحميل</label><input id="st-btn" value="' + esc(siteVal('buttonLabel')) + '" placeholder="حمّل تطبيق الأندرويد">' +
-    '<label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600">' +
-      '<input type="checkbox" id="st-dl-off" style="width:auto;margin:0"' + (S.site && S.site.downloadsOff ? ' checked' : '') + '>' +
-      '<span>إيقاف التحميل من الموقع</span></label>' +
+    '<label class="row" style="margin-top:14px;font-weight:600"><input type="checkbox" id="st-dl-off"' + (S.site && S.site.downloadsOff ? ' checked' : '') + '> إيقاف التحميل من الموقع</label>' +
     '<p class="mut" style="margin-top:6px">لما يكون مقفول، صفحة التحميل بتخفى زرار «حمّل تطبيق الأندرويد» وتقول إن التحميل متوقف مؤقتًا. الافتراضى: التحميل شغال.</p></div>';
   h += '<div class="card"><h3>رفع تحديث</h3>' +
     '<p class="mut">اختار ملف الـAPK واكتب رقم إصداره، واللوحة ترفعه على أجزاء وتسجّل طلب رفع. GitHub بيشوف الطلب تلقائيًا كل ٥ دقايق وينشئ الإصدار، وبعد النشر صفحة التحميل وملف الإصدار بيتحدّثوا لوحدهم. عايزه ينشر على طول؟ دوس «شغّل النشر فورًا» بعد الرفع ودوس Run workflow.</p>' +
