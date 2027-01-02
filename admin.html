@@ -2808,7 +2808,9 @@ function hadithGoneHtml(){
 
 function cfgRows(kind){
   var list = cfgListOf(kind);
-  return list.map(function(e, i){
+  var gone = list.map(function(e, i){ return { e: e, i: i }; }).filter(function(o){ return o.e && o.e.gone; });
+  var live = list.map(function(e, i){ return { e: e, i: i }; }).filter(function(o){ return !(o.e && o.e.gone); });
+  var rows = live.map(function(o){ var e = o.e, i = o.i;
     return '<div class="row" data-cfg="' + kind + '" data-i="' + i + '" style="margin:5px 0">' +
       '<label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (e.on ? ' checked' : '') + '> ظاهر</label>' +
       '<div class="grow"><input data-f="label" value="' + esc(e.label) + '"></div>' +
@@ -2820,9 +2822,18 @@ function cfgRows(kind){
             : '<button class="b bad sm" type="button" data-act="edition-del" data-i="' + i + '">حذف</button>')
         : (kind === 'reciter' || kind === 'tafsir'
             ? '<button class="b bad sm" type="button" data-act="cfg-del" data-kind="' + kind + '" data-i="' + i + '">حذف</button>'
-            : '')) +
+            : '<button class="b bad sm" type="button" data-act="cfg-del" data-kind="' + kind + '" data-i="' + i + '">حذف</button>')) +
       '</div>';
   }).join('');
+  var goneHtml = '';
+  if (gone.length) {
+    goneHtml = '<div class="mut" style="margin:10px 0 2px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+      gone.map(function(o){
+        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(o.e.label || '') + '</span>' +
+          '<button class="b sec sm" type="button" data-act="cfg-restore" data-kind="' + kind + '" data-i="' + o.i + '">استرجاع</button></div>';
+      }).join('');
+  }
+  return rows + goneHtml;
 }
 
 /** نسخ المصحف المضافة من اللوحة (رابط مجلد الصفحات لكل واحدة). */
@@ -5765,8 +5776,20 @@ document.addEventListener('click', function(ev){
     var dk = t.dataset.kind, di2 = parseInt(t.dataset.i, 10);
     var dl = cfgListOf(dk);
     if (!dl || !dl[di2]) return;
-    if (!window.confirm('حذف «' + dl[di2].label + '»؟')) return;
-    dl.splice(di2, 1);
+    if (!window.confirm('حذف «' + dl[di2].label + '»؟\n\nمش هيظهر فى التطبيق، وتقدر ترجّعه من «محذوفة».')) return;
+    dl[di2].gone = true;
+    dl[di2].on = false;
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'cfg-restore') {
+    try { cfgCollect(); } catch (e) {}
+    var rk = t.dataset.kind, ri = parseInt(t.dataset.i, 10);
+    var rl = cfgListOf(rk);
+    if (!rl || !rl[ri]) return;
+    rl[ri].gone = false;
+    rl[ri].on = true;
+    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
   if (a === 'taf-add') {
