@@ -4417,7 +4417,8 @@ function kidsRender(){
   var h = '<div style="margin:2px 0 10px">' + chips + '</div>' +
     '<div class="row"><div class="grow"><label>اسم القسم</label><input data-kf="title" value="' + esc(s.title || '') + '" placeholder="تعليم الصلاة"></div>' +
     '<div class="grow"><label>مقدمة القسم (اختيارى)</label><input data-kf="intro" value="' + esc(s.intro || '') + '" placeholder="سطر بيظهر أول القسم"></div></div>' +
-    '<p style="margin:8px 0 4px"><button class="b sec sm" type="button" data-act="kids-sec-up">▲ فوق</button> ' +
+    '<p style="margin:8px 0 4px"><label class="row" style="margin:0 8px 0 0;font-weight:400"><input type="checkbox" data-ksec="hidden"' + (s.hidden ? ' checked' : '') + '> ظاهر</label>' +
+    '<button class="b sec sm" type="button" data-act="kids-sec-up">▲ فوق</button> ' +
     '<button class="b sec sm" type="button" data-act="kids-sec-down">▼ تحت</button> ' +
     '<button class="b bad sm" type="button" data-act="kids-sec-del">حذف القسم</button></p>' +
     '<div style="margin-top:12px"><b>العناصر (' + arNum(items.length) + ')</b> ' +
@@ -4433,6 +4434,7 @@ function kidsRender(){
       '<div class="grow"><label>المعنى السهل (اختيارى)</label><input data-kif="meaning" value="' + esc(it.meaning || '') + '"></div></div>' +
       '<div class="row"><div class="grow"><label>مصدر الحديث (المصدر)</label><input data-kif="src" value="' + esc((((it.sources || [])[0] || {}).display) || '') + '" placeholder="متفق عليه"></div>' +
       '<div class="grow" style="max-width:180px"><label>الدرجة</label><input data-kif="grade" value="' + esc((((it.sources || [])[0] || {}).grade) || '') + '" placeholder="صحيح"></div></div>' +
+      '<label class="row" style="margin:6px 0 0;font-weight:400"><input type="checkbox" data-kif="hidden"' + (it.hidden ? ' checked' : '') + '> ظاهر</label>' +
       '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="kids-item-up" data-i="' + j + '"' + (j === 0 ? ' disabled' : '') + '>▲ فوق</button> ' +
       '<button class="b sec sm" type="button" data-act="kids-item-down" data-i="' + j + '"' + (j === items.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
       '<button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
@@ -4494,11 +4496,15 @@ function kidsCollect(){
         it.sources[0] = it.sources[0] || {};
         it.sources[0][f === 'src' ? 'display' : 'grade'] = v;
         if (!it.sources[0].display && !it.sources[0].grade) it.sources = [];
+      } else if (f === 'hidden') {
+        it.hidden = !!el.checked;
       } else {
         it[f] = v;
       }
     });
   });
+  var secHide = box.querySelector('[data-ksec="hidden"]');
+  if (secHide) s.hidden = !!secHide.checked;
 }
 function kidsOut(){
   var k = kidsLoad();
@@ -4508,6 +4514,7 @@ function kidsOut(){
       title: String(s.title || '').trim(),
       icon: String(s.icon || '').trim(),
       order: i + 1,
+      hidden: !!s.hidden,
       intro: String(s.intro || '').trim(),
       items: (s.items || []).filter(function(it){ return String(it.body || '').trim(); }).map(function(it, j){
         return {
@@ -4517,6 +4524,7 @@ function kidsOut(){
           type: String(it.type || 'info'),
           action: String(it.action || '').trim(),
           meaning: String(it.meaning || '').trim(),
+          hidden: !!it.hidden,
           sources: (it.sources || []).filter(function(x){ return x && String(x.display || '').trim(); })
         };
       })
