@@ -3228,18 +3228,6 @@ function loadWalls(){
     try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
     // بنرجع للقايمة المدمجة بس لو المستند مش موجود خالص — لو موجود وفاضى يبقى ده قرار اللوحة
     if (!doc || !Array.isArray(doc.items)) doc = wallDefaultsDoc();
-    // الصور التلاتة دى اتعملت من جديد (خط أكبر ومسافة أوضح) — بنحوّل المستند المحفوظ
-    // للأسماء الجديدة عشان الكاش المبنى على الرابط ما يوريهوش القديمة.
-    (doc.items || []).forEach(function(it){
-      if (!it || !it.image) return;
-      var fixed = String(it.image)
-        .replace('nat-01-sea.webp', 'nat-01-sea-2.webp')
-        .replace('nat-02-mountains.webp', 'nat-02-mountains-2.webp')
-        .replace('nat-09-dunes.webp', 'nat-09-dunes-2.webp')
-        .replace('nat-10-waterfall.webp', 'nat-10-waterfall-2.webp')
-        .replace('nat-11-olive.webp', 'nat-11-olive-2.webp');
-      if (fixed !== it.image) it.image = fixed;
-    });
     S.walls = doc;
     S.wallsLoading = false;
     if (S.nav === 'nav-wallpapers' || (document.getElementById('cfgsec-wallpapers'))) renderConfig();
@@ -5942,7 +5930,6 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'apk-upload') { apkUpload(); return; }
-  if (a === 'apk-clean') { apkClean(); return; }
   if (a === 'taf-list') {
     var box = document.getElementById('tf-pick');
     if (box) box.innerHTML = '<p class="mut" style="margin:6px 0">بيجيب القايمة…</p>';
@@ -7051,7 +7038,7 @@ function renderSite(){
     '</p>' +
     '<p class="mut" id="apk-state" style="margin:10px 0 0"></p>' +
     '<div id="apk-pending" style="display:none;margin-top:8px"><p class="mut" id="apk-pending-txt"></p>' +
-    '<p><button class="b sec sm" type="button" data-act="apk-clean">تنظيف الرفع المعلق</button></p></div>' +
+    '</div>' +
     '<div id="apk-prog" style="display:none;margin-top:8px"><div style="height:10px;border-radius:6px;background:rgba(22,35,60,.12);overflow:hidden"><div id="apk-bar" style="height:100%;width:0%;background:#1f7a4d;transition:width .2s"></div></div>' +
     '<div class="mut" id="apk-pct" style="margin-top:4px"></div></div></div>';
   if ((S.deadKeysLeft || []).length) {
@@ -7170,22 +7157,6 @@ async function apkPendingCheck(){
     box.dataset.req = JSON.stringify(req);
     if (txt) txt.textContent = 'فيه رفع معلّق لنسخة ' + (req.version || '؟') + ' (' + arNum(req.parts || 0) + ' جزء) — لو مش عايزه دوس تنضيف.';
   } catch (e) { box.style.display = 'none'; }
-}
-async function apkClean(){
-  var box = document.getElementById('apk-pending');
-  var req = {}; try { req = JSON.parse(box && box.dataset.req || '{}'); } catch (e) {}
-  if (!req.id) { toast('لا يوجد رفع معلّق', true); return; }
-  try {
-    await fresh();
-    var names = await apkListParts(req.id);
-    var left = 0;
-    for (var k = 0; k < names.length; k++) {
-      var rr = await fetch(API + '/storage/v1/object/content/' + encodeURIComponent('apk-pending/' + req.id + '/' + names[k]), { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + session.access_token } });
-      if (!rr.ok && rr.status !== 404) left++;
-    }
-    // لو فيه أجزاء ماتمسحتش، منمسحش الطلب عشان تقدر تجرب تانى وتعرف إن فيه ملفات لسه على السيرفر
-    if (left) { toast('اتمسح ' + (names.length - left) + ' من ' + names.length + ' جزء — الباقى فشل. حاول مرة أخرى.', true); return; }
-  } catch (e) { toast(e && e.message ? e.message : 'التنضيف فشل', true); }
 }
 function apkShowResume(){
   var st = apkStateGet();
@@ -7339,7 +7310,7 @@ async function apkAutoClean(){
       if (box) box.style.display = 'block';
       if (txt) {
         txt.textContent = mins > 45
-          ? 'الرفع مستنى من ' + arNum(mins) + ' دقيقة ولسه مانشرش — اتأكد من صفحة الإصدارات، ولو فيه مشكلة دوس «تنظيف الرفع المعلق».'
+          ? 'الرفع مستنى من ' + arNum(mins) + ' دقيقة ولسه مانشرش — اتأكد من صفحة الإصدارات.'
           : 'فيه رفع معلّق لنسخة ' + (req.version || '؟') + ' (' + arNum(req.parts || 0) + ' جزء) — مستنى GitHub ينشئ الإصدار.';
       }
       return;
