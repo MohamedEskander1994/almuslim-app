@@ -2230,7 +2230,7 @@ function saveEverythingKeys(){
     out.forEach(function(row){
       chain = chain.then(function(){
         return rest('POST','app_settings?on_conflict=key', [row], 'resolution=merge-duplicates,return=minimal')
-          .catch(function(e){ failed.push(row.key + ': ' + ((e && e.message) || 'خطأ')); });
+          .catch(function(e){ failed.push(row.key + ': ' + ((e && (e.code || e.status)) || '') + ' ' + ((e && e.message) || 'خطأ') + ' [' + wallRestInfo() + ']'); });
       });
     });
     return chain.then(function(){
@@ -3278,6 +3278,10 @@ function wallCollect(){
     e.order = i + 1;
   });
 }
+function wallRestInfo(){
+  var L = (typeof RESTLOG !== 'undefined' && RESTLOG.last) || {};
+  return 'HTTP ' + (L.status || '?') + (L.code ? ' / ' + L.code : '') + (L.error ? ' — ' + L.error : '');
+}
 function wallSave(){
   wallCollect();
   var doc = S.walls;
@@ -3286,9 +3290,18 @@ function wallSave(){
   return guard(rest('POST','app_settings?on_conflict=key',[
     { key: 'app_wallpapers', value: JSON.stringify(doc), updated_at: now }
   ],'resolution=merge-duplicates,return=minimal')).then(function(){
-    toast('اتحفظ واتنشر للتطبيق.');
-    return loadWalls();
-  }).catch(function(e){ toast(e.message, true); });
+    // مش بنقول «اتحفظ» غير لما نقرا الصف من السيرفر ونلاقيه
+    return rest('GET','app_settings?select=value&key=eq.app_wallpapers').then(function(rows){
+      if (!rows || !rows[0]) {
+        toast('الحفظ اتبعت بس الصف مش موجود على السيرفر — ' + wallRestInfo(), true);
+        return;
+      }
+      toast('اتحفظ واتنشر للتطبيق ✓ (نسخة ' + doc.version + ')');
+      return loadWalls();
+    });
+  }).catch(function(e){
+    toast('فشل الحفظ — ' + wallRestInfo() + ' — ' + ((e && e.message) || 'خطأ'), true);
+  });
 }
 
 
