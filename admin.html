@@ -1355,7 +1355,8 @@ function renderItems(){
         var t = (it.text || '').replace(/\s+/g, ' ').trim();
         if (t.length > 70) t = t.slice(0, 70) + '…';
         return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t) + '</span>' +
-          '<button class="b sec sm" data-act="it-restore" data-id="' + it.id + '" type="button">استرجاع</button></div>';
+          '<button class="b sec sm" data-act="it-restore" data-id="' + it.id + '" type="button">استرجاع</button>' +
+          '<button class="b bad sm" data-act="it-purge" data-id="' + it.id + '" type="button">حذف نهائى</button></div>';
       }).join('') + '</div>';
   }
   h += '<div class="card"><h3>ذكر جديد</h3><label for="ni-t">النص</label><textarea id="ni-t"></textarea><label for="ni-c">العدد</label><input id="ni-c" type="number" min="1" value="1"><label for="ni-r">المصدر</label><textarea id="ni-r" style="min-height:60px"></textarea><p><button class="b" data-act="it-add" type="button">إضافة الذكر</button></p></div>';
@@ -1658,7 +1659,8 @@ function tafsirGoneHtml(){
     gone.map(function(e, i){
       return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
         '<span class="grow">' + esc(e.label || e.key || '') + '</span>' +
-        '<button class="b sec sm" type="button" data-act="taf-restore" data-i="' + i + '">استرجاع</button></div>';
+        '<button class="b sec sm" type="button" data-act="taf-restore" data-i="' + i + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="taf-purge" data-i="' + i + '">حذف نهائى</button></div>';
     }).join('');
 }
 function libSectionRowHtml(n, i, total, books){
@@ -2645,7 +2647,8 @@ function loadConfig(){
 
 function cfgSurahs(doc){
   var out = [];
-  var goneS = Array.isArray(doc.surahs_gone) ? doc.surahs_gone.map(String) : [];
+  var goneS = (Array.isArray(doc.surahs_gone) ? doc.surahs_gone.map(String) : [])
+    .concat(Array.isArray(doc.surahs_removed) ? doc.surahs_removed.map(String) : []);
   var src = Array.isArray(doc.surahs) ? doc.surahs : [];
   src.forEach(function(e){
     if (!e || e.key === undefined) return;
@@ -2802,7 +2805,8 @@ function hadithGoneHtml(){
     gone.map(function(k, i){
       return '<div class="row" style="align-items:center;gap:6px;margin:4px 0">' +
         '<span class="grow">' + esc(names[k] || k) + '</span>' +
-        '<button class="b sec sm" type="button" data-act="hbk-restore" data-i="' + i + '">استرجاع</button></div>';
+        '<button class="b sec sm" type="button" data-act="hbk-restore" data-i="' + i + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="hbk-purge" data-i="' + i + '">حذف نهائى</button></div>';
     }).join('');
 }
 
@@ -2830,7 +2834,8 @@ function cfgRows(kind){
     goneHtml = '<div class="mut" style="margin:10px 0 2px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
       gone.map(function(o){
         return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(o.e.label || '') + '</span>' +
-          '<button class="b sec sm" type="button" data-act="cfg-restore" data-kind="' + kind + '" data-i="' + o.i + '">استرجاع</button></div>';
+          '<button class="b sec sm" type="button" data-act="cfg-restore" data-kind="' + kind + '" data-i="' + o.i + '">استرجاع</button>' +
+          '<button class="b bad sm" type="button" data-act="cfg-purge" data-kind="' + kind + '" data-i="' + o.i + '">حذف نهائى</button></div>';
       }).join('');
   }
   return rows + goneHtml;
@@ -3071,6 +3076,25 @@ function cfgDefaultsCard(){
   return h;
 }
 
+
+/* ---- تأكيد الحذف النهائى: نافذة جوه اللوحة (مش window.confirm) ---- */
+function askPurge(msg, ok){
+  var d = document.createElement('div');
+  d.id = 'purge-dlg';
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(20,25,35,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+  d.innerHTML = '<div style="background:#fff;max-width:430px;width:100%;border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.28)">' +
+    '<div style="font-weight:800;font-size:17px;margin-bottom:8px;color:#b3261e">حذف نهائى</div>' +
+    '<div style="font-size:13.5px;line-height:1.8;color:#4a5568;white-space:pre-line">' + esc(msg) + '</div>' +
+    '<div class="row" style="margin-top:16px;gap:8px">' +
+      '<button class="b bad grow" type="button" id="purge-ok">حذف نهائى</button>' +
+      '<button class="b sec grow" type="button" id="purge-no">إلغاء</button></div></div>';
+  document.body.appendChild(d);
+  function close(){ if (d.parentNode) d.parentNode.removeChild(d); }
+  document.getElementById('purge-ok').onclick = function(){ close(); ok(); };
+  document.getElementById('purge-no').onclick = close;
+  d.onclick = function(e){ if (e.target === d) close(); };
+}
+
 /* ---------------- خلفيات إسلامية (app_wallpapers) ----------------
    مفتاح واحد في app_settings: { version, items:[{id,file,image,title,body,source,order,hidden,deleted}] }
    التطبيق بيقرا الترتيب، ويشيل المخفى والمحذوف (المحذوف = tombstone يترجّع من هنا). */
@@ -3129,7 +3153,8 @@ function wallsCard(){
   var goneHtml = gone.length ? ('<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
     gone.map(function(e, i){
       return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(e.body || e.id) + '</span>' +
-        '<button class="b sec sm" type="button" data-act="wall-restore" data-id="' + esc(e.id) + '">استرجاع</button></div>';
+        '<button class="b sec sm" type="button" data-act="wall-restore" data-id="' + esc(e.id) + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="wall-purge" data-id="' + esc(e.id) + '">حذف نهائى</button></div>';
     }).join('')) : '';
   var addCard = '<div class="card" style="padding:10px;background:var(--subcard);margin-top:10px"><b>+ خلفية جديدة</b>' +
     '<label style="margin-top:6px">رابط الصورة (https)</label><input id="wall-new-img" dir="ltr" placeholder="https://…/wall.webp">' +
@@ -3284,7 +3309,8 @@ function cardsCard(){
   var goneHtml = gone.length ? ('<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
     gone.map(function(e){
       return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(e.title || e.id) + '</span>' +
-        '<button class="b sec sm" type="button" data-act="card-restore" data-id="' + esc(e.id) + '">استرجاع</button></div>';
+        '<button class="b sec sm" type="button" data-act="card-restore" data-id="' + esc(e.id) + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="card-purge" data-id="' + esc(e.id) + '">حذف نهائى</button></div>';
     }).join('')) : '';
   return '<div class="card" id="cfgsec-cards"><h3>الكروت</h3>' +
     '<p class="mut">«ظاهر» بيخفى الكارت من التطبيق، ▲▼ بيرتّبوا ظهوره، و«حذف» بيشيله (وترجّعه من «محذوفة»). العنوان والملاحظة والمصدر والنص بيتعدّلوا من الخانات — ما عدا نص الآيات.</p>' +
@@ -3346,7 +3372,8 @@ function quizCard(){
   }).join('');
   var excl = (q.excluded || []).map(function(id){
     return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow" style="direction:ltr;text-align:left">' + esc(id) + '</span>' +
-      '<button class="b sec sm" type="button" data-act="quiz-restore" data-id="' + esc(id) + '">استرجاع</button></div>';
+      '<button class="b sec sm" type="button" data-act="quiz-restore" data-id="' + esc(id) + '">استرجاع</button>' +
+      '<button class="b bad sm" type="button" data-act="quiz-purge" data-id="' + esc(id) + '">حذف نهائى</button></div>';
   }).join('') || '<p class="mut" style="margin:4px 0">مفيش أسئلة متشالة.</p>';
   return '<div class="card" id="cfgsec-quiz"><h3>الاختبار — تكملة الآيات والأسئلة</h3>' +
     '<p class="mut">أسئلة «تكملة الآيات» بتتولّد آليًا من نص المصحف: العدد و«رقم الأسئلة» بيتحكموا من هنا، وزرار «أسئلة جديدة» بيدى مجموعة أسئلة مختلفة. الأنواع اللى تقفلها تختفى من شريط الاختبار، والأسئلة اللى تشيلها بترجع من «متشالة».</p>' +
@@ -3458,7 +3485,8 @@ function cfgSurahsCard(){
       goneS.map(function(k2){
         var d2 = CFG_SURAHS.filter(function(x){ return String(x[0]) === k2; })[0];
         return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(d2 ? d2[1] : k2) + '</span>' +
-          '<button class="b sec sm" type="button" data-act="surah-restore" data-key="' + esc(k2) + '">استرجاع</button></div>';
+          '<button class="b sec sm" type="button" data-act="surah-restore" data-key="' + esc(k2) + '">استرجاع</button>' +
+          '<button class="b bad sm" type="button" data-act="surah-purge" data-key="' + esc(k2) + '">حذف نهائى</button></div>';
       }).join('');
   }
   h += '</div>';
@@ -4413,7 +4441,8 @@ function kidsRender(){
     h += '<div class="card" style="margin-top:10px"><h3>أقسام محذوفة (يمكن استرجاعها)</h3>' +
       k.goneSections.map(function(gs2, gi2){
         return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(gs2.title || ('قسم ' + arNum(gi2 + 1))) + '</span>' +
-          '<button class="b sec sm" type="button" data-act="kids-restore-sec" data-i="' + gi2 + '">استرجاع</button></div>';
+          '<button class="b sec sm" type="button" data-act="kids-restore-sec" data-i="' + gi2 + '">استرجاع</button>' +
+          '<button class="b bad sm" type="button" data-act="kids-purge-sec" data-i="' + gi2 + '">حذف نهائى</button></div>';
       }).join('') + '</div>';
   }
   var goneItems = (Array.isArray(k.gone) ? k.gone : []).map(function(g, gi){ return { g: g, gi: gi }; })
@@ -4424,7 +4453,8 @@ function kidsRender(){
         var t2 = String(((o.g.item || {}).body || '') || ((o.g.item || {}).title || '')).replace(/\s+/g, ' ').trim();
         if (t2.length > 70) t2 = t2.slice(0, 70) + '…';
         return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t2) + '</span>' +
-          '<button class="b sec sm" type="button" data-act="kids-restore-item" data-i="' + o.gi + '">استرجاع</button></div>';
+          '<button class="b sec sm" type="button" data-act="kids-restore-item" data-i="' + o.gi + '">استرجاع</button>' +
+          '<button class="b bad sm" type="button" data-act="kids-purge-item" data-i="' + o.gi + '">حذف نهائى</button></div>';
       }).join('') + '</div>';
   }
   h += '<div style="margin-top:14px"><b>معاينة</b></div><div class="card" style="padding:12px;background:var(--subcard)">' +
@@ -5818,6 +5848,84 @@ document.addEventListener('click', function(ev){
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
+  if (a === 'it-purge') {
+    var ipid = t.dataset.id;
+    askPurge('الذكر هيتشال من قاعدة البيانات نهائيًا ومش هينفع يترجّع.\n\nمتأكد؟', function(){
+      guard(rest('DELETE','adhkar_items?id=eq.' + encodeURIComponent(ipid))).then(adhkarAutoPublish).then(loadAdhkar).then(function(){ toast('اتشال نهائيًا.'); });
+    });
+    return;
+  }
+  if (a === 'hbk-purge') {
+    var hpi = Number(t.dataset.i);
+    var hpk = (S.cfg.doc.hadith_gone || [])[hpi];
+    if (!hpk) return;
+    askPurge('كتاب الحديث «' + (hpk.label || hpk) + '» هيتشال نهائيًا من قائمة الكتب.\n\nمش هينفع يترجّع. متأكد؟', function(){
+      S.cfg.doc.hadith_gone = (S.cfg.doc.hadith_gone || []).filter(function(x){ return String(x) !== String(hpk); });
+      toast('اتشال نهائيًا — اضغط «حفظ ونشر للتطبيق»');
+      renderConfig();
+    });
+    return;
+  }
+  if (a === 'taf-purge') {
+    var tpi = Number(t.dataset.i);
+    var tpg = (S.cfg.doc.tafsir_gone || [])[tpi];
+    if (!tpg) return;
+    askPurge('نسخة التفسير «' + (tpg.label || tpg.key) + '» هتتشال نهائيًا.\n\nمش هينفع ترجّعها. متأكد؟', function(){
+      S.cfg.doc.tafsir_gone = (S.cfg.doc.tafsir_gone || []).filter(function(x){ return String(x.key) !== String(tpg.key); });
+      S.libDirty = true;
+      toast('اتشالت نهائيًا — اضغط «حفظ ونشر للتطبيق»');
+      renderConfig();
+    });
+    return;
+  }
+  if (a === 'kids-purge-item') {
+    var kpi = Number(t.dataset.i);
+    var kpk = kidsLoad();
+    var kpItem = (kpk.gone || [])[kpi];
+    if (!kpItem) return;
+    askPurge('العنصر «' + ((kpItem.item || {}).title || (kpItem.item || {}).body || '') + '» هيتشال نهائيًا من ركن الأطفال.\n\nمش هينفع يترجّع. متأكد؟', function(){
+      kpk.gone.splice(kpi, 1);
+      toast('اتشال نهائيًا — اضغط «حفظ ونشر ركن الأطفال»');
+      kidsRender();
+    });
+    return;
+  }
+  if (a === 'kids-purge-sec') {
+    var kpsi = Number(t.dataset.i);
+    var kpsk = kidsLoad();
+    var kpsSec = (kpsk.goneSections || [])[kpsi];
+    if (!kpsSec) return;
+    askPurge('القسم «' + (kpsSec.title || '') + '» وكل عناصره هيتشالوا نهائيًا.\n\nمش هينفع يترجّعوا. متأكد؟', function(){
+      kpsk.goneSections.splice(kpsi, 1);
+      toast('اتشال نهائيًا — اضغط «حفظ ونشر ركن الأطفال»');
+      kidsRender();
+    });
+    return;
+  }
+  if (a === 'surah-purge') {
+    var spk = String(t.dataset.key || '');
+    askPurge('السورة «' + spk + '» هتتشال نهائيًا من قائمة التسميع.\n\nمش هتنفع ترجّعها. متأكد؟', function(){
+      S.cfg.doc.surahs_gone = (S.cfg.doc.surahs_gone || []).map(String).filter(function(x){ return x !== spk; });
+      S.cfg.doc.surahs_removed = (Array.isArray(S.cfg.doc.surahs_removed) ? S.cfg.doc.surahs_removed : []).map(String);
+      if (S.cfg.doc.surahs_removed.indexOf(spk) < 0) S.cfg.doc.surahs_removed.push(spk);
+      toast('اتشالت نهائيًا — اضغط «حفظ ونشر للتطبيق»');
+      renderConfig();
+    });
+    return;
+  }
+  if (a === 'cfg-purge') {
+    try { cfgCollect(); } catch (e) {}
+    var cpk = t.dataset.kind, cpi = parseInt(t.dataset.i, 10);
+    var cpl = cfgListOf(cpk);
+    if (!cpl || !cpl[cpi]) return;
+    var cpLabel = cpl[cpi].label || '';
+    askPurge('العنصر «' + cpLabel + '» هيتشال نهائيًا من القائمة المنشورة.\n\nمش هينفع يترجّع. متأكد؟', function(){
+      cpl.splice(cpi, 1);
+      toast('اتشال نهائيًا — اضغط «حفظ ونشر للتطبيق»');
+      renderConfig();
+    });
+    return;
+  }
   if (a === 'taf-add') {
     try { cfgCollect(); } catch (e) {}
     var tn = (document.getElementById('tf-new-name').value || '').trim();
@@ -5999,6 +6107,16 @@ document.addEventListener('click', function(ev){
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
+  if (a === 'quiz-purge') {
+    var qpid = t.dataset.id;
+    askPurge('السؤال «' + qpid + '» هيتشال نهائيًا من بنك الأسئلة المنشور.\n\nمش هيرجع تانى للاختبار. متأكد؟', function(){
+      S.quiz.excluded = (S.quiz.excluded || []).filter(function(x){ return String(x) !== String(qpid); });
+      S.quiz.removed = Array.isArray(S.quiz.removed) ? S.quiz.removed : [];
+      if (S.quiz.removed.indexOf(String(qpid)) < 0) S.quiz.removed.push(String(qpid));
+      quizSave().then(function(){ toast('اتشال نهائيًا واتنشر.'); });
+    });
+    return;
+  }
   if (a === 'quiz-save') {
     quizSave();
     return;
@@ -6030,6 +6148,17 @@ document.addEventListener('click', function(ev){
     (S.cards.items || []).forEach(function(x){ if (String(x.id) === String(crid)) x.deleted = false; });
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
+  }
+  if (a === 'card-purge') {
+    var cpid = t.dataset.id;
+    var cp = (S.cards.items || []).filter(function(x){ return String(x.id) === String(cpid); })[0];
+    askPurge('الكارت «' + ((cp && (cp.title || cp.id)) || cpid) + '» هيتشال من المستند المنشور خالص.\n\nمش هيظهر فى التطبيق ومش هينفع ترجّعه تانى. متأكد؟', function(){
+      S.cards.removed = Array.isArray(S.cards.removed) ? S.cards.removed : [];
+      if (S.cards.removed.indexOf(String(cpid)) < 0) S.cards.removed.push(String(cpid));
+      S.cards.items = (S.cards.items || []).filter(function(x){ return String(x.id) !== String(cpid); });
+      cardsSave().then(function(){ toast('اتشال نهائيًا واتنشر.'); });
+    });
+    return;
   }
   if (a === 'card-save') {
     cardsSave();
@@ -6063,6 +6192,17 @@ document.addEventListener('click', function(ev){
     (S.walls.items || []).forEach(function(x){ if (String(x.id) === String(rid)) x.deleted = false; });
     toast('رجعت — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
+  }
+  if (a === 'wall-purge') {
+    var pid = t.dataset.id;
+    var pent = (S.walls.items || []).filter(function(x){ return String(x.id) === String(pid); })[0];
+    askPurge('الخلفية «' + ((pent && (pent.body || pent.id)) || pid) + '» هتتشال من المستند المنشور خالص.\n\nمش هتظهر فى التطبيق ومش هينفع ترجّعها تانى. متأكد؟', function(){
+      S.walls.removed = Array.isArray(S.walls.removed) ? S.walls.removed : [];
+      if (S.walls.removed.indexOf(String(pid)) < 0) S.walls.removed.push(String(pid));
+      S.walls.items = (S.walls.items || []).filter(function(x){ return String(x.id) !== String(pid); });
+      wallSave().then(function(){ toast('اتشالت نهائيًا واتنشرت.'); });
+    });
+    return;
   }
   if (a === 'wall-add') {
     wallCollect();
