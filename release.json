@@ -7,10 +7,5 @@
   "lastUpdated": "٢ يناير ٢٠٢٧",
   "releasePage": "https://github.com/MohamedEskander1994/almuslim-app/releases/tag/v2.11.134",
   "savedAt": "2027-01-02T12:35:00.000Z",
-  "patches": [],
-  "patchUrl": "https://github.com/MohamedEskander1994/almuslim-app/releases/download/v2.11.133/patch-2.11.132-2.11.133.patch",
-  "patchFrom": "2.11.132",
-  "patchSizeMb": "19.11",
-  "patchSizeBytes": 20036131,
-  "patchSha256": "5536a279c4bbf0299b9f3f48fb46a72a2d9c4a9401791d0d061c299ddb6811f5"
+  "patches": []
 }
