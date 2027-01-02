@@ -618,6 +618,7 @@ var PANEL_NAV = [
   ['nav-quran','المصحف','config','quran','cfgsec-quran'],
   ['nav-qurandef','افتراضيات القراءة','config','qurandefaults','cfgsec-qurandefaults'],
   ['nav-papers','الورق','config','papers','cfgsec-papers'],
+  ['nav-wallpapers','الخلفيات الإسلامية','config','wallpapers','cfgsec-wallpapers'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
   ['nav-khatma','الختمة','app','','cfgsec-khatma'],
@@ -3028,6 +3029,7 @@ function cfgDefaultsCard(){
     '<p style="margin-top:12px"><button class="b" type="button" data-act="taf-open">تحرير نصوص التفسير الميسّر</button></p>' +
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
+  h += wallsCard();
   h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">كل كتاب صف: الاسم بيتعدّل من الخانة، «ظاهر» بيخفي/بيظهر، ▲▼ بيرتّبوا، «المحتوى» بيفتح نص الكتاب، و«حذف» بيشيله (وترجّعه من «محذوفة»).</p>' + hadithRows() + hadithGoneHtml() +
     hadithBooksCard() +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
@@ -3041,6 +3043,105 @@ function cfgDefaultsCard(){
   h += cfgSurahsCard();
   return h;
 }
+
+/* ---------------- خلفيات إسلامية (app_wallpapers) ----------------
+   مفتاح واحد في app_settings: { version, items:[{id,file,image,title,body,source,order,hidden,deleted}] }
+   التطبيق بيقرا الترتيب، ويشيل المخفى والمحذوف (المحذوف = tombstone يترجّع من هنا). */
+var WALL_DEFAULTS = [
+  ['nat-01-sea.webp','فَاذْكُرُونِي أَذْكُرْكُمْ','سورة البقرة ١٥٢'],
+  ['nat-02-mountains.webp','وَقُل رَّبِّ زِدْنِي عِلْمًا','سورة طه ١١٤'],
+  ['nat-03-palms.webp','فَإِنَّ مَعَ الْعُسْرِ يُسْرًا','سورة الشرح ٥'],
+  ['nat-04-stars.webp','أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ','سورة الرعد ٢٨'],
+  ['nat-05-meadow.webp','إِنَّ اللَّهَ مَعَ الَّذِينَ اتَّقَوا','سورة النحل ١٢٨'],
+  ['nat-06-river.webp','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً','سورة البقرة ٢٠١'],
+  ['nat-07-forest.webp','وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ','سورة الطلاق ٣'],
+  ['nat-08-lake.webp','وَالَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ','سورة الفرقان ٧٤'],
+  ['nat-09-dunes.webp','فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ','سورة الرحمن ١٣'],
+  ['nat-10-waterfall.webp','وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ','سورة آل عمران ١٣٩'],
+  ['nat-11-olive.webp','وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ','سورة البقرة ١٨٦']
+];
+function wallDefaultsDoc(){
+  return { version: 1, items: WALL_DEFAULTS.map(function(w, i){
+    return { id: w[0].replace('.webp',''), file: w[0], image: '', title: '', body: w[1], source: w[2], order: i + 1, hidden: false, deleted: false };
+  }) };
+}
+function loadWalls(){
+  if (S.walls) return;
+  S.wallsLoading = true;
+  guard(rest('GET','app_settings?select=value&key=eq.app_wallpapers')).then(function(rows){
+    var v = rows && rows[0] ? rows[0].value : null;
+    var doc = null;
+    try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
+    if (!doc || !Array.isArray(doc.items) || !doc.items.length) doc = wallDefaultsDoc();
+    S.walls = doc;
+    S.wallsLoading = false;
+    if (S.nav === 'nav-wallpapers' || (document.getElementById('cfgsec-wallpapers'))) renderConfig();
+  }).catch(function(e){ S.wallsLoading = false; toast(e.message, true); });
+}
+function wallsCard(){
+  loadWalls();
+  if (!S.walls) return '<div class="card" id="cfgsec-wallpapers"><h3>الخلفيات الإسلامية</h3><p class="mut">بيحمّل…</p></div>';
+  var items = S.walls.items || [];
+  var live = items.filter(function(x){ return !x.deleted; });
+  var gone = items.filter(function(x){ return x.deleted; });
+  var rows = live.map(function(e, i){
+    return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-wall="' + i + '">' +
+      '<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<span class="pill">' + (i + 1) + '</span>' +
+        '<label class="libtoggle"><input type="checkbox" data-wf="hidden"' + (e.hidden ? ' checked' : '') + '> ظاهر</label>' +
+        '<button class="b sec sm" type="button" data-act="wall-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+        '<button class="b sec sm" type="button" data-act="wall-down" data-i="' + i + '"' + (i === live.length - 1 ? ' disabled' : '') + '>▼</button>' +
+        '<button class="b bad sm" type="button" data-act="wall-del" data-i="' + i + '">حذف</button>' +
+      '</div>' +
+      '<label style="margin-top:6px">النص (آية/ذكر/حديث)</label><input data-wf="body" value="' + esc(e.body || '') + '">' +
+      '<div class="row"><div class="grow"><label>سطر المصدر</label><input data-wf="source" value="' + esc(e.source || '') + '"></div>' +
+      '<div class="grow"><label>عنوان (اختيارى)</label><input data-wf="title" value="' + esc(e.title || '') + '"></div></div>' +
+      '<div class="mut" style="margin:6px 0 0;direction:ltr;text-align:left">' + esc(e.file ? ('assets/wallpapers/' + e.file) : (e.image || '')) + '</div>' +
+    '</div>';
+  }).join('');
+  var goneHtml = gone.length ? ('<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(e, i){
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(e.body || e.id) + '</span>' +
+        '<button class="b sec sm" type="button" data-act="wall-restore" data-id="' + esc(e.id) + '">استرجاع</button></div>';
+    }).join('')) : '';
+  var addCard = '<div class="card" style="padding:10px;background:var(--subcard);margin-top:10px"><b>+ خلفية جديدة</b>' +
+    '<label style="margin-top:6px">رابط الصورة (https)</label><input id="wall-new-img" dir="ltr" placeholder="https://…/wall.webp">' +
+    '<label>النص</label><input id="wall-new-body">' +
+    '<div class="row"><div class="grow"><label>سطر المصدر</label><input id="wall-new-src"></div>' +
+    '<div class="grow"><label>المعرّف (اختيارى)</label><input id="wall-new-id" dir="ltr" placeholder="wall-12"></div></div>' +
+    '<p style="margin:8px 0 0"><button class="b" type="button" data-act="wall-add">إضافة الخلفية</button></p></div>';
+  return '<div class="card" id="cfgsec-wallpapers"><h3>الخلفيات الإسلامية</h3>' +
+    '<p class="mut">«ظاهر» بيخفى الخلفية من التطبيق، ▲▼ بيرتّبوا ظهورها، و«حذف» بيشيلها خالص (وترجّعها من «محذوفة»). النص وسطر المصدر بيتعدّلوا من الخانة، والحفظ بينشر للتطبيق من غير نسخة جديدة.</p>' +
+    rows + goneHtml + addCard +
+    '<p style="margin-top:10px"><button class="b" type="button" data-act="wall-save">حفظ ونشر للتطبيق</button></p></div>';
+}
+function wallCollect(){
+  var rows = document.querySelectorAll('[data-wall]');
+  var live = (S.walls.items || []).filter(function(x){ return !x.deleted; });
+  rows.forEach(function(row, i){
+    var e = live[i];
+    if (!e) return;
+    row.querySelectorAll('[data-wf]').forEach(function(inp){
+      var f = inp.getAttribute('data-wf');
+      if (f === 'hidden') e.hidden = !inp.checked;
+      else e[f] = inp.value.trim();
+    });
+    e.order = i + 1;
+  });
+}
+function wallSave(){
+  wallCollect();
+  var doc = S.walls;
+  doc.version = (Number(doc.version) || 0) + 1;
+  var now = new Date().toISOString();
+  return guard(rest('POST','app_settings?on_conflict=key',[
+    { key: 'app_wallpapers', value: JSON.stringify(doc), updated_at: now }
+  ],'resolution=merge-duplicates,return=minimal')).then(function(){
+    toast('اتحفظ واتنشر للتطبيق.');
+    return loadWalls();
+  }).catch(function(e){ toast(e.message, true); });
+}
+
 
 /* ---------- أصوات الأذان ---------- */
 /* الأصوات الثابتة: دى أسماء التطبيق، والافتراضى بيتخزن فى app_prefs.adhan_voice */
@@ -5520,6 +5621,54 @@ document.addEventListener('click', function(ev){
     S.libDirty = true;
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderLibrary();
+  }
+  if (a === 'wall-up' || a === 'wall-down') {
+    wallCollect();
+    var wi = Number(t.dataset.i);
+    var liveW = S.walls.items.filter(function(x){ return !x.deleted; });
+    var to = a === 'wall-up' ? wi - 1 : wi + 1;
+    if (to < 0 || to >= liveW.length) return;
+    var tmp = liveW[wi]; liveW[wi] = liveW[to]; liveW[to] = tmp;
+    liveW.forEach(function(e, i){ e.order = i + 1; });
+    S.walls.items = liveW.concat(S.walls.items.filter(function(x){ return x.deleted; }));
+    return renderConfig();
+  }
+  if (a === 'wall-del') {
+    wallCollect();
+    var di = Number(t.dataset.i);
+    var liveD = S.walls.items.filter(function(x){ return !x.deleted; });
+    var ent = liveD[di];
+    if (!ent) return;
+    if (!window.confirm('حذف الخلفية من التطبيق؟\n\nالصورة والنص مش هيتمسحوا — الخلفية بس مش هتظهر، وتقدر ترجّعها من «محذوفة».')) return;
+    ent.deleted = true;
+    S.walls.items = liveD.filter(function(x){ return x !== ent; }).concat([ent]);
+    toast('اتشالت — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'wall-restore') {
+    var rid = t.dataset.id;
+    (S.walls.items || []).forEach(function(x){ if (String(x.id) === String(rid)) x.deleted = false; });
+    toast('رجعت — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'wall-add') {
+    wallCollect();
+    var img = (document.getElementById('wall-new-img') || {}).value || '';
+    var body = (document.getElementById('wall-new-body') || {}).value || '';
+    var src = (document.getElementById('wall-new-src') || {}).value || '';
+    var nid = (document.getElementById('wall-new-id') || {}).value || '';
+    img = img.trim();
+    if (!img) { toast('محتاج رابط صورة', true); return; }
+    if (!nid.trim()) nid = 'wall-' + Date.now().toString(36);
+    var maxOrder = 0;
+    (S.walls.items || []).forEach(function(x){ maxOrder = Math.max(maxOrder, Number(x.order) || 0); });
+    S.walls.items.push({ id: nid.trim(), file: '', image: img, title: '', body: body.trim(), source: src.trim(), order: maxOrder + 1, hidden: false, deleted: false });
+    toast('اتضافت — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'wall-save') {
+    wallSave();
+    return;
   }
   if (a === 'hbk-del') {
     var hi = Number(t.dataset.i);
