@@ -487,6 +487,19 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 'use strict';
 var CFG = window.APP_CONFIG || {};
 var API = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
+var PANEL_BUILD = '2027-01-02.4';
+/* الصفحة ممكن تتخدم من كاش المتصفح ١٠ دقايق، فالتعديل الجديد ما يبانش لحد ما الكاش يخلص.
+   بنقارن بصمة الملف اللى على السيرفر باللى شغال، ولو مختلفة بنعيد التحميل برابط جديد. */
+(function(){
+  try {
+    fetch('admin.html?_=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+      var m = /PANEL_BUILD\s*=\s*'([^']+)'/.exec(t);
+      if (m && m[1] !== PANEL_BUILD && !/[?&]v=/.test(location.search)) {
+        location.replace('admin.html?v=' + encodeURIComponent(m[1]));
+      }
+    }).catch(function(){});
+  } catch (e) {}
+})();
 var KEY = CFG.SUPABASE_ANON_KEY || '';
 var SKEY = 'islamic-admin.session';
 var session = null;
@@ -4383,8 +4396,10 @@ function cfgCollect(){
     var urls = box.querySelector('[data-f=urls]').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean);
     // لو الخانة فاضية (أو المحطة مش ظاهرة في الصفحة) منمسحش الروابط الموجودة
     if (!urls.length && src && Array.isArray(src.urls) && src.urls.length) urls = src.urls.slice();
-    st.push({ id: id, name: name, group: group, badge: badge, urls: urls, on: on });
+    st.push({ id: id, name: name, group: group, badge: badge, urls: urls, on: on, gone: !!src.gone });
   });
+  // المحذوف (gone) مش بيترسم فى الصفحة — لازم يفضل فى المستند عشان يترجّع من «محذوفة»
+  (S.cfg.doc.stations || []).forEach(function(o){ if (o && o.gone && !st.some(function(x){ return x.id === o.id; })) st.push(o); });
   S.cfg.doc.stations = st;
   var pd = [];
   Array.prototype.forEach.call(document.querySelectorAll('[data-pd]'), function(box){
@@ -4402,9 +4417,11 @@ function cfgCollect(){
       series: box.querySelector('[data-f=series]').checked,
       seriesOrder: box.querySelector('[data-f=seriesOrder]').value.trim(),
       seriesList: Array.isArray(src.seriesList) ? src.seriesList : [],
-      on: box.querySelector('[data-f=on]').checked
+      on: box.querySelector('[data-f=on]').checked,
+      gone: !!src.gone
     });
   });
+  (S.cfg.doc.podcasts || []).forEach(function(o){ if (o && o.gone && !pd.some(function(x){ return x.id === o.id; })) pd.push(o); });
   pd.forEach(function(p){ if (Array.isArray(p.seriesList)) p.seriesList.forEach(function(s, k){ s.order = k + 1; }); });
   S.cfg.doc.podcasts = pd;
   var maintMsg = document.getElementById('cfg-maintmsg');
