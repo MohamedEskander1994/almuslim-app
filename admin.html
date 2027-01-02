@@ -2214,6 +2214,18 @@ function saveEverythingKeys(){
     // ٨) مستندات الأقسام اللى ليها زرارها الخاص (خلفيات/كروت/اختبار):
     // الزرار العام كان بيتجاهلها فى صمت رغم إن اسمه زى اسم زرار القسم بالحرف.
     // بقى بيحفظها لو القسم محمّل، وبيقول بوضوح لو لسه ما اتنشرتش.
+    // ٧-ب) مستند الإعدادات: لو القسم مش محمّل فى الصفحة، saveConfigCore بيخرج بدل ما يحفظ،
+    // فالحذف/الترتيب اللى اتعمل فى اللوحة كان بيضيع ويرجع بعد إعادة التحميل.
+    if (!document.getElementById('cfgsec-intro') && S.cfg && S.cfg.doc) {
+      var dcfg = S.cfg.doc;
+      try { if (S.cfg.rawDoc) dcfg = keepUnknownKeys(JSON.parse(S.cfg.rawDoc), dcfg) || dcfg; } catch (e) {}
+      var nvCfg = (parseInt(S.cfg.version, 10) || 0) + 1;
+      dcfg.version = nvCfg;
+      out.push({ key: 'app_config', value: cfgDocOut(dcfg), updated_at: stamp });
+      out.push({ key: 'app_config_version', value: String(nvCfg), updated_at: stamp });
+      S.cfg.version = nvCfg;
+    }
+
     var sectionDocs = [['app_wallpapers', S.walls], ['app_cards', S.cards], ['app_quiz', S.quiz]];
     var sectionMissing = [];
     sectionDocs.forEach(function(p){
@@ -2249,7 +2261,7 @@ function saveEverythingKeys(){
         if (failed.length || miss.length) { toast('فيه حاجات ماحفظتش — حاول مرة أخرى', true); }
         else if (sectionMissing.length) {
           var names = sectionMissing.map(function(k){ return ({ app_wallpapers: 'الخلفيات', app_cards: 'الكروت', app_quiz: 'الاختبار' })[k]; });
-          toast('اتحفظ — بس ' + names.join(' و ') + ' لسه ما اتنشرتش: افتح القسم واضغط زراره.', true);
+          toast('اتحفظ — بس قسم «' + names.join('»، «') + '» لسه ما اتحفظش: افتح القسم ودوس «حفظ ونشر» بتاعه.', true);
         }
         else { pubOk('كل حاجة اتحفظت'); }
         if (S.view === 'home') renderHome('');
@@ -2618,7 +2630,8 @@ function cfgNormalize(doc){
       cloudNote: (app.cloudNote === undefined || app.cloudNote === null) ? '' : String(app.cloudNote).trim()
     },
     circles: list('circles', CFG_CIRCLES),
-    tabs: list('tabs', CFG_TABS),
+    // التابات و«المزيد»: المحفوظ هو الحقيقة — مفيش رجوع لافتراضى محذوف
+    tabs: listKeep('tabs', CFG_TABS),
     tafsir: listKeep('tafsir', CFG_TAFSIR),
     papers: listKeep('papers', CFG_PAPERS),
     paper_colors: cfgPaperColors(doc),
@@ -2632,7 +2645,7 @@ function cfgNormalize(doc){
       return { id: String(e.id), name: String(e.name || e.id), note: String(e.note || ''), base: String(e.base), ext: String(e.ext || 'png'), bytes: Number(e.bytes) || 0 };
     }),
     // عناصر قائمة «المزيد» جوه المصحف
-    more: list('more', CFG_MORE),
+    more: listKeep('more', CFG_MORE),
     hadith: cfgHadith(doc),
     hadith_gone: (Array.isArray(doc.hadith_gone) ? doc.hadith_gone : []).map(String),
     // كتب حديث كاملة مضافة من اللوحة — لازم تعدّى من غير ما تتمسح وقت الحفظ
