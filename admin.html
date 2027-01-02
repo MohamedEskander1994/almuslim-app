@@ -3317,7 +3317,7 @@ function cardsSave(){
 
 /* ---------------- الاختبار (app_quiz) ----------------
    مفتاح واحد في app_settings: { version, fillCount, fillSeed, excluded:[ids], hiddenTypes:[names] }
-   أسئلة «تكملة الآيات» بتتولّد من نص المصحف: العدد والبذرة بيتحكموا من هنا، والبذرة الجديدة = مجموعة جديدة.
+   أسئلة «تكملة الآيات» بتتولّد من نص المصحف: العدد و«رقم الأسئلة» بيتحكموا من هنا، و«أسئلة جديدة» = مجموعة مختلفة.
    excluded: أسئلة متشالة (tombstone) بترجع بأى وقت. hiddenTypes: أنواع أسئلة مخفية من شريط الاختبار. */
 var QUIZ_TYPES = ["قرآن وتفسير","حديث","فقه","عقيدة","أركان","صيام","قصص"];
 function quizDefaultsDoc(){
@@ -3349,10 +3349,10 @@ function quizCard(){
       '<button class="b sec sm" type="button" data-act="quiz-restore" data-id="' + esc(id) + '">استرجاع</button></div>';
   }).join('') || '<p class="mut" style="margin:4px 0">مفيش أسئلة متشالة.</p>';
   return '<div class="card" id="cfgsec-quiz"><h3>الاختبار — تكملة الآيات والأسئلة</h3>' +
-    '<p class="mut">أسئلة «تكملة الآيات» بتتولّد آليًا من نص المصحف: العدد والبذرة بيتحكموا من هنا، وتغيير البذرة بيدى مجموعة أسئلة جديدة. الأنواع اللى تقفلها تختفى من شريط الاختبار، والأسئلة اللى تشيلها بترجع من «متشالة».</p>' +
+    '<p class="mut">أسئلة «تكملة الآيات» بتتولّد آليًا من نص المصحف: العدد و«رقم الأسئلة» بيتحكموا من هنا، وزرار «أسئلة جديدة» بيدى مجموعة أسئلة مختلفة. الأنواع اللى تقفلها تختفى من شريط الاختبار، والأسئلة اللى تشيلها بترجع من «متشالة».</p>' +
     '<div class="row"><div class="grow"><label for="quiz-count">عدد أسئلة التكملة (٥–٢٠٠)</label><input id="quiz-count" type="number" min="5" max="200" value="' + (Number(q.fillCount) || 40) + '"></div>' +
-    '<div class="grow"><label for="quiz-seed">البذرة (رقم)</label><input id="quiz-seed" type="number" value="' + (Number(q.fillSeed) || 20270101) + '"></div>' +
-    '<div style="flex:0 0 auto"><label>&nbsp;</label><button class="b sec" type="button" data-act="quiz-newseed">بذرة جديدة</button></div></div>' +
+    '<div class="grow"><label for="quiz-seed">رقم الأسئلة</label><input id="quiz-seed" type="number" value="' + (Number(q.fillSeed) || 20270101) + '"></div>' +
+    '<div style="flex:0 0 auto"><label>&nbsp;</label><button class="b sec" type="button" data-act="quiz-newseed">أسئلة جديدة</button></div></div>' +
     '<p class="mut" style="margin:10px 0 2px"><b>أنواع الأسئلة الظاهرة</b></p>' + types +
     '<p class="mut" style="margin:12px 0 2px"><b>أسئلة متشالة</b> (معرّفها زى fill:2:152)</p>' + excl +
     '<div class="row" style="margin-top:8px"><div class="grow"><label>معرّف سؤال تشيله</label><input id="quiz-excl-id" dir="ltr" placeholder="fill:2:152"></div>' +
@@ -5981,7 +5981,7 @@ document.addEventListener('click', function(ev){
   if (a === 'quiz-newseed') {
     quizCollect();
     S.quiz.fillSeed = Math.floor(Math.random() * 90000000) + 10000000;
-    toast('بذرة جديدة — اضغط «حفظ ونشر للتطبيق»');
+    toast('أسئلة جديدة — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
   if (a === 'quiz-exclude') {
