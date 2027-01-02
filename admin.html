@@ -672,8 +672,8 @@ var PNAV_ICONS = {
 var PANEL_GROUPS = [
   ['الرئيسية', ['nav-home','nav-tabs','nav-ann','nav-maint','nav-features']],
   ['الصلاة والأذكار', ['nav-prayer','nav-prefs','nav-qibla','nav-notifytexts','nav-reminders','nav-gov','nav-adhkar','nav-tasbeeh','nav-adhkarprefs','nav-adhanvoices']],
-  ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-more','nav-tasmee','nav-khatma']],
-  ['المكتبة والمحتوى', ['nav-library','nav-hadith','nav-sheikhs','nav-podcast','nav-radio','nav-kids','nav-files']],
+  ['القرآن', ['nav-quran','nav-qurandef','nav-papers','nav-tafsir','nav-more','nav-tasmee','nav-quiz','nav-khatma']],
+  ['المكتبة والمحتوى', ['nav-library','nav-wallpapers','nav-cards','nav-hadith','nav-sheikhs','nav-podcast','nav-radio','nav-kids','nav-files']],
   ['الشكل والنصوص', ['nav-themes','nav-colors','nav-strings']],
   ['التطبيق والتواصل', ['nav-contact','nav-update','nav-drive','nav-cloud','nav-general']],
   ['النشر والسجل', ['nav-site','nav-log','nav-search','nav-stats','nav-account']]
@@ -1122,6 +1122,15 @@ function loadAdhkar(){
         renderAdhkar();
       }).catch(function(){ S.adhkarIconsRaw = '{}'; });
     }
+    if (S.adhkarGone === undefined) {
+      rest('GET','app_settings?select=key,value&key=eq.app_adhkar_gone').then(function(rows){
+        var v = rows && rows[0] ? rows[0].value : null;
+        var arr = null;
+        try { arr = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { arr = null; }
+        S.adhkarGone = Array.isArray(arr) ? arr.map(String) : [];
+        renderAdhkar();
+      }).catch(function(){ S.adhkarGone = []; });
+    }
     S.adhkarBase = S.adhkarJson.map(function(c){ return { id: c.id, title: c.title, n: (c.items || []).length }; });
     renderAdhkar();
   });
@@ -1171,6 +1180,12 @@ function defaultIconFor(id){
 }
 function adhkarIconMap(){
   try { return JSON.parse(S.adhkarIconsRaw || '{}') || {}; } catch (e) { return {}; }
+}
+function saveAdhkarGone(){
+  var now = new Date().toISOString();
+  return guard(rest('POST','app_settings?on_conflict=key',[
+    { key: 'app_adhkar_gone', value: JSON.stringify(S.adhkarGone || []), updated_at: now }
+  ],'resolution=merge-duplicates,return=minimal')).then(adhkarAutoPublish);
 }
 function saveCatLook(id){
   var hi = document.querySelector('[data-hint="' + id + '"]');
@@ -1348,16 +1363,24 @@ function renderItems(){
       '<button class="b sec sm" data-act="it-down" data-id="' + it.id + '" type="button"' + (i===list.length-1?' disabled':'') + '>▼</button>' +
       '<button class="b bad sm" data-act="it-del" data-id="' + it.id + '" type="button">حذف</button></div></div>';
   }).join('');
-  var hiddenList = (S.items || []).filter(function(x){ return x.category_id === c.id && !x.active; });
+  var goneIds = Array.isArray(S.adhkarGone) ? S.adhkarGone : [];
+  var catItems = (S.items || []).filter(function(x){ return x.category_id === c.id; });
+  var deletedList = catItems.filter(function(x){ return goneIds.indexOf(String(x.id)) >= 0; });
+  var hiddenList = catItems.filter(function(x){ return !x.active && goneIds.indexOf(String(x.id)) < 0; });
+  function itemLine(it, withPurge){
+    var t = (it.text || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 70) t = t.slice(0, 70) + '…';
+    return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t) + '</span>' +
+      '<button class="b sec sm" data-act="it-restore" data-id="' + it.id + '" type="button">استرجاع</button>' +
+      (withPurge ? '<button class="b bad sm" data-act="it-purge" data-id="' + it.id + '" type="button">حذف نهائى</button>' : '') + '</div>';
+  }
   if (hiddenList.length) {
-    h += '<div class="card"><h3>مخفية أو محذوفة (يمكن استرجاعها)</h3><p class="mut">الذكريات اللى شيلت علامة «ظاهر» منها أو حذفتها. الاسترجاع بيرجّعها للتطبيق فورًا.</p>' +
-      hiddenList.map(function(it){
-        var t = (it.text || '').replace(/\s+/g, ' ').trim();
-        if (t.length > 70) t = t.slice(0, 70) + '…';
-        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t) + '</span>' +
-          '<button class="b sec sm" data-act="it-restore" data-id="' + it.id + '" type="button">استرجاع</button>' +
-          '<button class="b bad sm" data-act="it-purge" data-id="' + it.id + '" type="button">حذف نهائى</button></div>';
-      }).join('') + '</div>';
+    h += '<div class="card"><h3>مخفية (يمكن إظهارها)</h3><p class="mut">ذكريات شيلت منها علامة «ظاهر» — لسه موجودة فى قاعدة البيانات.</p>' +
+      hiddenList.map(function(it){ return itemLine(it, false); }).join('') + '</div>';
+  }
+  if (deletedList.length) {
+    h += '<div class="card"><h3>محذوفة (يمكن استرجاعها)</h3><p class="mut">ذكريات حذفتها — النص لسه موجود، وتقدر ترجّعها أو تشيلها نهائى.</p>' +
+      deletedList.map(function(it){ return itemLine(it, true); }).join('') + '</div>';
   }
   h += '<div class="card"><h3>ذكر جديد</h3><label for="ni-t">النص</label><textarea id="ni-t"></textarea><label for="ni-c">العدد</label><input id="ni-c" type="number" min="1" value="1"><label for="ni-r">المصدر</label><textarea id="ni-r" style="min-height:60px"></textarea><p><button class="b" data-act="it-add" type="button">إضافة الذكر</button></p></div>';
   shell(h);
@@ -2453,10 +2476,11 @@ function cfgNormalize(doc){
       // المفاتيح المضافة من اللوحة (قارئ/تفسير جديد) مش في القايمة الأصلية — بتفضل زي ما هى
       if (!def && !e.key) return;
       if (out.some(function(o){ return o.key === e.key; })) return;
-      out.push({ key: e.key, label: String(e.label || '').trim() || (def ? def[1] : e.key), on: e.on !== false });
+      out.push({ key: e.key, label: String(e.label || '').trim() || (def ? def[1] : e.key), on: e.on !== false, gone: !!e.gone });
     });
     defs.forEach(function(d){
-      if (!out.some(function(o){ return o.key === d[0]; })) out.push({ key: d[0], label: d[1], on: true });
+      if (out.some(function(o){ return o.key === d[0]; })) return;
+      out.push({ key: d[0], label: d[1], on: true, gone: false });
     });
     return out;
   }
@@ -2556,6 +2580,12 @@ function cfgNormalize(doc){
     hadith_gone: (Array.isArray(doc.hadith_gone) ? doc.hadith_gone : []).map(String),
     // كتب حديث كاملة مضافة من اللوحة — لازم تعدّى من غير ما تتمسح وقت الحفظ
     hadith_books: Array.isArray(doc.hadith_books) ? doc.hadith_books : undefined,
+    // محتوى ركن الأطفال — لازم يعدّى من هنا وإلا أى حفظ بيرجّعه فاضى
+    kids_content: (doc.kids_content === undefined || doc.kids_content === null) ? undefined : String(doc.kids_content),
+    kids_gone: (doc.kids_gone === undefined || doc.kids_gone === null) ? undefined : String(doc.kids_gone),
+    kids_gone_sections: (doc.kids_gone_sections === undefined || doc.kids_gone_sections === null) ? undefined : String(doc.kids_gone_sections),
+    papers_removed: Array.isArray(doc.papers_removed) ? doc.papers_removed : undefined,
+    mushaf_editions_removed: Array.isArray(doc.mushaf_editions_removed) ? doc.mushaf_editions_removed : undefined,
     surahs: cfgSurahs(doc),
     stations: cfgStations(doc),
     sheikhs: cfgSheikhs(doc),
@@ -3123,7 +3153,8 @@ function loadWalls(){
     var v = rows && rows[0] ? rows[0].value : null;
     var doc = null;
     try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
-    if (!doc || !Array.isArray(doc.items) || !doc.items.length) doc = wallDefaultsDoc();
+    // بنرجع للقايمة المدمجة بس لو المستند مش موجود خالص — لو موجود وفاضى يبقى ده قرار اللوحة
+    if (!doc || !Array.isArray(doc.items)) doc = wallDefaultsDoc();
     S.walls = doc;
     S.wallsLoading = false;
     if (S.nav === 'nav-wallpapers' || (document.getElementById('cfgsec-wallpapers'))) renderConfig();
@@ -3139,7 +3170,7 @@ function wallsCard(){
     return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-wall="' + i + '">' +
       '<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">' +
         '<span class="pill">' + (i + 1) + '</span>' +
-        '<label class="libtoggle"><input type="checkbox" data-wf="hidden"' + (e.hidden ? ' checked' : '') + '> ظاهر</label>' +
+        '<label class="libtoggle"><input type="checkbox" data-wf="hidden"' + (e.hidden ? '' : ' checked') + '> ظاهر</label>' +
         '<button class="b sec sm" type="button" data-act="wall-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button class="b sec sm" type="button" data-act="wall-down" data-i="' + i + '"' + (i === live.length - 1 ? ' disabled' : '') + '>▼</button>' +
         '<button class="b bad sm" type="button" data-act="wall-del" data-i="' + i + '">حذف</button>' +
@@ -3261,7 +3292,7 @@ function loadCards(){
     var v = rows && rows[0] ? rows[0].value : null;
     var doc = null;
     try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
-    if (!doc || !Array.isArray(doc.items) || !doc.items.length) doc = cardDefaultsDoc();
+    if (!doc || !Array.isArray(doc.items)) doc = cardDefaultsDoc();
     // أى كارت جديد فى التطبيق مش موجود فى المستند بيتضاف فى الآخر
     var have = {};
     doc.items.forEach(function(x){ have[String(x.id)] = true; });
@@ -3291,7 +3322,7 @@ function cardsCard(){
         return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-card="' + idx + '">' +
           '<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">' +
             '<span class="pill">' + (idx + 1) + '</span>' +
-            '<label class="libtoggle"><input type="checkbox" data-cf="hidden"' + (e.hidden ? ' checked' : '') + '> ظاهر</label>' +
+            '<label class="libtoggle"><input type="checkbox" data-cf="hidden"' + (e.hidden ? '' : ' checked') + '> ظاهر</label>' +
             '<button class="b sec sm" type="button" data-act="card-up" data-i="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
             '<button class="b sec sm" type="button" data-act="card-down" data-i="' + idx + '"' + (idx === live.length - 1 ? ' disabled' : '') + '>▼</button>' +
             '<button class="b bad sm" type="button" data-act="card-del" data-i="' + idx + '">حذف</button>' +
@@ -4417,7 +4448,7 @@ function kidsRender(){
   var h = '<div style="margin:2px 0 10px">' + chips + '</div>' +
     '<div class="row"><div class="grow"><label>اسم القسم</label><input data-kf="title" value="' + esc(s.title || '') + '" placeholder="تعليم الصلاة"></div>' +
     '<div class="grow"><label>مقدمة القسم (اختيارى)</label><input data-kf="intro" value="' + esc(s.intro || '') + '" placeholder="سطر بيظهر أول القسم"></div></div>' +
-    '<p style="margin:8px 0 4px"><label class="row" style="margin:0 8px 0 0;font-weight:400"><input type="checkbox" data-ksec="hidden"' + (s.hidden ? ' checked' : '') + '> ظاهر</label>' +
+    '<p style="margin:8px 0 4px"><label class="row" style="margin:0 8px 0 0;font-weight:400"><input type="checkbox" data-ksec="hidden"' + (s.hidden ? '' : ' checked') + '> ظاهر</label>' +
     '<button class="b sec sm" type="button" data-act="kids-sec-up">▲ فوق</button> ' +
     '<button class="b sec sm" type="button" data-act="kids-sec-down">▼ تحت</button> ' +
     '<button class="b bad sm" type="button" data-act="kids-sec-del">حذف القسم</button></p>' +
@@ -4434,7 +4465,7 @@ function kidsRender(){
       '<div class="grow"><label>المعنى السهل (اختيارى)</label><input data-kif="meaning" value="' + esc(it.meaning || '') + '"></div></div>' +
       '<div class="row"><div class="grow"><label>مصدر الحديث (المصدر)</label><input data-kif="src" value="' + esc((((it.sources || [])[0] || {}).display) || '') + '" placeholder="متفق عليه"></div>' +
       '<div class="grow" style="max-width:180px"><label>الدرجة</label><input data-kif="grade" value="' + esc((((it.sources || [])[0] || {}).grade) || '') + '" placeholder="صحيح"></div></div>' +
-      '<label class="row" style="margin:6px 0 0;font-weight:400"><input type="checkbox" data-kif="hidden"' + (it.hidden ? ' checked' : '') + '> ظاهر</label>' +
+      '<label class="row" style="margin:6px 0 0;font-weight:400"><input type="checkbox" data-kif="hidden"' + (it.hidden ? '' : ' checked') + '> ظاهر</label>' +
       '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="kids-item-up" data-i="' + j + '"' + (j === 0 ? ' disabled' : '') + '>▲ فوق</button> ' +
       '<button class="b sec sm" type="button" data-act="kids-item-down" data-i="' + j + '"' + (j === items.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
       '<button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
@@ -5927,8 +5958,16 @@ document.addEventListener('click', function(ev){
     var cpl = cfgListOf(cpk);
     if (!cpl || !cpl[cpi]) return;
     var cpLabel = cpl[cpi].label || '';
+    var cpKey = cpl[cpi].key || '';
     askPurge('العنصر «' + cpLabel + '» هيتشال نهائيًا من القائمة المنشورة.\n\nمش هينفع يترجّع. متأكد؟', function(){
       cpl.splice(cpi, 1);
+      // نسخ المصحف وألوان الورق التطبيق بيعيد إضافتهم من الافتراضى — فبنسجلهم «متشالين نهائيًا»
+      if (cpKey && (cpk === 'edition' || cpk === 'paper')) {
+        var rk2 = cpk === 'edition' ? 'mushaf_editions_removed' : 'papers_removed';
+        var list2 = Array.isArray(S.cfg.doc[rk2]) ? S.cfg.doc[rk2] : [];
+        if (list2.indexOf(String(cpKey)) < 0) list2.push(String(cpKey));
+        S.cfg.doc[rk2] = list2;
+      }
       toast('اتشال نهائيًا — اضغط «حفظ ونشر للتطبيق»');
       renderConfig();
     });
@@ -6146,8 +6185,7 @@ document.addEventListener('click', function(ev){
     var cent = liveD2[Number(t.dataset.i)];
     if (!cent) return;
     if (!window.confirm('حذف الكارت «' + (cent.title || cent.id) + '» من التطبيق؟\n\nالنص مش هيتمسح — الكارت بس مش هيظهر، وتقدر ترجّعه من «محذوفة».')) return;
-    cent.deleted = true;
-    S.cards.items = liveD2.filter(function(x){ return x !== cent; }).concat([cent]);
+    (S.cards.items || []).forEach(function(x){ if (String(x.id) === String(cent.id)) x.deleted = true; });
     toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
@@ -6190,8 +6228,7 @@ document.addEventListener('click', function(ev){
     var ent = liveD[di];
     if (!ent) return;
     if (!window.confirm('حذف الخلفية من التطبيق؟\n\nالصورة والنص مش هيتمسحوا — الخلفية بس مش هتظهر، وتقدر ترجّعها من «محذوفة».')) return;
-    ent.deleted = true;
-    S.walls.items = liveD.filter(function(x){ return x !== ent; }).concat([ent]);
+    (S.walls.items || []).forEach(function(x){ if (String(x.id) === String(ent.id)) x.deleted = true; });
     toast('اتشالت — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
@@ -6349,9 +6386,17 @@ document.addEventListener('click', function(ev){
   }
   if (a === 'cfg-up' || a === 'cfg-down') {
     try { cfgCollect(); } catch (e) {}
-    var kind2 = t.dataset.kind, idx = Number(t.dataset.i), step = a === 'cfg-up' ? -1 : 1;
-    var arr = cfgListOf(kind2), j2 = idx + step;
-    if (j2 < 0 || j2 >= arr.length) return;
+    var kind2 = t.dataset.kind, idx = Number(t.dataset.i);
+    var arr = cfgListOf(kind2);
+    if (!arr || !arr[idx]) return;
+    // بنتحرك بين الظاهرين بس (المحذوف مش جزء من الترتيب المرئى)
+    var liveIdx = [];
+    arr.forEach(function(e, i){ if (!e.gone) liveIdx.push(i); });
+    var pos = liveIdx.indexOf(idx);
+    if (pos < 0) return;
+    var target = a === 'cfg-up' ? pos - 1 : pos + 1;
+    if (target < 0 || target >= liveIdx.length) return;
+    var j2 = liveIdx[target];
     var tmp = arr[idx]; arr[idx] = arr[j2]; arr[j2] = tmp;
     return renderConfig();
   }
@@ -6649,11 +6694,14 @@ document.addEventListener('click', function(ev){
     return guard(rest('PATCH','adhkar_items?id=eq.' + id, { text: text, count: cnt, ref: box.querySelector('[data-f=ref]').value.trim(), active: box.querySelector('[data-f=active]').checked })).then(function(){ toast('تم الحفظ'); return adhkarAutoPublish(); }).then(loadAdhkar);
   }
   if (a === 'it-del') {
-    if (!window.confirm('حذف الذكر من التطبيق؟\n\nالنص مش هيتمسح — الذكر بس مش هيظهر، وتقدر ترجّعه من «مخفية أو محذوفة».')) return;
-    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: false })).then(adhkarAutoPublish).then(loadAdhkar);
+    if (!window.confirm('حذف الذكر من التطبيق؟\n\nالنص مش هيتمسح — الذكر بس مش هيظهر، وتقدر ترجّعه من «محذوفة».')) return;
+    S.adhkarGone = Array.isArray(S.adhkarGone) ? S.adhkarGone : [];
+    if (S.adhkarGone.indexOf(String(id)) < 0) S.adhkarGone.push(String(id));
+    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: false })).then(saveAdhkarGone).then(loadAdhkar);
   }
   if (a === 'it-restore') {
-    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: true })).then(adhkarAutoPublish).then(loadAdhkar);
+    S.adhkarGone = (Array.isArray(S.adhkarGone) ? S.adhkarGone : []).filter(function(x){ return String(x) !== String(id); });
+    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: true })).then(saveAdhkarGone).then(loadAdhkar);
   }
   if (a === 'it-up' || a === 'it-down') {
     var list = S.items.filter(function(x){ return x.category_id === S.openCat; })
