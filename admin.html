@@ -619,6 +619,7 @@ var PANEL_NAV = [
   ['nav-qurandef','افتراضيات القراءة','config','qurandefaults','cfgsec-qurandefaults'],
   ['nav-papers','الورق','config','papers','cfgsec-papers'],
   ['nav-wallpapers','الخلفيات الإسلامية','config','wallpapers','cfgsec-wallpapers'],
+  ['nav-cards','الكروت','config','cards','cfgsec-cards'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
   ['nav-khatma','الختمة','app','','cfgsec-khatma'],
@@ -3030,6 +3031,7 @@ function cfgDefaultsCard(){
     '<p class="mut">بتعدّل نص التفسير اللي جوه التطبيق آية آية، والتعديل بيوصل من غير نسخة جديدة.</p></div>';
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
   h += wallsCard();
+  h += cardsCard();
   h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">كل كتاب صف: الاسم بيتعدّل من الخانة، «ظاهر» بيخفي/بيظهر، ▲▼ بيرتّبوا، «المحتوى» بيفتح نص الكتاب، و«حذف» بيشيله (وترجّعه من «محذوفة»).</p>' + hadithRows() + hadithGoneHtml() +
     hadithBooksCard() +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
@@ -3142,6 +3144,151 @@ function wallSave(){
   }).catch(function(e){ toast(e.message, true); });
 }
 
+
+
+/* ---------------- كروت المناسبات (app_cards) ----------------
+   مفتاح واحد في app_settings: { version, items:[{id,kind,title,note,source,body,order,hidden,deleted}] }
+   نص الآيات بيتقرا من مصحف التطبيق — اللوحة بتعدّل العنوان/الملاحظة/المصدر بس. */
+var CARD_KINDS = [
+  ['DHIKR','أذكار'],
+  ['AYAH','آيات'],
+  ['GREETING','مناسبات'],
+  ['FASTING','صيام'],
+  ['REMINDER','تذكير']
+];
+var CARD_DEFAULTS = [
+  ['dhikr-1','DHIKR','ذكر الصباح','كلمتان خفيفتان على اللسان، ثقيلتان فى الميزان','متفق عليه',false,'سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ الْعَظِيمِ'],
+  ['dhikr-2','DHIKR','التوحيد','من قالها عشر مرات فى يومه','متفق عليه',false,'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ'],
+  ['dhikr-3','DHIKR','الاستغفار','كان النبى ﷺ يستغفر فى اليوم مئة مرة','رواه مسلم',false,'أَسْتَغْفِرُ اللهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ'],
+  ['dhikr-4','DHIKR','الصلاة على النبى ﷺ','من صلّى عليّ صلاةً صلّى الله عليه بها عشرًا','رواه مسلم',false,'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ'],
+  ['dhikr-5','DHIKR','الحوقلة','كنز من كنوز الجنة','متفق عليه',false,'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ'],
+  ['dhikr-6','DHIKR','الباقيات الصالحات','أحب الكلام إلى الله أربع','رواه مسلم',false,'سُبْحَانَ اللهِ، وَالْحَمْدُ لِلهِ، وَلَا إِلَهَ إِلَّا اللهُ، وَاللهُ أَكْبَرُ'],
+  ['dhikr-7','DHIKR','عند الكرب','كان النبى ﷺ إذا كربه أمر قالها','رواه الترمذى',false,'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ'],
+  ['dhikr-8','DHIKR','دعاء الهم','من أدعية النبى ﷺ','رواه البخارى',false,'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ'],
+  ['dhikr-9','DHIKR','الرضا','من قالها وجبت له الجنة','رواه أبو داود',false,'رَضِيتُ بِاللهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا'],
+  ['dhikr-10','DHIKR','تسبيح القدر','تسبيح علّمه النبى ﷺ لجويرية','رواه مسلم',false,'سُبْحَانَ اللهِ عَدَدَ خَلْقِهِ، سُبْحَانَ اللهِ رِضَا نَفْسِهِ، سُبْحَانَ اللهِ زِنَةَ عَرْشِهِ، سُبْحَانَ اللهِ مِدَادَ كَلِمَاتِهِ'],
+  ['dhikr-11','DHIKR','العافية','من أدعية النبى ﷺ فى بدنه','رواه أبو داود',false,'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي'],
+  ['dhikr-12','DHIKR','دعاء العلم والرزق','كان يقوله إذا صلّى الفجر','رواه ابن ماجه',false,'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا'],
+  ['ayah-1','AYAH','سورة البقرة','الآية ١٥٢','القرآن الكريم',true,''],
+  ['ayah-2','AYAH','سورة البقرة','الآية ١٨٦','القرآن الكريم',true,''],
+  ['ayah-3','AYAH','سورة البقرة','الآية ٢٠١','القرآن الكريم',true,''],
+  ['ayah-4','AYAH','سورة آل عمران','الآية ١٧٣','القرآن الكريم',true,''],
+  ['ayah-5','AYAH','سورة الرعد','الآية ٢٨','القرآن الكريم',true,''],
+  ['ayah-6','AYAH','سورة الزمر','الآية ٥٣','القرآن الكريم',true,''],
+  ['ayah-7','AYAH','سورة الفرقان','الآية ٧٤','القرآن الكريم',true,''],
+  ['ayah-8','AYAH','سورة إبراهيم','الآية ٤٠','القرآن الكريم',true,''],
+  ['ayah-9','AYAH','سورة النحل','الآية ٩٧','القرآن الكريم',true,''],
+  ['ayah-10','AYAH','سورة الشرح','الآية ٥','القرآن الكريم',true,''],
+  ['ayah-11','AYAH','سورة الشرح','الآية ٦','القرآن الكريم',true,''],
+  ['greet-ramadan','GREETING','رمضان','شهر الصيام والقرآن','من شعائر الإسلام',false,'بلغنا اللهُ رمضانَ وأعاننا على صيامه وقيامه'],
+  ['greet-qadr','GREETING','ليلة القدر','فى العشر الأواخر من رمضان','رواه الترمذى وقال: حسن صحيح',false,'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنَّا'],
+  ['greet-fitr','GREETING','عيد الفطر','أول شوال','من شعائر الإسلام',false,'كُلُّ عامٍ وأنتم بخير، تَقَبَّلَ اللهُ مِنَّا ومِنكُم'],
+  ['greet-adha','GREETING','عيد الأضحى','العاشر من ذى الحجة','من شعائر الإسلام',false,'تقبّل الله منا ومنكم، وكل عامٍ وأنتم بخير'],
+  ['greet-dhulhijjah','GREETING','عشر ذى الحجة','العشر الأوائل من ذى الحجة','رواه البخارى',false,'ما من أيامٍ العملُ الصالحُ فيها أحبُّ إلى الله من هذه الأيام'],
+  ['greet-arafah','GREETING','يوم عرفة','التاسع من ذى الحجة','رواه مسلم',false,'ما من يومٍ أكثرَ عِتقًا من النار من يوم عرفة'],
+  ['greet-takbir','GREETING','تكبير العشر','من شعائر عشر ذى الحجة','من شعائر الإسلام',false,'اللهُ أكبرُ اللهُ أكبرُ، لا إلهَ إلا اللهُ، واللهُ أكبرُ اللهُ أكبرُ وللهِ الحمدُ'],
+  ['greet-hijri','GREETING','رأس السنة الهجرية','أول محرم','تاريخ الهجرة',false,'عامٌ هجرى جديد، تقبّل الله منا ومنكم'],
+  ['greet-jumuah','GREETING','يوم الجمعة','خير يوم طلعت عليه الشمس','رواه مسلم',false,'أكثِروا من الصلاة عليّ يوم الجمعة وليلة الجمعة'],
+  ['fast-monday','FASTING','صيام الاثنين والخميس','تُعرَض الأعمال يوم الاثنين والخميس','رواه الترمذى وحسّنه',false,'تُعرَضُ الأعمالُ يومَ الاثنين والخميس، فأحبُّ أن يُعرَض عملى وأنا صائم'],
+  ['fast-white','FASTING','الأيام البيض','١٣ و١٤ و١٥ من كل شهر هجرى','رواه البخارى ومسلم',false,'كان النبىُّ ﷺ يصوم ثلاثةَ أيامٍ من كل شهر'],
+  ['fast-arafah','FASTING','صيام يوم عرفة','التاسع من ذى الحجة','رواه مسلم',false,'صيامُ يومِ عرفة يُكفّر السنةَ الماضية والباقية'],
+  ['fast-ashura','FASTING','صيام عاشوراء','العاشر من محرم','رواه مسلم',false,'صيامُ يومِ عاشوراء يُكفّر السنةَ الماضية'],
+  ['fast-shawwal','FASTING','ستة من شوال','بعد رمضان','رواه مسلم',false,'من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر'],
+  ['fast-suhoor','FASTING','السحور','فى رمضان','متفق عليه',false,'تَسَحَّرُوا فإنَّ فى السحورِ بركةً'],
+  ['rem-mawlid','REMINDER','المولد النبوى','تذكير بالتاريخ فقط — من غير صيغة تهنئة','السيرة',false,'وُلد النبيُّ ﷺ فى ربيع الأول'],
+  ['rem-shaban','REMINDER','النصف من شعبان','تذكير بالتاريخ فقط — من غير صيغة تهنئة','التقويم الهجرى',false,'ليلة النصف من شعبان'],
+  ['rem-isra','REMINDER','الإسراء والمعراج','تذكير بالتاريخ فقط — من غير صيغة تهنئة','القرآن: الإسراء ١',false,'ذِكرى الإسراء والمعراج'],
+  ['rem-rajab','REMINDER','شهر رجب','تذكير بالتاريخ فقط — من غير صيغة تهنئة','التقويم الهجرى',false,'أول رجب، من الأشهر الحُرُم']
+];
+function cardDefaultsDoc(){
+  return { version: 1, items: CARD_DEFAULTS.map(function(c, i){
+    return { id: c[0], kind: c[1], title: c[2], note: c[3], source: c[4], body: c[6] || '', order: i + 1, hidden: false, deleted: false };
+  }) };
+}
+function loadCards(){
+  if (S.cards) return;
+  guard(rest('GET','app_settings?select=value&key=eq.app_cards')).then(function(rows){
+    var v = rows && rows[0] ? rows[0].value : null;
+    var doc = null;
+    try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
+    if (!doc || !Array.isArray(doc.items) || !doc.items.length) doc = cardDefaultsDoc();
+    // أى كارت جديد فى التطبيق مش موجود فى المستند بيتضاف فى الآخر
+    var have = {};
+    doc.items.forEach(function(x){ have[String(x.id)] = true; });
+    CARD_DEFAULTS.forEach(function(c, i){
+      if (!have[c[0]]) doc.items.push({ id: c[0], kind: c[1], title: c[2], note: c[3], source: c[4], body: c[6] || '', order: 900 + i, hidden: false, deleted: false });
+    });
+    S.cards = doc;
+    if (document.getElementById('cfgsec-cards')) renderConfig();
+  }).catch(function(e){ toast(e.message, true); });
+}
+function cardKindName(k){
+  var hit = CARD_KINDS.filter(function(x){ return x[0] === k; })[0];
+  return hit ? hit[1] : k;
+}
+function cardsCard(){
+  loadCards();
+  if (!S.cards) return '<div class="card" id="cfgsec-cards"><h3>الكروت</h3><p class="mut">بيحمّل…</p></div>';
+  var live = S.cards.items.filter(function(x){ return !x.deleted; }).sort(function(a, b){ return (Number(a.order)||0) - (Number(b.order)||0); });
+  var gone = S.cards.items.filter(function(x){ return x.deleted; });
+  var groups = CARD_KINDS.map(function(k){
+    var rows = live.filter(function(e){ return e.kind === k[0]; });
+    if (!rows.length) return '';
+    return '<div class="mut" style="margin:12px 0 2px"><b>' + esc(k[1]) + '</b> (' + rows.length + ')</div>' +
+      rows.map(function(e){
+        var idx = live.indexOf(e);
+        var verse = (CARD_DEFAULTS.filter(function(c){ return c[0] === e.id; })[0] || [])[5];
+        return '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-card="' + idx + '">' +
+          '<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">' +
+            '<span class="pill">' + (idx + 1) + '</span>' +
+            '<label class="libtoggle"><input type="checkbox" data-cf="hidden"' + (e.hidden ? ' checked' : '') + '> ظاهر</label>' +
+            '<button class="b sec sm" type="button" data-act="card-up" data-i="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
+            '<button class="b sec sm" type="button" data-act="card-down" data-i="' + idx + '"' + (idx === live.length - 1 ? ' disabled' : '') + '>▼</button>' +
+            '<button class="b bad sm" type="button" data-act="card-del" data-i="' + idx + '">حذف</button>' +
+          '</div>' +
+          '<label style="margin-top:6px">العنوان</label><input data-cf="title" value="' + esc(e.title || '') + '">' +
+          '<div class="row"><div class="grow"><label>الملاحظة</label><input data-cf="note" value="' + esc(e.note || '') + '"></div>' +
+          '<div class="grow"><label>المصدر</label><input data-cf="source" value="' + esc(e.source || '') + '"></div></div>' +
+          (verse
+            ? '<p class="mut" style="margin:6px 0 0">نص الآية بيتقرا من مصحف التطبيق — ما بيتعدّلش من هنا.</p>'
+            : '<label>النص</label><input data-cf="body" value="' + esc(e.body || '') + '">') +
+          '<div class="mut" style="margin:6px 0 0;direction:ltr;text-align:left">' + esc(e.id) + '</div>' +
+        '</div>';
+      }).join('');
+  }).join('');
+  var goneHtml = gone.length ? ('<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(e){
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(e.title || e.id) + '</span>' +
+        '<button class="b sec sm" type="button" data-act="card-restore" data-id="' + esc(e.id) + '">استرجاع</button></div>';
+    }).join('')) : '';
+  return '<div class="card" id="cfgsec-cards"><h3>الكروت</h3>' +
+    '<p class="mut">«ظاهر» بيخفى الكارت من التطبيق، ▲▼ بيرتّبوا ظهوره، و«حذف» بيشيله (وترجّعه من «محذوفة»). العنوان والملاحظة والمصدر والنص بيتعدّلوا من الخانات — ما عدا نص الآيات.</p>' +
+    groups + goneHtml +
+    '<p style="margin-top:10px"><button class="b" type="button" data-act="card-save">حفظ ونشر للتطبيق</button></p></div>';
+}
+function cardsCollect(){
+  var live = S.cards.items.filter(function(x){ return !x.deleted; }).sort(function(a, b){ return (Number(a.order)||0) - (Number(b.order)||0); });
+  document.querySelectorAll('[data-card]').forEach(function(row){
+    var e = live[Number(row.getAttribute('data-card'))];
+    if (!e) return;
+    row.querySelectorAll('[data-cf]').forEach(function(inp){
+      var f = inp.getAttribute('data-cf');
+      if (f === 'hidden') e.hidden = !inp.checked;
+      else e[f] = inp.value.trim();
+    });
+  });
+  live.forEach(function(e, i){ e.order = i + 1; });
+}
+function cardsSave(){
+  cardsCollect();
+  S.cards.version = (Number(S.cards.version) || 0) + 1;
+  return guard(rest('POST','app_settings?on_conflict=key',[
+    { key: 'app_cards', value: JSON.stringify(S.cards), updated_at: new Date().toISOString() }
+  ],'resolution=merge-duplicates,return=minimal')).then(function(){
+    toast('اتحفظ واتنشر للتطبيق.');
+    return loadCards();
+  }).catch(function(e){ toast(e.message, true); });
+}
 
 /* ---------- أصوات الأذان ---------- */
 /* الأصوات الثابتة: دى أسماء التطبيق، والافتراضى بيتخزن فى app_prefs.adhan_voice */
@@ -5621,6 +5768,38 @@ document.addEventListener('click', function(ev){
     S.libDirty = true;
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderLibrary();
+  }
+  if (a === 'card-up' || a === 'card-down') {
+    cardsCollect();
+    var liveC = S.cards.items.filter(function(x){ return !x.deleted; }).sort(function(x, y){ return (Number(x.order)||0) - (Number(y.order)||0); });
+    var ci = Number(t.dataset.i);
+    var cto = a === 'card-up' ? ci - 1 : ci + 1;
+    if (cto < 0 || cto >= liveC.length) return;
+    var ctmp = liveC[ci]; liveC[ci] = liveC[cto]; liveC[cto] = ctmp;
+    liveC.forEach(function(e, i){ e.order = i + 1; });
+    S.cards.items = liveC.concat(S.cards.items.filter(function(x){ return x.deleted; }));
+    return renderConfig();
+  }
+  if (a === 'card-del') {
+    cardsCollect();
+    var liveD2 = S.cards.items.filter(function(x){ return !x.deleted; }).sort(function(x, y){ return (Number(x.order)||0) - (Number(y.order)||0); });
+    var cent = liveD2[Number(t.dataset.i)];
+    if (!cent) return;
+    if (!window.confirm('حذف الكارت «' + (cent.title || cent.id) + '» من التطبيق؟\n\nالنص مش هيتمسح — الكارت بس مش هيظهر، وتقدر ترجّعه من «محذوفة».')) return;
+    cent.deleted = true;
+    S.cards.items = liveD2.filter(function(x){ return x !== cent; }).concat([cent]);
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'card-restore') {
+    var crid = t.dataset.id;
+    (S.cards.items || []).forEach(function(x){ if (String(x.id) === String(crid)) x.deleted = false; });
+    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'card-save') {
+    cardsSave();
+    return;
   }
   if (a === 'wall-up' || a === 'wall-down') {
     wallCollect();
