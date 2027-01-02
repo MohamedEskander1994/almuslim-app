@@ -3650,7 +3650,9 @@ function cfgSheikhsCard(){
       '<label>لينك مجلد السورات</label><input dir="ltr" data-sh="server" value="' + esc(sh.server || '') + '" placeholder="https://cdn.mp3quran.net/audio/…/r1/">' +
       '<div class="row"><div class="grow"><label>الحجم بالبايت</label><input type="number" min="0" step="1" dir="ltr" data-sh="bytes" value="' + (Number(sh.bytes) || 0) + '"></div>' +
       '<div class="grow" style="max-width:150px"><label>المعرّف</label><input dir="ltr" data-sh="id" value="' + esc(sh.id || '') + '"></div></div>' +
-      '<p style="margin:6px 0 0"><button class="b bad sm" type="button" data-act="sh-del" data-i="' + i + '">حذف الشيخ</button></p></div>';
+      '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="sh-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲ فوق</button> ' +
+      '<button class="b sec sm" type="button" data-act="sh-down" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
+      '<button class="b bad sm" type="button" data-act="sh-del" data-i="' + i + '">حذف الشيخ</button></p></div>';
   });
   h += '<p style="margin:10px 0 0"><button class="b sec" type="button" data-act="sh-add">+ أضف شيخ</button></p>' +
     '<p class="mut" style="margin:6px 0 0">المعرّف بيتولّد لو سيبته فاضي. الحجم رقم بالبايت (مش ميجا).</p></div>';
@@ -6136,6 +6138,20 @@ document.addEventListener('click', function(ev){
     try { shSync(); } catch (e) {}
     var shi = Number(t.dataset.i);
     if (S.cfg.doc.sheikhs && S.cfg.doc.sheikhs[shi]) { S.cfg.doc.sheikhs[shi].gone = true; S.cfg.doc.sheikhs[shi].on = false; }
+    S.keepScroll = true; return renderConfig();
+  }
+  if (a === 'sh-up' || a === 'sh-down') {
+    try { shSync(); } catch (e) {}
+    var slist = S.cfg.doc.sheikhs || [];
+    var si2 = Number(t.dataset.i);
+    var liveS = [];
+    slist.forEach(function(e, i2){ if (!e.gone) liveS.push(i2); });
+    var posS = liveS.indexOf(si2);
+    if (posS < 0) return;
+    var tgtS = a === 'sh-up' ? posS - 1 : posS + 1;
+    if (tgtS < 0 || tgtS >= liveS.length) return;
+    var jS = liveS[tgtS];
+    var tmpS = slist[si2]; slist[si2] = slist[jS]; slist[jS] = tmpS;
     S.keepScroll = true; return renderConfig();
   }
   if (a === 'sh-restore' || a === 'sh-purge' || a === 'st-restore' || a === 'st-purge') {
