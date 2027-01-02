@@ -620,6 +620,7 @@ var PANEL_NAV = [
   ['nav-papers','الورق','config','papers','cfgsec-papers'],
   ['nav-wallpapers','الخلفيات الإسلامية','config','wallpapers','cfgsec-wallpapers'],
   ['nav-cards','الكروت','config','cards','cfgsec-cards'],
+  ['nav-quiz','الاختبار','config','quiz','cfgsec-quiz'],
   ['nav-tafsir','التفسير','config','tafsir','cfgsec-tafsir'],
   ['nav-tasmee','التسميع','config','tasmee','cfgsec-tasmee'],
   ['nav-khatma','الختمة','app','','cfgsec-khatma'],
@@ -3032,6 +3033,7 @@ function cfgDefaultsCard(){
   h += '<div class="card" id="cfgsec-papers"><h3>خلفيات ورق المصحف</h3>' + cfgPapersCard() + '</div>';
   h += wallsCard();
   h += cardsCard();
+  h += quizCard();
   h += '<div class="card" id="cfgsec-hadith"><h3>كتب الحديث</h3><p class="mut">كل كتاب صف: الاسم بيتعدّل من الخانة، «ظاهر» بيخفي/بيظهر، ▲▼ بيرتّبوا، «المحتوى» بيفتح نص الكتاب، و«حذف» بيشيله (وترجّعه من «محذوفة»).</p>' + hadithRows() + hadithGoneHtml() +
     hadithBooksCard() +
     '<p style="margin-top:12px"><button class="b" type="button" data-act="had-open">تحرير نصوص الحديث</button></p>' +
@@ -3287,6 +3289,72 @@ function cardsSave(){
   ],'resolution=merge-duplicates,return=minimal')).then(function(){
     toast('اتحفظ واتنشر للتطبيق.');
     return loadCards();
+  }).catch(function(e){ toast(e.message, true); });
+}
+
+/* ---------------- الاختبار (app_quiz) ----------------
+   مفتاح واحد في app_settings: { version, fillCount, fillSeed, excluded:[ids], hiddenTypes:[names] }
+   أسئلة «تكملة الآيات» بتتولّد من نص المصحف: العدد والبذرة بيتحكموا من هنا، والبذرة الجديدة = مجموعة جديدة.
+   excluded: أسئلة متشالة (tombstone) بترجع بأى وقت. hiddenTypes: أنواع أسئلة مخفية من شريط الاختبار. */
+var QUIZ_TYPES = ["قرآن وتفسير","حديث","فقه","عقيدة","أركان","صيام","قصص"];
+function quizDefaultsDoc(){
+  return { version: 1, fillCount: 40, fillSeed: 20270101, excluded: [], hiddenTypes: [] };
+}
+function loadQuiz(){
+  if (S.quiz) return;
+  guard(rest('GET','app_settings?select=value&key=eq.app_quiz')).then(function(rows){
+    var v = rows && rows[0] ? rows[0].value : null;
+    var doc = null;
+    try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
+    if (!doc || typeof doc !== 'object') doc = quizDefaultsDoc();
+    if (!Array.isArray(doc.excluded)) doc.excluded = [];
+    if (!Array.isArray(doc.hiddenTypes)) doc.hiddenTypes = [];
+    S.quiz = doc;
+    if (document.getElementById('cfgsec-quiz')) renderConfig();
+  }).catch(function(e){ toast(e.message, true); });
+}
+function quizCard(){
+  loadQuiz();
+  if (!S.quiz) return '<div class="card" id="cfgsec-quiz"><h3>الاختبار</h3><p class="mut">بيحمّل…</p></div>';
+  var q = S.quiz;
+  var types = QUIZ_TYPES.map(function(t){
+    var hidden = (q.hiddenTypes || []).indexOf(t) >= 0;
+    return '<label class="row" style="font-weight:400;margin:2px 0"><input type="checkbox" data-qt="' + esc(t) + '"' + (hidden ? '' : ' checked') + '> ' + esc(t) + '</label>';
+  }).join('');
+  var excl = (q.excluded || []).map(function(id){
+    return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow" style="direction:ltr;text-align:left">' + esc(id) + '</span>' +
+      '<button class="b sec sm" type="button" data-act="quiz-restore" data-id="' + esc(id) + '">استرجاع</button></div>';
+  }).join('') || '<p class="mut" style="margin:4px 0">مفيش أسئلة متشالة.</p>';
+  return '<div class="card" id="cfgsec-quiz"><h3>الاختبار — تكملة الآيات والأسئلة</h3>' +
+    '<p class="mut">أسئلة «تكملة الآيات» بتتولّد آليًا من نص المصحف: العدد والبذرة بيتحكموا من هنا، وتغيير البذرة بيدى مجموعة أسئلة جديدة. الأنواع اللى تقفلها تختفى من شريط الاختبار، والأسئلة اللى تشيلها بترجع من «متشالة».</p>' +
+    '<div class="row"><div class="grow"><label for="quiz-count">عدد أسئلة التكملة (٥–٢٠٠)</label><input id="quiz-count" type="number" min="5" max="200" value="' + (Number(q.fillCount) || 40) + '"></div>' +
+    '<div class="grow"><label for="quiz-seed">البذرة (رقم)</label><input id="quiz-seed" type="number" value="' + (Number(q.fillSeed) || 20270101) + '"></div>' +
+    '<div style="flex:0 0 auto"><label>&nbsp;</label><button class="b sec" type="button" data-act="quiz-newseed">بذرة جديدة</button></div></div>' +
+    '<p class="mut" style="margin:10px 0 2px"><b>أنواع الأسئلة الظاهرة</b></p>' + types +
+    '<p class="mut" style="margin:12px 0 2px"><b>أسئلة متشالة</b> (معرّفها زى fill:2:152)</p>' + excl +
+    '<div class="row" style="margin-top:8px"><div class="grow"><label>معرّف سؤال تشيله</label><input id="quiz-excl-id" dir="ltr" placeholder="fill:2:152"></div>' +
+    '<div style="flex:0 0 auto"><label>&nbsp;</label><button class="b sec" type="button" data-act="quiz-exclude">شيل السؤال</button></div></div>' +
+    '<p style="margin-top:12px"><button class="b" type="button" data-act="quiz-save">حفظ ونشر للتطبيق</button></p></div>';
+}
+function quizCollect(){
+  var c = document.getElementById('quiz-count');
+  var sd = document.getElementById('quiz-seed');
+  if (c) S.quiz.fillCount = Math.max(5, Math.min(200, Number(c.value) || 40));
+  if (sd) S.quiz.fillSeed = Number(sd.value) || 20270101;
+  var hidden = [];
+  document.querySelectorAll('[data-qt]').forEach(function(inp){
+    if (!inp.checked) hidden.push(inp.getAttribute('data-qt'));
+  });
+  S.quiz.hiddenTypes = hidden;
+}
+function quizSave(){
+  quizCollect();
+  S.quiz.version = (Number(S.quiz.version) || 0) + 1;
+  return guard(rest('POST','app_settings?on_conflict=key',[
+    { key: 'app_quiz', value: JSON.stringify(S.quiz), updated_at: new Date().toISOString() }
+  ],'resolution=merge-duplicates,return=minimal')).then(function(){
+    toast('اتحفظ واتنشر للتطبيق.');
+    return loadQuiz();
   }).catch(function(e){ toast(e.message, true); });
 }
 
@@ -5768,6 +5836,31 @@ document.addEventListener('click', function(ev){
     S.libDirty = true;
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderLibrary();
+  }
+  if (a === 'quiz-newseed') {
+    quizCollect();
+    S.quiz.fillSeed = Math.floor(Math.random() * 90000000) + 10000000;
+    toast('بذرة جديدة — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'quiz-exclude') {
+    quizCollect();
+    var qid = ((document.getElementById('quiz-excl-id') || {}).value || '').trim();
+    if (!qid) { toast('اكتب معرّف السؤال', true); return; }
+    if ((S.quiz.excluded || []).indexOf(qid) < 0) S.quiz.excluded.push(qid);
+    toast('اتشال — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'quiz-restore') {
+    quizCollect();
+    var qrid = t.dataset.id;
+    S.quiz.excluded = (S.quiz.excluded || []).filter(function(x){ return String(x) !== String(qrid); });
+    toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'quiz-save') {
+    quizSave();
+    return;
   }
   if (a === 'card-up' || a === 'card-down') {
     cardsCollect();
