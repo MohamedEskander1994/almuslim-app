@@ -2205,6 +2205,23 @@ function saveEverythingKeys(){
       out.push({ key: 'app_defaults_version', value: String((parseInt(cur['app_defaults_version'], 10) || 0) + 1), updated_at: stamp });
     }
 
+    // ٨) مستندات الأقسام اللى ليها زرارها الخاص (خلفيات/كروت/اختبار):
+    // الزرار العام كان بيتجاهلها فى صمت رغم إن اسمه زى اسم زرار القسم بالحرف.
+    // بقى بيحفظها لو القسم محمّل، وبيقول بوضوح لو لسه ما اتنشرتش.
+    var sectionDocs = [['app_wallpapers', S.walls], ['app_cards', S.cards], ['app_quiz', S.quiz]];
+    var sectionMissing = [];
+    sectionDocs.forEach(function(p){
+      var doc = p[1];
+      if (doc && doc.items) {
+        var body = JSON.parse(JSON.stringify(doc));
+        body.version = (Number(doc.version) || 0) + 1;
+        out.push({ key: p[0], value: JSON.stringify(body), updated_at: stamp });
+        doc.version = body.version;
+      } else if (cur && cur[p[0]] === undefined) {
+        sectionMissing.push(p[0]);
+      }
+    });
+
     if (!out.length) { toast('مفيش حاجة تتحفظ', true); return; }
     toast('بيتم الحفظ…');
     // كل مفتاح بيتكتب لوحده: لو مفتاح واحد اترفض، الباقى بيكمل والخطأ بيظهر باسمه
@@ -2224,6 +2241,10 @@ function saveEverythingKeys(){
         out.forEach(function(row){ if (!have[row.key]) miss.push(row.key); });
         if (prefsRow && !have['app_prefs']) miss.push('app_prefs');
         if (failed.length || miss.length) { toast('فيه حاجات ماحفظتش — حاول مرة أخرى', true); }
+        else if (sectionMissing.length) {
+          var names = sectionMissing.map(function(k){ return ({ app_wallpapers: 'الخلفيات', app_cards: 'الكروت', app_quiz: 'الاختبار' })[k]; });
+          toast('اتحفظ — بس ' + names.join(' و ') + ' لسه ما اتنشرتش: افتح القسم واضغط زراره.', true);
+        }
         else { pubOk('كل حاجة اتحفظت'); }
         if (S.view === 'home') renderHome('');
         else if (S.tab === 'library') loadLibrary();
