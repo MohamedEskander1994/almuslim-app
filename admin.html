@@ -1165,10 +1165,11 @@ function renderAdhkar(){
       '<button class="b bad sm" data-act="cat-del" data-id="' + esc(c.id) + '" type="button">حذف</button></div></div></div>';
   }).join('');
   var catGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []);
+  var goneCatsHtml = '';
   if (catGone.length) {
     var goneCats = S.cats.filter(function(c){ return catGone.indexOf(String(c.id)) >= 0; });
     if (goneCats.length) {
-      h += '<div class="card"><h3>أقسام محذوفة (يمكن استرجاعها)</h3><p class="mut">الأقسام دى متقفولة ومش بتظهر فى التطبيق. تقدر ترجّعها أو تشيلها نهائى.</p>' +
+      goneCatsHtml = '<div class="card"><h3>أقسام محذوفة (يمكن استرجاعها)</h3><p class="mut">الأقسام دى متقفولة ومش بتظهر فى التطبيق. تقدر ترجّعها أو تشيلها نهائى.</p>' +
         goneCats.map(function(c2){
           return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(c2.title) + '</span>' +
             '<button class="b sec sm" type="button" data-act="cat-restore" data-id="' + esc(c2.id) + '">استرجاع</button>' +
@@ -1180,6 +1181,7 @@ function renderAdhkar(){
     '<label for="nc-t">الاسم</label><input id="nc-t"><label for="nc-h">وصف قصير</label><input id="nc-h"><p><button class="b" data-act="cat-add" type="button">إضافة القسم</button></p></div>';
   var h = adhkarOrderCard();
   h += adhkarPublishCard();
+  h += goneCatsHtml;
   h += secCards;
   h += newCard;
 
@@ -3185,7 +3187,8 @@ var WALL_DEFAULTS = [
 ];
 function wallDefaultsDoc(){
   return { version: 1, items: WALL_DEFAULTS.map(function(w, i){
-    return { id: w[0].replace('.webp',''), file: w[0], image: '', title: '', body: w[1], source: w[2], order: i + 1, hidden: false, deleted: false };
+    // الصور بقت من الموقع (التطبيق بينزّلها وبيخزّنها) — الملفات المدمجة فضلت ٨ بس كاحتياطى أوفلاين
+    return { id: w[0].replace('.webp',''), file: '', image: 'https://mohamedeskander1994.github.io/almuslim-app/img/wallpapers/' + w[0], title: '', body: w[1], source: w[2], order: i + 1, hidden: false, deleted: false };
   }) };
 }
 function loadWalls(){
@@ -3620,6 +3623,10 @@ function shSync(){
   var rows = document.querySelectorAll('[data-shrow]');
   if (!rows.length) return;
   var out = [];
+  // الشيوخ المحذوفين مش ليهم صفوف — بنحتفظ بيهم زى ما هم عشان الاسترجاع يشتغل
+  (S.cfg.doc.sheikhs || []).forEach(function(sh0){
+    if (sh0 && sh0.gone) out.push(sh0);
+  });
   Array.prototype.forEach.call(rows, function(r, i){
     function v(f){ var el = r.querySelector('[data-sh="' + f + '"]'); return el ? String(el.value || '').trim() : ''; }
     var onEl = r.querySelector('[data-sh="on"]');
@@ -5936,6 +5943,14 @@ document.addEventListener('click', function(ev){
     if (!rl || !rl[ri]) return;
     rl[ri].gone = false;
     rl[ri].on = true;
+    // الورق ونسخ المصحف: التطبيق بيمنعهم لو لسه مسجلين «محذوفين نهائيًا» — لازم نشيلهم من القايمة دى
+    if (rk === 'paper' || rk === 'edition') {
+      var remKey = rk === 'edition' ? 'mushaf_editions_removed' : 'papers_removed';
+      var kk = String(rl[ri].key || '');
+      if (kk && Array.isArray(S.cfg.doc[remKey])) {
+        S.cfg.doc[remKey] = S.cfg.doc[remKey].filter(function(x){ return String(x) !== kk; });
+      }
+    }
     toast('رجع — اضغط «حفظ ونشر للتطبيق»');
     return renderConfig();
   }
@@ -6061,14 +6076,9 @@ document.addEventListener('click', function(ev){
     var ed = (S.cfg.doc.mushaf_editions || [])[di];
     if (!ed) return;
     if (ed.key === 'sakina-hafs') { toast('النسخة المدمجة مينفعش تتحذف', true); return; }
-    if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟ هتختفي من التطبيق نهائيًا بعد الحفظ والنشر.')) return;
-    S.cfg.doc.mushaf_editions.splice(di, 1);
-    // التطبيق بيعيد إضافة النسخ المدمجة — فبنسجّل المحذوف نهائيًا
-    if (ed.key) {
-      var erList = Array.isArray(S.cfg.doc.mushaf_editions_removed) ? S.cfg.doc.mushaf_editions_removed : [];
-      if (erList.indexOf(String(ed.key)) < 0) erList.push(String(ed.key));
-      S.cfg.doc.mushaf_editions_removed = erList;
-    }
+    if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟\n\nتقدر ترجّعها من «محذوفة».')) return;
+    ed.gone = true;
+    ed.on = false;
     return renderConfig();
   }
   if (a === 'site-refresh') {
