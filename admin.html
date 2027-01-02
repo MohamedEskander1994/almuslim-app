@@ -3201,8 +3201,8 @@ function askPurge(msg, ok){
    مفتاح واحد في app_settings: { version, items:[{id,file,image,title,body,source,order,hidden,deleted}] }
    التطبيق بيقرا الترتيب، ويشيل المخفى والمحذوف (المحذوف = tombstone يترجّع من هنا). */
 var WALL_DEFAULTS = [
-  ['nat-01-sea.webp','فَاذْكُرُونِي أَذْكُرْكُمْ','سورة البقرة ١٥٢'],
-  ['nat-02-mountains.webp','وَقُل رَّبِّ زِدْنِي عِلْمًا','سورة طه ١١٤'],
+  ['nat-01-sea-2.webp','فَاذْكُرُونِي أَذْكُرْكُمْ','سورة البقرة ١٥٢'],
+  ['nat-02-mountains-2.webp','وَقُل رَّبِّ زِدْنِي عِلْمًا','سورة طه ١١٤'],
   ['nat-03-palms.webp','فَإِنَّ مَعَ الْعُسْرِ يُسْرًا','سورة الشرح ٥'],
   ['nat-04-stars.webp','أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ','سورة الرعد ٢٨'],
   ['nat-05-meadow.webp','إِنَّ اللَّهَ مَعَ الَّذِينَ اتَّقَوا','سورة النحل ١٢٨'],
@@ -3233,6 +3233,8 @@ function loadWalls(){
     (doc.items || []).forEach(function(it){
       if (!it || !it.image) return;
       var fixed = String(it.image)
+        .replace('nat-01-sea.webp', 'nat-01-sea-2.webp')
+        .replace('nat-02-mountains.webp', 'nat-02-mountains-2.webp')
         .replace('nat-09-dunes.webp', 'nat-09-dunes-2.webp')
         .replace('nat-10-waterfall.webp', 'nat-10-waterfall-2.webp')
         .replace('nat-11-olive.webp', 'nat-11-olive-2.webp');
