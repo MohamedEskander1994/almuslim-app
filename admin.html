@@ -4355,7 +4355,12 @@ function kidsLoad(){
     var gRaw = String((S.cfg && S.cfg.doc && S.cfg.doc.kids_gone) || '');
     if (gRaw) { var g = JSON.parse(gRaw); if (Array.isArray(g)) goneK = g; }
   } catch (e) { goneK = []; }
-  S.kids = { sections: secs || [], sel: 0, gone: goneK, fromApp: !(secs && secs.length) };
+  var goneSec = [];
+  try {
+    var gsRaw = String((S.cfg && S.cfg.doc && S.cfg.doc.kids_gone_sections) || '');
+    if (gsRaw) { var gs = JSON.parse(gsRaw); if (Array.isArray(gs)) goneSec = gs; }
+  } catch (e) { goneSec = []; }
+  S.kids = { sections: secs || [], sel: 0, gone: goneK, goneSections: goneSec, fromApp: !(secs && secs.length) };
   return S.kids;
 }
 function kidsCard(){
@@ -4404,6 +4409,13 @@ function kidsRender(){
       '<button class="b sec sm" type="button" data-act="kids-item-down" data-i="' + j + '"' + (j === items.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
       '<button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
   });
+  if (Array.isArray(k.goneSections) && k.goneSections.length) {
+    h += '<div class="card" style="margin-top:10px"><h3>أقسام محذوفة (يمكن استرجاعها)</h3>' +
+      k.goneSections.map(function(gs2, gi2){
+        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(gs2.title || ('قسم ' + arNum(gi2 + 1))) + '</span>' +
+          '<button class="b sec sm" type="button" data-act="kids-restore-sec" data-i="' + gi2 + '">استرجاع</button></div>';
+      }).join('') + '</div>';
+  }
   var goneItems = (Array.isArray(k.gone) ? k.gone : []).map(function(g, gi){ return { g: g, gi: gi }; })
     .filter(function(o){ return String((o.g || {}).sec || '') === String(s.id || ''); });
   if (goneItems.length) {
@@ -4494,10 +4506,12 @@ function kidsSave(){
     cfg.version = prevVer + 1;
     cfg.kids_content = JSON.stringify(out);
     cfg.kids_gone = JSON.stringify(Array.isArray(k.gone) ? k.gone : []);
+    cfg.kids_gone_sections = JSON.stringify(Array.isArray(k.goneSections) ? k.goneSections : []);
     var stamp = new Date().toISOString();
     S.cfg = S.cfg || { doc: {} };
     S.cfg.doc.kids_content = cfg.kids_content;
     S.cfg.doc.kids_gone = cfg.kids_gone;
+    S.cfg.doc.kids_gone_sections = cfg.kids_gone_sections;
     S.kids.fromApp = false;
     var prevRaw = row ? String(row.value || '') : '';
     var payload = [
@@ -5558,9 +5572,21 @@ document.addEventListener('click', function(ev){
   if (a === 'kids-sec-del') {
     kidsCollect();
     var k3 = kidsLoad();
-    if (!window.confirm('تحذف القسم ده وكل عناصره؟')) return;
-    k3.sections.splice(k3.sel, 1);
+    if (!window.confirm('حذف القسم ده من التطبيق؟\n\nمش هيظهر، وتقدر ترجّعه من «أقسام محذوفة».')) return;
+    k3.goneSections = Array.isArray(k3.goneSections) ? k3.goneSections : [];
+    var remSec = k3.sections.splice(k3.sel, 1)[0];
+    if (remSec) k3.goneSections.push(remSec);
     if (k3.sel >= k3.sections.length) k3.sel = Math.max(0, k3.sections.length - 1);
+    toast('اتشال — اضغط «حفظ ونشر ركن الأطفال»');
+    return kidsRender();
+  }
+  if (a === 'kids-restore-sec') {
+    kidsCollect();
+    var k8 = kidsLoad();
+    if (!Array.isArray(k8.goneSections)) return;
+    var backSec = k8.goneSections.splice(Number(t.dataset.i) || 0, 1)[0];
+    if (backSec) { k8.sections.push(backSec); k8.sel = k8.sections.length - 1; }
+    toast('رجع — اضغط «حفظ ونشر ركن الأطفال»');
     return kidsRender();
   }
   if (a === 'kids-add-item') {
