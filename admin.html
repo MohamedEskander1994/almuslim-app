@@ -778,6 +778,9 @@ function shell(inner){
   S.pageAnim = '';
   var saveAct = (S.tab === 'app' || S.tab === 'library' || S.tab === 'config') ? 'save-everything'
               : (S.tab === 'adhkar' ? 'adhkar-save-all' : '');
+  // جوه قسم ليه مستنده الخاص: الزرار المثبّت يعمل حفظ القسم، ومفيش زرار تانى فى الصفحة
+  var SECTION_SAVE = { 'nav-wallpapers': 'wall-save', 'nav-cards': 'card-save', 'nav-quiz': 'quiz-save' };
+  if (SECTION_SAVE[S.nav]) saveAct = SECTION_SAVE[S.nav];
   document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
   S.keepScroll = false;
@@ -3262,7 +3265,7 @@ function wallsCard(){
   return '<div class="card" id="cfgsec-wallpapers"><h3>الخلفيات الإسلامية</h3>' +
     '<p class="mut">«ظاهر» بيخفى الخلفية من التطبيق، ▲▼ بيرتّبوا ظهورها، و«حذف» بيشيلها خالص (وترجّعها من «محذوفة»). النص وسطر المصدر بيتعدّلوا من الخانة، والحفظ بينشر للتطبيق من غير نسخة جديدة.</p>' +
     rows + goneHtml + addCard +
-    '<p style="margin-top:10px"><button class="b" type="button" data-act="wall-save">حفظ ونشر للتطبيق</button></p></div>';
+    '</div>';
 }
 function wallCollect(){
   var rows = document.querySelectorAll('[data-wall]');
@@ -3427,7 +3430,7 @@ function cardsCard(){
   return '<div class="card" id="cfgsec-cards"><h3>الكروت</h3>' +
     '<p class="mut">«ظاهر» بيخفى الكارت من التطبيق، ▲▼ بيرتّبوا ظهوره، و«حذف» بيشيله (وترجّعه من «محذوفة»). العنوان والملاحظة والمصدر والنص بيتعدّلوا من الخانات — ما عدا نص الآيات.</p>' +
     groups + goneHtml +
-    '<p style="margin-top:10px"><button class="b" type="button" data-act="card-save">حفظ ونشر للتطبيق</button></p></div>';
+    '</div>';
 }
 function cardsCollect(){
   var live = S.cards.items.filter(function(x){ return !x.deleted; }).sort(function(a, b){ return (Number(a.order)||0) - (Number(b.order)||0); });
@@ -3496,7 +3499,7 @@ function quizCard(){
     '<p class="mut" style="margin:12px 0 2px"><b>أسئلة متشالة</b> (معرّفها زى fill:2:152)</p>' + excl +
     '<div class="row" style="margin-top:8px"><div class="grow"><label>معرّف سؤال تشيله</label><input id="quiz-excl-id" dir="ltr" placeholder="fill:2:152"></div>' +
     '<div style="flex:0 0 auto"><label>&nbsp;</label><button class="b sec" type="button" data-act="quiz-exclude">شيل السؤال</button></div></div>' +
-    '<p style="margin-top:12px"><button class="b" type="button" data-act="quiz-save">حفظ ونشر للتطبيق</button></p></div>';
+    '</div>';
 }
 function quizCollect(){
   var c = document.getElementById('quiz-count');
