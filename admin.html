@@ -2645,6 +2645,7 @@ function loadConfig(){
 
 function cfgSurahs(doc){
   var out = [];
+  var goneS = Array.isArray(doc.surahs_gone) ? doc.surahs_gone.map(String) : [];
   var src = Array.isArray(doc.surahs) ? doc.surahs : [];
   src.forEach(function(e){
     if (!e || e.key === undefined) return;
@@ -2655,6 +2656,7 @@ function cfgSurahs(doc){
     out.push({ key: key, label: String(e.label || '').trim() || def, on: e.on !== false });
   });
   CFG_SURAHS.forEach(function(s){
+    if (goneS.indexOf(String(s[0])) >= 0) return;
     if (!out.some(function(o){ return o.key === String(s[0]); })) out.push({ key: String(s[0]), label: s[1], on: true });
   });
   return out;
@@ -3435,9 +3437,20 @@ function cfgSurahsCard(){
       '<span class="mut" style="width:34px;text-align:center">' + esc(e.key) + '</span>' +
       '<button class="b sec sm" type="button" data-act="cfg-up" data-kind="surah" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
       '<button class="b sec sm" type="button" data-act="cfg-down" data-kind="surah" data-i="' + i + '"' + (i === list.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button class="b bad sm" type="button" data-act="surah-del" data-i="' + i + '">حذف</button>' +
       '</div>';
   });
-  h += '</div></div>';
+  h += '</div>';
+  var goneS = (Array.isArray(S.cfg.doc.surahs_gone) ? S.cfg.doc.surahs_gone : []).map(String);
+  if (goneS.length) {
+    h += '<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+      goneS.map(function(k2){
+        var d2 = CFG_SURAHS.filter(function(x){ return String(x[0]) === k2; })[0];
+        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(d2 ? d2[1] : k2) + '</span>' +
+          '<button class="b sec sm" type="button" data-act="surah-restore" data-key="' + esc(k2) + '">استرجاع</button></div>';
+      }).join('');
+  }
+  h += '</div>';
   return h;
 }
 
@@ -4326,7 +4339,12 @@ function kidsLoad(){
   if (raw) {
     try { var o = JSON.parse(raw); if (o && Array.isArray(o.sections)) secs = o.sections; } catch (e) { secs = []; }
   }
-  S.kids = { sections: secs || [], sel: 0, fromApp: !(secs && secs.length) };
+  var goneK = [];
+  try {
+    var gRaw = String((S.cfg && S.cfg.doc && S.cfg.doc.kids_gone) || '');
+    if (gRaw) { var g = JSON.parse(gRaw); if (Array.isArray(g)) goneK = g; }
+  } catch (e) { goneK = []; }
+  S.kids = { sections: secs || [], sel: 0, gone: goneK, fromApp: !(secs && secs.length) };
   return S.kids;
 }
 function kidsCard(){
@@ -4375,6 +4393,17 @@ function kidsRender(){
       '<button class="b sec sm" type="button" data-act="kids-item-down" data-i="' + j + '"' + (j === items.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
       '<button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
   });
+  var goneItems = (Array.isArray(k.gone) ? k.gone : []).map(function(g, gi){ return { g: g, gi: gi }; })
+    .filter(function(o){ return String((o.g || {}).sec || '') === String(s.id || ''); });
+  if (goneItems.length) {
+    h += '<div class="card" style="margin-top:10px"><h3>محذوفة من القسم (يمكن استرجاعها)</h3>' +
+      goneItems.map(function(o){
+        var t2 = String(((o.g.item || {}).body || '') || ((o.g.item || {}).title || '')).replace(/\s+/g, ' ').trim();
+        if (t2.length > 70) t2 = t2.slice(0, 70) + '…';
+        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t2) + '</span>' +
+          '<button class="b sec sm" type="button" data-act="kids-restore-item" data-i="' + o.gi + '">استرجاع</button></div>';
+      }).join('') + '</div>';
+  }
   h += '<div style="margin-top:14px"><b>معاينة</b></div><div class="card" style="padding:12px;background:var(--subcard)">' +
     '<div style="font-weight:800;font-size:16px;margin-bottom:6px">' + esc(s.title || 'قسم') + '</div>' +
     (s.intro ? '<p class="mut" style="margin:0 0 8px">' + esc(s.intro) + '</p>' : '') +
@@ -4444,6 +4473,7 @@ function kidsOut(){
 }
 function kidsSave(){
   kidsCollect();
+  var k = kidsLoad();
   var out = kidsOut();
   if (!out.sections.length) { toast('اكتب اسم قسم واحد على الأقل', true); return; }
   return guard(rest('GET','app_settings?select=key,value&key=eq.app_config')).then(function(rows){
@@ -4452,9 +4482,11 @@ function kidsSave(){
     var prevVer = Number(cfg.version) || 0;
     cfg.version = prevVer + 1;
     cfg.kids_content = JSON.stringify(out);
+    cfg.kids_gone = JSON.stringify(Array.isArray(k.gone) ? k.gone : []);
     var stamp = new Date().toISOString();
     S.cfg = S.cfg || { doc: {} };
     S.cfg.doc.kids_content = cfg.kids_content;
+    S.cfg.doc.kids_gone = cfg.kids_gone;
     S.kids.fromApp = false;
     var prevRaw = row ? String(row.value || '') : '';
     var payload = [
@@ -5528,11 +5560,49 @@ document.addEventListener('click', function(ev){
     s4.items.push({ id: 'kids-item-' + Date.now().toString(36), title: '', body: '', type: 'info', action: '', meaning: '', sources: [] });
     return kidsRender();
   }
+  if (a === 'surah-del') {
+    var sl = cfgListOf('surah') || [];
+    var si = Number(t.dataset.i);
+    var se = sl[si];
+    if (!se) return;
+    if (!window.confirm('حذف السورة «' + se.label + '» من قائمة التسميع؟\n\nمش هتظهر فى التسميع، وتقدر ترجّعها من «محذوفة».')) return;
+    S.cfg.doc.surahs_gone = (Array.isArray(S.cfg.doc.surahs_gone) ? S.cfg.doc.surahs_gone : []).map(String);
+    if (S.cfg.doc.surahs_gone.indexOf(String(se.key)) < 0) S.cfg.doc.surahs_gone.push(String(se.key));
+    S.cfg.doc.surahs = sl.filter(function(x){ return String(x.key) !== String(se.key); });
+    toast('اتشالت — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
+  if (a === 'surah-restore') {
+    var sk = String(t.dataset.key || '');
+    S.cfg.doc.surahs_gone = (Array.isArray(S.cfg.doc.surahs_gone) ? S.cfg.doc.surahs_gone : []).map(String).filter(function(x){ return x !== sk; });
+    var defS = CFG_SURAHS.filter(function(x){ return String(x[0]) === sk; })[0];
+    S.cfg.doc.surahs = (cfgListOf('surah') || []);
+    if (!S.cfg.doc.surahs.some(function(x){ return String(x.key) === sk; })) {
+      S.cfg.doc.surahs.push({ key: sk, label: defS ? defS[1] : sk, on: true });
+    }
+    toast('رجعت — اضغط «حفظ ونشر للتطبيق»');
+    return renderConfig();
+  }
   if (a === 'kids-del-item') {
     kidsCollect();
     var k5 = kidsLoad(), s5 = k5.sections[k5.sel];
     if (!s5) return;
-    s5.items.splice(Number(t.dataset.i) || 0, 1);
+    var di5 = Number(t.dataset.i) || 0;
+    if (!window.confirm('حذف العنصر من التطبيق؟\n\nالنص مش هيتمسح — العنصر بس مش هيظهر، وتقدر ترجّعه من «محذوفة».')) return;
+    k5.gone = Array.isArray(k5.gone) ? k5.gone : [];
+    var removed5 = s5.items.splice(di5, 1)[0];
+    if (removed5) k5.gone.push({ sec: String(s5.id || ''), item: removed5 });
+    toast('اتشال — اضغط «حفظ ونشر ركن الأطفال»');
+    return kidsRender();
+  }
+  if (a === 'kids-restore-item') {
+    kidsCollect();
+    var k7 = kidsLoad(), s7 = k7.sections[k7.sel];
+    if (!s7 || !Array.isArray(k7.gone)) return;
+    var ri7 = Number(t.dataset.i) || 0;
+    var back = k7.gone.splice(ri7, 1)[0];
+    if (back && back.item) { s7.items = s7.items || []; s7.items.push(back.item); }
+    toast('رجع — اضغط «حفظ ونشر ركن الأطفال»');
     return kidsRender();
   }
   if (a === 'kids-item-up' || a === 'kids-item-down') {
