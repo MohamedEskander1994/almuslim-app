@@ -487,7 +487,22 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 'use strict';
 var CFG = window.APP_CONFIG || {};
 var API = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
-var PANEL_BUILD = '2027-01-02.5';
+var PANEL_BUILD = '2027-01-02.6';
+/* علامة «اتعدّل فى الجلسة»: بتتحدد بأى تعديل حقيقى جوه كارت القسم (كتابة/حذف/ترتيب/تبديل)،
+   ومش بتتحدد بمجرد فتح القسم — عشان التحذير ما يطلعش على حفظة سليمة. */
+var WALL_DIRTY_SECTIONS = { 'cfgsec-wallpapers': 'app_wallpapers', 'cfgsec-cards': 'app_cards', 'cfgsec-quiz': 'app_quiz' };
+function markSectionDirty(ev){
+  try {
+    var el = ev && ev.target;
+    if (!el || !el.closest) return;
+    for (var id in WALL_DIRTY_SECTIONS) {
+      if (el.closest('#' + id)) { S.dirty = S.dirty || {}; S.dirty[WALL_DIRTY_SECTIONS[id]] = true; return; }
+    }
+  } catch (e) {}
+}
+document.addEventListener('input', markSectionDirty, true);
+document.addEventListener('change', markSectionDirty, true);
+document.addEventListener('click', markSectionDirty, true);
 /* الصفحة ممكن تتخدم من كاش المتصفح ١٠ دقايق، فالتعديل الجديد ما يبانش لحد ما الكاش يخلص.
    بنقارن بصمة الملف اللى على السيرفر باللى شغال، ولو مختلفة بنعيد التحميل برابط جديد. */
 (function(){
@@ -2244,7 +2259,7 @@ function saveEverythingKeys(){
     sectionDocs.forEach(function(p){
       var doc = p[1];
       // القسم اللى ما اتلمسش فى الجلسة دى (زى مستند اختبار لسه ما اتنشرش) مش عيب ومش محتاج تحذير
-      var touched = !!(doc && p[2] !== undefined && JSON.stringify(doc) !== p[2]);
+      var touched = !!(S.dirty && S.dirty[p[0]]);
       if (doc && doc.items) {
         var body = JSON.parse(JSON.stringify(doc));
         body.version = (Number(doc.version) || 0) + 1;
