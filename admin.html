@@ -3265,6 +3265,10 @@ function wallsCard(){
       '<div class="row"><div class="grow"><label>سطر المصدر</label><input data-wf="source" value="' + esc(e.source || '') + '"></div>' +
       '<div class="grow"><label>عنوان (اختيارى)</label><input data-wf="title" value="' + esc(e.title || '') + '"></div></div>' +
       '<div class="mut" style="margin:6px 0 0;direction:ltr;text-align:left">' + esc(e.file ? ('assets/wallpapers/' + e.file) : (e.image || '')) + '</div>' +
+      '<div class="row" style="align-items:center;gap:6px;margin-top:6px">' +
+        '<input type="file" accept="image/webp,image/png,image/jpeg" data-wallfile="' + i + '" style="flex:1;min-width:120px">' +
+        '<button class="b sec sm" type="button" data-act="wall-upload" data-i="' + i + '">ارفع صورة</button>' +
+      '</div>' +
     '</div>';
   }).join('');
   var goneHtml = gone.length ? ('<div class="mut" style="margin:14px 0 4px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
@@ -3301,6 +3305,32 @@ function wallCollect(){
 function wallRestInfo(){
   var L = (typeof RESTLOG !== 'undefined' && RESTLOG.last) || {};
   return 'HTTP ' + (L.status || '?') + (L.code ? ' / ' + L.code : '') + (L.error ? ' — ' + L.error : '');
+}
+/* رفع صورة خلفية من جهاز المستخدم: بتروح لمخزن «content» وترجع رابط عام،
+   وبتتحط فى نفس العنصر اللى فى اللوحة — وبعدها حفظة واحدة تنشرها للتطبيق. */
+function wallUploadImage(i, file){
+  var live = (S.walls.items || []).filter(function(x){ return !x.deleted; });
+  var e = live[i];
+  if (!e) { toast('الخلفية مش موجودة', true); return; }
+  var safe = String(file.name || 'wall').replace(/[^\w.\-]+/g, '_').toLowerCase();
+  var path = 'wallpapers/' + Date.now() + '-' + safe;
+  var url = API + '/storage/v1/object/content/' + path.split('/').map(encodeURIComponent).join('/');
+  toast('بيتم رفع الصورة…');
+  return guard(fresh().then(function(){
+    return fetch(url, { method: 'POST', headers: {
+      apikey: KEY, Authorization: 'Bearer ' + session.access_token,
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'true', 'cache-control': 'public, max-age=3600'
+    }, body: file });
+  }).then(function(r){
+    if (!r.ok) return r.text().then(function(t){ throw new Error(String(t || ('خطأ ' + r.status)).slice(0, 160)); });
+    e.image = API + '/storage/v1/object/public/content/' + path.split('/').map(encodeURIComponent).join('/');
+    e.file = '';
+    toast('اترفع — دوس «حفظ ونشر للتطبيق»');
+    renderConfig();
+  }).catch(function(err){
+    toast('ماحصلش الرفع: ' + ((err && err.message) || 'خطأ'), true);
+  }));
 }
 function wallSave(){
   wallCollect();
@@ -6381,6 +6411,13 @@ document.addEventListener('click', function(ev){
     liveW.forEach(function(e, i){ e.order = i + 1; });
     S.walls.items = liveW.concat(S.walls.items.filter(function(x){ return x.deleted; }));
     return renderConfig();
+  }
+  if (a === 'wall-upload') {
+    var wi = parseInt(t.dataset.i, 10);
+    var fin = document.querySelector('[data-wallfile="' + wi + '"]');
+    var file = fin && fin.files && fin.files[0];
+    if (!file) { toast('اختار صورة الأول', true); return; }
+    return wallUploadImage(wi, file);
   }
   if (a === 'wall-del') {
     wallCollect();
