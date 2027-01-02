@@ -779,7 +779,7 @@ function shell(inner){
   var saveAct = (S.tab === 'app' || S.tab === 'library' || S.tab === 'config') ? 'save-everything'
               : (S.tab === 'adhkar' ? 'adhkar-save-all' : '');
   // جوه قسم ليه مستنده الخاص: الزرار المثبّت يعمل حفظ القسم، ومفيش زرار تانى فى الصفحة
-  var SECTION_SAVE = { 'nav-wallpapers': 'wall-save', 'nav-cards': 'card-save', 'nav-quiz': 'quiz-save' };
+  var SECTION_SAVE = { 'nav-wallpapers': 'wall-save', 'nav-cards': 'card-save', 'nav-quiz': 'quiz-save', 'nav-kids': 'kids-save' };
   if (SECTION_SAVE[S.nav]) saveAct = SECTION_SAVE[S.nav];
   document.body.classList.remove('crystal-home');
   var keepY = S.keepScroll ? (window.pageYOffset || document.documentElement.scrollTop || 0) : -1;
@@ -4524,7 +4524,7 @@ function kidsCard(){
   return '<div class="card" id="cfgsec-kids"><h3>ركن الأطفال</h3>' +
     '<p class="mut">أقسام ركن الأطفال وعناصرها (اللى بتظهر جوه التطبيق). لو سبتها فاضية، التطبيق بيعرض المحتوى المدمج جواه. أول تعديل هنا بيحل محل المحتوى المدمج بالكامل، وبيوصل للتطبيق مع «حفظ ونشر».</p>' +
     '<p style="margin:6px 0 12px"><button class="b" type="button" data-act="kids-add-sec">+ قسم جديد</button> ' +
-    '<button class="b sec" type="button" data-act="kids-save">حفظ ونشر ركن الأطفال</button>' +
+    '' +
     (k.fromApp ? ' <span class="mut">(دلوقتى بيعرض محتوى التطبيق المدمج)</span>' : '') + '</p>' +
     '<div id="kids-body"></div></div>';
 }
