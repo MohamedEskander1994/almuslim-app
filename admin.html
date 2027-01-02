@@ -1149,7 +1149,10 @@ function loadAdhkar(){
 }
 function renderAdhkar(){
   if (S.openCat) return renderItems();
-  var secCards = S.cats.map(function(c, i){
+  var catGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []).map(String);
+  // الأقسام المحذوفة بتتشال من القائمة نفسها — كانت بتفضل ظاهرة وكأن الحذف مش حاصل
+  var liveCats = S.cats.filter(function(c){ return catGone.indexOf(String(c.id)) < 0; });
+  var secCards = liveCats.map(function(c, i){
     var n = S.items.filter(function(x){ return x.category_id === c.id; }).length;
     return '<div class="card acat" data-cat="' + esc(c.id) + '"><div class="row"><h3 class="grow" style="margin:0">' + esc(c.title) + '</h3><span class="pill' + (c.active?'':' off') + '">' + (c.active?'ظاهر':'مخفي') + '</span>' +
       '<button class="b sec sm" data-act="acat-toggle" data-id="' + esc(c.id) + '" type="button">الوصف والأيقونة</button></div>' +
@@ -1164,13 +1167,13 @@ function renderAdhkar(){
       '<button class="b sec sm" data-act="cat-edit" data-id="' + esc(c.id) + '" type="button">تعديل الاسم</button>' +
       '<button class="b sec sm" data-act="cat-toggle" data-id="' + esc(c.id) + '" type="button">' + (c.active?'إخفاء':'إظهار') + '</button>' +
       '<button class="b sec sm" data-act="cat-up" data-id="' + esc(c.id) + '" type="button"' + (i===0?' disabled':'') + '>▲</button>' +
-      '<button class="b sec sm" data-act="cat-down" data-id="' + esc(c.id) + '" type="button"' + (i===S.cats.length-1?' disabled':'') + '>▼</button>' +
+      '<button class="b sec sm" data-act="cat-down" data-id="' + esc(c.id) + '" type="button"' + (i===liveCats.length-1?' disabled':'') + '>▼</button>' +
       '<button class="b bad sm" data-act="cat-del" data-id="' + esc(c.id) + '" type="button">حذف</button></div></div></div>';
   }).join('');
-  var catGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []);
+  var catGoneList = catGone;
   var goneCatsHtml = '';
-  if (catGone.length) {
-    var goneCats = S.cats.filter(function(c){ return catGone.indexOf(String(c.id)) >= 0; });
+  if (catGoneList.length) {
+    var goneCats = S.cats.filter(function(c){ return catGoneList.indexOf(String(c.id)) >= 0; });
     if (goneCats.length) {
       goneCatsHtml = '<div class="card"><h3>أقسام محذوفة (يمكن استرجاعها)</h3><p class="mut">الأقسام دى متقفولة ومش بتظهر فى التطبيق. تقدر ترجّعها أو تشيلها نهائى.</p>' +
         goneCats.map(function(c2){
@@ -6116,6 +6119,12 @@ document.addEventListener('click', function(ev){
     if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟\n\nتقدر ترجّعها من «محذوفة».')) return;
     ed.gone = true;
     ed.on = false;
+    // التطبيق بيقرا mushaf_editions_removed — من غيره النسخة بترجع تظهر
+    if (ed.key) {
+      var edRem = Array.isArray(S.cfg.doc.mushaf_editions_removed) ? S.cfg.doc.mushaf_editions_removed : [];
+      if (edRem.indexOf(String(ed.key)) < 0) edRem.push(String(ed.key));
+      S.cfg.doc.mushaf_editions_removed = edRem;
+    }
     return renderConfig();
   }
   if (a === 'site-refresh') {
