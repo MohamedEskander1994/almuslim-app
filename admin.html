@@ -487,7 +487,7 @@ body.crystal #savebar{background:linear-gradient(180deg,rgba(238,242,248,0) 0%,r
 'use strict';
 var CFG = window.APP_CONFIG || {};
 var API = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
-var PANEL_BUILD = '2027-01-02.7';
+var PANEL_BUILD = '2027-01-02.8';
 /* علامة «اتعدّل فى الجلسة»: بتتحدد بأى تعديل حقيقى جوه كارت القسم (كتابة/حذف/ترتيب/تبديل)،
    ومش بتتحدد بمجرد فتح القسم — عشان التحذير ما يطلعش على حفظة سليمة. */
 var WALL_DIRTY_SECTIONS = { 'cfgsec-wallpapers': 'app_wallpapers', 'cfgsec-cards': 'app_cards', 'cfgsec-quiz': 'app_quiz' };
@@ -2606,6 +2606,8 @@ function cfgNormalize(doc){
       function t(k){ return String(r[k] == null ? '' : r[k]).trim(); }
       var sc = String(t('salat_count')).replace(/[^0-9]/g, '');
       var scn = sc ? Math.min(20, Math.max(1, parseInt(sc, 10) || 0)) : '';
+      var ic = String(t('istighfar_count')).replace(/[^0-9]/g, '');
+      var icn = ic ? Math.min(20, Math.max(1, parseInt(ic, 10) || 0)) : '';
       return {
         kahf: t('kahf'),
         wird: t('wird'),
@@ -2613,7 +2615,10 @@ function cfgNormalize(doc){
         evening: t('evening'),
         sleep: t('sleep'),
         tasbeeh: t('tasbeeh'),
-        salat_count: scn === '' ? '' : String(scn)
+        salat_count: scn === '' ? '' : String(scn),
+        istighfar_count: icn === '' ? '' : String(icn),
+        istighfar_from: /^\d{1,2}:\d{2}$/.test(t('istighfar_from')) ? t('istighfar_from') : '',
+        istighfar_to: /^\d{1,2}:\d{2}$/.test(t('istighfar_to')) ? t('istighfar_to') : ''
       };
     })(),
     qibla: (function(){
@@ -4197,6 +4202,11 @@ function renderConfig(){
     '<div class="row" style="margin-top:6px">' +
     '<div class="grow" style="max-width:260px"><label for="cfg-rem-salatcount">تذكير الصلاة على النبي — عدد المرات فى اليوم (١–٢٠)</label><input id="cfg-rem-salatcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.salat_count) + '" placeholder="٧"></div>' +
     '<div class="grow" style="align-self:flex-end"><p class="mut" style="margin:0">التطبيق بيوزّع المرات دى على اليوم، مش ميعاد واحد. فاضية = ٧ مرات.</p></div>' +
+    '</div>' +
+    '<div class="row" style="margin-top:6px">' +
+    '<div class="grow" style="max-width:200px"><label for="cfg-rem-istcount">تذكير الاستغفار — عدد التكرار فى التنبيه (١–٢٠)</label><input id="cfg-rem-istcount" type="number" min="1" max="20" step="1" dir="ltr" value="' + esc(d.reminders.istighfar_count) + '" placeholder="٢٠"></div>' +
+    '<div class="grow"><label for="cfg-rem-istfrom">الاستغفار — يبدأ من</label><input id="cfg-rem-istfrom" type="time" dir="ltr" value="' + esc(d.reminders.istighfar_from) + '"><span class="mut" style="display:block;font-size:11px">فاضية = ٨ صباحاً</span></div>' +
+    '<div class="grow"><label for="cfg-rem-istto">الاستغفار — لحد</label><input id="cfg-rem-istto" type="time" dir="ltr" value="' + esc(d.reminders.istighfar_to) + '"><span class="mut" style="display:block;font-size:11px">فاضية = ١٠ مساءً · التطبيق بيوزّع ٤ تنبيهات بينهم</span></div>' +
     '</div></div>';
   h += '<div class="card" id="cfgsec-gov"><h3>المحافظات</h3>' +
     '<p class="mut">كل محافظة في سطر. دي القايمة اللي بتظهر للمستخدم لما يختار مكانه.</p>' +
@@ -4451,6 +4461,7 @@ function cfgCollect(){
   }
   if (document.getElementById('cfg-rem-kahf')) {
     var remSc = String(val('cfg-rem-salatcount') || '').replace(/[^0-9]/g, '');
+    var remIc = String(val('cfg-rem-istcount') || '').replace(/[^0-9]/g, '');
     S.cfg.doc.reminders = {
       kahf: val('cfg-rem-kahf'),
       wird: val('cfg-rem-wird'),
@@ -4458,7 +4469,10 @@ function cfgCollect(){
       evening: val('cfg-rem-evening'),
       sleep: val('cfg-rem-sleep'),
       tasbeeh: val('cfg-rem-tasbeeh'),
-      salat_count: remSc ? String(Math.min(20, Math.max(1, parseInt(remSc, 10) || 1))) : ''
+      salat_count: remSc ? String(Math.min(20, Math.max(1, parseInt(remSc, 10) || 1))) : '',
+      istighfar_count: remIc ? String(Math.min(20, Math.max(1, parseInt(remIc, 10) || 1))) : '',
+      istighfar_from: /^\d{1,2}:\d{2}$/.test(String(val('cfg-rem-istfrom') || '')) ? String(val('cfg-rem-istfrom')) : '',
+      istighfar_to: /^\d{1,2}:\d{2}$/.test(String(val('cfg-rem-istto') || '')) ? String(val('cfg-rem-istto')) : ''
     };
   }
   if (document.getElementById('cfg-gov')) {
