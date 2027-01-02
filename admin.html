@@ -1122,6 +1122,15 @@ function loadAdhkar(){
         renderAdhkar();
       }).catch(function(){ S.adhkarIconsRaw = '{}'; });
     }
+    if (S.adhkarCatGone === undefined) {
+      rest('GET','app_settings?select=key,value&key=eq.app_adhkar_cat_gone').then(function(rows){
+        var v2 = rows && rows[0] ? rows[0].value : null;
+        var a2 = null;
+        try { a2 = (typeof v2 === 'string') ? JSON.parse(v2) : v2; } catch (e) { a2 = null; }
+        S.adhkarCatGone = Array.isArray(a2) ? a2.map(String) : [];
+        renderAdhkar();
+      }).catch(function(){ S.adhkarCatGone = []; });
+    }
     if (S.adhkarGone === undefined) {
       rest('GET','app_settings?select=key,value&key=eq.app_adhkar_gone').then(function(rows){
         var v = rows && rows[0] ? rows[0].value : null;
@@ -1155,6 +1164,18 @@ function renderAdhkar(){
       '<button class="b sec sm" data-act="cat-down" data-id="' + esc(c.id) + '" type="button"' + (i===S.cats.length-1?' disabled':'') + '>▼</button>' +
       '<button class="b bad sm" data-act="cat-del" data-id="' + esc(c.id) + '" type="button">حذف</button></div></div></div>';
   }).join('');
+  var catGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []);
+  if (catGone.length) {
+    var goneCats = S.cats.filter(function(c){ return catGone.indexOf(String(c.id)) >= 0; });
+    if (goneCats.length) {
+      h += '<div class="card"><h3>أقسام محذوفة (يمكن استرجاعها)</h3><p class="mut">الأقسام دى متقفولة ومش بتظهر فى التطبيق. تقدر ترجّعها أو تشيلها نهائى.</p>' +
+        goneCats.map(function(c2){
+          return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(c2.title) + '</span>' +
+            '<button class="b sec sm" type="button" data-act="cat-restore" data-id="' + esc(c2.id) + '">استرجاع</button>' +
+            '<button class="b bad sm" type="button" data-act="cat-purge" data-id="' + esc(c2.id) + '">حذف نهائى</button></div>';
+        }).join('') + '</div>';
+    }
+  }
   var newCard = '<div class="card"><h3>قسم جديد</h3><label for="nc-id">المعرّف (اختياري — إنجليزي بدون مسافات، ولو سيبته فاضي هيتولّد لوحده)</label><input id="nc-id" placeholder="mawlid" dir="ltr">' +
     '<label for="nc-t">الاسم</label><input id="nc-t"><label for="nc-h">وصف قصير</label><input id="nc-h"><p><button class="b" data-act="cat-add" type="button">إضافة القسم</button></p></div>';
   var h = adhkarOrderCard();
@@ -1180,6 +1201,12 @@ function defaultIconFor(id){
 }
 function adhkarIconMap(){
   try { return JSON.parse(S.adhkarIconsRaw || '{}') || {}; } catch (e) { return {}; }
+}
+function saveAdhkarCatGone(){
+  var now = new Date().toISOString();
+  return guard(rest('POST','app_settings?on_conflict=key',[
+    { key: 'app_adhkar_cat_gone', value: JSON.stringify(S.adhkarCatGone || []), updated_at: now }
+  ],'resolution=merge-duplicates,return=minimal')).then(adhkarAutoPublish);
 }
 function saveAdhkarGone(){
   var now = new Date().toISOString();
@@ -2492,9 +2519,9 @@ function cfgNormalize(doc){
       if (!e || !e.key) return;
       if (out.some(function(o){ return o.key === e.key; })) return;
       var def = defs.filter(function(d){ return d[0] === e.key; })[0];
-      out.push({ key: e.key, label: String(e.label || '').trim() || (def ? def[1] : e.key), on: e.on !== false });
+      out.push({ key: e.key, label: String(e.label || '').trim() || (def ? def[1] : e.key), on: e.on !== false, gone: !!e.gone });
     });
-    return out.length ? out : defs.map(function(d){ return { key: d[0], label: d[1], on: true }; });
+    return out.length ? out : defs.map(function(d){ return { key: d[0], label: d[1], on: true, gone: false }; });
   }
   return {
     version: Number(doc.version || 0) || 0,
@@ -2724,7 +2751,8 @@ function cfgSheikhs(doc){
       name: String(e.name || '').trim() || ('شيخ ' + (i + 1)),
       server: String(e.server).trim(),
       bytes: Number(e.bytes) || 0,
-      on: e.on !== false
+      on: e.on !== false,
+      gone: !!e.gone
     };
   }).filter(Boolean);
 }
@@ -2740,7 +2768,8 @@ function cfgStations(doc){
       group: String(e.group || 'idhaat'),
       badge: String(e.badge || 'ق'),
       urls: Array.isArray(e.urls) ? e.urls : [],
-      on: e.on !== false
+      on: e.on !== false,
+      gone: !!e.gone
     });
   });
   if (!out.length) {
@@ -2889,6 +2918,7 @@ function cfgPapersCard(){
   var list = cfgListOf('paper') || [];
   var h = '<p class="mut">كل خلفية ليها لون واحد بس، وبيتطبق فى الوضع النهارى والليلى زى ما هو. اللي بتاقفال علامته بيختفى من اختيارات المستخدم، والترتيب بـ▲▼ هو ترتيب ظهورها. أى تغيير هنا بيوصل للتطبيق مع «حفظ ونشر للتطبيق».</p>';
   list.forEach(function(e, i){
+    if (e.gone) return;
     var day = paperColorOf(e.key, 'day');
     h += '<div class="card" style="padding:8px" data-paper="' + i + '">' +
       '<div class="row" data-cfg="paper" data-i="' + i + '">' +
@@ -2904,6 +2934,7 @@ function cfgPapersCard(){
       '<div class="pbox" style="background:' + thCss(day) + ';color:' + paperInk(day) + '">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>' +
       '</div></div>';
   });
+  h += goneRowsHtml(cfgListOf('paper'), 'paper', 'cfg-restore');
   h += '<div class="card" style="padding:8px;background:transparent">' +
     '<div class="row"><div class="grow"><label>اسم الخلفية الجديدة</label><input id="paper-new-label" placeholder="مثال: ورق رملي"></div>' +
     '<div><label>لون الخلفية</label><input type="color" id="paper-new-day" dir="ltr" value="#F6EFE1"></div></div>' +
@@ -3108,6 +3139,17 @@ function cfgDefaultsCard(){
 
 
 /* ---- تأكيد الحذف النهائى: نافذة جوه اللوحة (مش window.confirm) ---- */
+function goneRowsHtml(list, kind, restoreAct){
+  var gone = (list || []).map(function(e, i){ return { e: e, i: i }; }).filter(function(o){ return o.e && o.e.gone; });
+  if (!gone.length) return '';
+  return '<div class="mut" style="margin:10px 0 2px"><b>محذوفة (يمكن استرجاعها)</b></div>' +
+    gone.map(function(o){
+      var label = o.e.label || o.e.name || o.e.id || '';
+      return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(label) + '</span>' +
+        '<button class="b sec sm" type="button" data-act="' + restoreAct + '" data-kind="' + kind + '" data-i="' + o.i + '">استرجاع</button>' +
+        '<button class="b bad sm" type="button" data-act="' + (restoreAct === 'cfg-restore' ? 'cfg-purge' : restoreAct.replace('-restore', '-purge')) + '" data-kind="' + kind + '" data-i="' + o.i + '">حذف نهائى</button></div>';
+    }).join('');
+}
 function askPurge(msg, ok){
   var d = document.createElement('div');
   d.id = 'purge-dlg';
@@ -3296,8 +3338,10 @@ function loadCards(){
     // أى كارت جديد فى التطبيق مش موجود فى المستند بيتضاف فى الآخر
     var have = {};
     doc.items.forEach(function(x){ have[String(x.id)] = true; });
+    var goneC = Array.isArray(doc.removed) ? doc.removed.map(String) : [];
     CARD_DEFAULTS.forEach(function(c, i){
-      if (!have[c[0]]) doc.items.push({ id: c[0], kind: c[1], title: c[2], note: c[3], source: c[4], body: c[6] || '', order: 900 + i, hidden: false, deleted: false });
+      if (have[c[0]] || goneC.indexOf(String(c[0])) >= 0) return;
+      doc.items.push({ id: c[0], kind: c[1], title: c[2], note: c[3], source: c[4], body: c[6] || '', order: 900 + i, hidden: false, deleted: false });
     });
     S.cards = doc;
     if (document.getElementById('cfgsec-cards')) renderConfig();
@@ -3597,7 +3641,9 @@ function cfgSheikhsCard(){
   var h = '<div class="card" id="cfgsec-sheikhs"><h3>الشيوخ (الصوتيات)</h3>' +
     '<p class="mut">كل شيخ صف: الاسم، ولينك مجلد سوراته، وحجم القرآن كامل بالبايت، و«ظاهر». القايمة دى هى اللى التطبيق بيعرضها — لو فاضية بيرجع للمضمّنين.</p>';
   if (!list.length) h += '<p class="mut">مفيش شيوخ مخصصين — التطبيق بيعرض المضمّنين.</p>';
+  h += goneRowsHtml(list, 'sheikhs', 'sh-restore');
   list.forEach(function(sh, i){
+    if (sh.gone) return;
     h += '<div class="card" style="padding:10px;background:var(--subcard);margin:6px 0" data-shrow="' + i + '">' +
       '<div class="row"><div class="grow"><label>الاسم</label><input data-sh="name" value="' + esc(sh.name || '') + '"></div>' +
       '<div style="max-width:120px;align-self:flex-end"><label class="row" style="font-weight:400"><input type="checkbox" data-sh="on"' + (sh.on !== false ? ' checked' : '') + '> ظاهر</label></div></div>' +
@@ -3615,7 +3661,9 @@ function cfgStationsCard(){
   var list = S.cfg.doc.stations || [];
   var h = '<div class="card" id="cfgsec-radio"><h3>الإذاعة · المحطات والتلاوات</h3>' +
     '<p class="mut">اسم كل محطة ورابط البث (سطر لكل رابط، والأول هو الأساسي). حذف «ظاهرة» عشان تخفي المحطة من غير ما تتمسح، و▲▼ للترتيب زي ما هيطلع في التطبيق، و«حذف» بتحذفها خالص.</p>';
+  h += goneRowsHtml(list, 'stations', 'st-restore');
   list.forEach(function(s, i){
+    if (s.gone) return;
     h += '<div class="card" style="padding:10px" data-st="' + i + '">' +
       '<div class="row"><label class="row" style="margin:0;font-weight:400"><input type="checkbox" data-f="on"' + (s.on === false ? '' : ' checked') + '> ظاهرة</label>' +
       '<div class="grow"><input data-f="name" value="' + esc(s.name) + '"></div>' +
@@ -5044,9 +5092,11 @@ function libPublishSections(){
       cfg.tafsir = tafRows.filter(function(e){ return e && e.key; }).map(function(e){
         return { key: String(e.key), label: String(e.label || '').trim() || String(e.key), on: e.on !== false };
       });
-      cfg.tafsir_gone = (Array.isArray(S.cfg.doc.tafsir_gone) ? S.cfg.doc.tafsir_gone : []).map(function(e){
+      // بنكتب tafsir_gone بس لما يبقى فيه حاجة — مفيش داعى نحفظ مصفوفة فاضية
+      var tafGoneNow = (Array.isArray(S.cfg.doc.tafsir_gone) ? S.cfg.doc.tafsir_gone : []).map(function(e){
         return { key: String(e.key), label: String(e.label || e.key) };
       });
+      if (tafGoneNow.length) cfg.tafsir_gone = tafGoneNow; else delete cfg.tafsir_gone;
     }
     cfg.library_sections = sections;
     cfg.library_sections_gone = gone;
@@ -6009,8 +6059,14 @@ document.addEventListener('click', function(ev){
     var ed = (S.cfg.doc.mushaf_editions || [])[di];
     if (!ed) return;
     if (ed.key === 'sakina-hafs') { toast('النسخة المدمجة مينفعش تتحذف', true); return; }
-    if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟ هتختفي من التطبيق بعد الحفظ والنشر.')) return;
+    if (!window.confirm('حذف «' + ed.label + '» من نسخ المصحف؟ هتختفي من التطبيق نهائيًا بعد الحفظ والنشر.')) return;
     S.cfg.doc.mushaf_editions.splice(di, 1);
+    // التطبيق بيعيد إضافة النسخ المدمجة — فبنسجّل المحذوف نهائيًا
+    if (ed.key) {
+      var erList = Array.isArray(S.cfg.doc.mushaf_editions_removed) ? S.cfg.doc.mushaf_editions_removed : [];
+      if (erList.indexOf(String(ed.key)) < 0) erList.push(String(ed.key));
+      S.cfg.doc.mushaf_editions_removed = erList;
+    }
     return renderConfig();
   }
   if (a === 'site-refresh') {
@@ -6079,8 +6135,28 @@ document.addEventListener('click', function(ev){
   if (a === 'sh-del') {
     try { shSync(); } catch (e) {}
     var shi = Number(t.dataset.i);
-    if (S.cfg.doc.sheikhs && S.cfg.doc.sheikhs[shi]) S.cfg.doc.sheikhs.splice(shi, 1);
+    if (S.cfg.doc.sheikhs && S.cfg.doc.sheikhs[shi]) { S.cfg.doc.sheikhs[shi].gone = true; S.cfg.doc.sheikhs[shi].on = false; }
     S.keepScroll = true; return renderConfig();
+  }
+  if (a === 'sh-restore' || a === 'sh-purge' || a === 'st-restore' || a === 'st-purge') {
+    try { shSync(); } catch (e) {}
+    var listKind = a.indexOf('sh-') === 0 ? 'sheikhs' : 'stations';
+    var li = Number(t.dataset.i);
+    var arr2 = S.cfg.doc[listKind] || [];
+    if (!arr2[li]) return;
+    var nm2 = arr2[li].name || arr2[li].label || '';
+    if (a.indexOf('-restore') > 0) {
+      arr2[li].gone = false;
+      arr2[li].on = true;
+      toast('رجع — اضغط «حفظ ونشر للتطبيق»');
+      S.keepScroll = true; return renderConfig();
+    }
+    askPurge('العنصر «' + nm2 + '» هيتشال نهائيًا من القائمة المنشورة.\n\nمش هينفع يترجّع. متأكد؟', function(){
+      arr2.splice(li, 1);
+      toast('اتشال نهائيًا — اضغط «حفظ ونشر للتطبيق»');
+      renderConfig();
+    });
+    return;
   }
   if (a === 'str-more') { S.cfg.strAll = true; S.keepScroll = true; return renderConfig(); }
   if (a === 'str-del') { return cfgStringDel(t.dataset.k); }
@@ -6377,10 +6453,17 @@ document.addEventListener('click', function(ev){
     try { cfgCollect(); } catch (e) {}
     var pIdx = Number(t.dataset.i), pAll = S.cfg.doc.papers || [];
     if (!pAll[pIdx]) return;
-    if (!window.confirm('حذف الخلفية «' + (pAll[pIdx].label || pAll[pIdx].key) + '»؟')) return;
+    if (!window.confirm('حذف الخلفية «' + (pAll[pIdx].label || pAll[pIdx].key) + '» من التطبيق؟\n\nتقدر ترجّعها من «محذوفة».')) return;
+    pAll[pIdx].gone = true;
+    pAll[pIdx].on = false;
     var pGone = pAll[pIdx].key;
-    pAll.splice(pIdx, 1);
     S.cfg.doc.papers = pAll;
+    // التطبيق بيعيد إضافة ألوان الورق الافتراضية — فبنسجّل المحذوف نهائيًا
+    if (pGone) {
+      var prList = Array.isArray(S.cfg.doc.papers_removed) ? S.cfg.doc.papers_removed : [];
+      if (prList.indexOf(String(pGone)) < 0) prList.push(String(pGone));
+      S.cfg.doc.papers_removed = prList;
+    }
     if (S.cfg.doc.paper_colors) delete S.cfg.doc.paper_colors[pGone];
     return renderConfig();
   }
@@ -6404,8 +6487,8 @@ document.addEventListener('click', function(ev){
     try { cfgCollect(); } catch (e) {}
     var si = Number(t.dataset.i), sl = S.cfg.doc.stations || [];
     if (a === 'st-del') {
-      if (!window.confirm('حذف المحطة؟')) return;
-      sl.splice(si, 1);
+      if (!window.confirm('حذف المحطة؟\n\nتقدر ترجّعها من «محذوفة».')) return;
+      if (sl[si]) { sl[si].gone = true; sl[si].on = false; }
     } else {
       var sj = si + (a === 'st-up' ? -1 : 1);
       if (sj < 0 || sj >= sl.length) return;
@@ -6683,7 +6766,23 @@ document.addEventListener('click', function(ev){
     return;
   }
   if (a === 'cat-toggle') { var cc = findCat(id); return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: !cc.active })).then(adhkarAutoPublish).then(loadAdhkar); }
-  if (a === 'cat-del') { if (!window.confirm('حذف القسم وكل أذكاره؟')) return; return guard(rest('DELETE','adhkar_categories?id=eq.' + encodeURIComponent(id))).then(adhkarAutoPublish).then(loadAdhkar); }
+  if (a === 'cat-del') {
+    if (!window.confirm('حذف القسم من التطبيق؟\n\nأذكاره مش هتتمسح — تقدر ترجّعه من «محذوفة».')) return;
+    S.adhkarCatGone = Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : [];
+    if (S.adhkarCatGone.indexOf(String(id)) < 0) S.adhkarCatGone.push(String(id));
+    return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: false })).then(saveAdhkarCatGone).then(loadAdhkar);
+  }
+  if (a === 'cat-restore') {
+    S.adhkarCatGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []).filter(function(x){ return String(x) !== String(id); });
+    return guard(rest('PATCH','adhkar_categories?id=eq.' + encodeURIComponent(id), { active: true })).then(saveAdhkarCatGone).then(loadAdhkar);
+  }
+  if (a === 'cat-purge') {
+    askPurge('القسم وكل أذكاره هيتشالوا نهائيًا من قاعدة البيانات.\n\nمش هينفع ترجّعهم. متأكد؟', function(){
+      S.adhkarCatGone = (Array.isArray(S.adhkarCatGone) ? S.adhkarCatGone : []).filter(function(x){ return String(x) !== String(id); });
+      guard(rest('DELETE','adhkar_categories?id=eq.' + encodeURIComponent(id))).then(saveAdhkarCatGone).then(loadAdhkar);
+    });
+    return;
+  }
   if (a === 'cat-up' || a === 'cat-down') {
     var i = S.cats.findIndex(function(x){ return x.id === id; }), j = i + (a === 'cat-up' ? -1 : 1);
     if (j < 0 || j >= S.cats.length) return; return swapSort('adhkar_categories', S.cats, id, a === 'cat-up' ? -1 : 1, 'id').then(adhkarAutoPublish).then(loadAdhkar);
