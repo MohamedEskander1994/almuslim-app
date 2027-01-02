@@ -1348,6 +1348,16 @@ function renderItems(){
       '<button class="b sec sm" data-act="it-down" data-id="' + it.id + '" type="button"' + (i===list.length-1?' disabled':'') + '>▼</button>' +
       '<button class="b bad sm" data-act="it-del" data-id="' + it.id + '" type="button">حذف</button></div></div>';
   }).join('');
+  var hiddenList = (S.items || []).filter(function(x){ return x.category_id === c.id && !x.active; });
+  if (hiddenList.length) {
+    h += '<div class="card"><h3>مخفية أو محذوفة (يمكن استرجاعها)</h3><p class="mut">الذكريات اللى شيلت علامة «ظاهر» منها أو حذفتها. الاسترجاع بيرجّعها للتطبيق فورًا.</p>' +
+      hiddenList.map(function(it){
+        var t = (it.text || '').replace(/\s+/g, ' ').trim();
+        if (t.length > 70) t = t.slice(0, 70) + '…';
+        return '<div class="row" style="align-items:center;gap:6px;margin:4px 0"><span class="grow">' + esc(t) + '</span>' +
+          '<button class="b sec sm" data-act="it-restore" data-id="' + it.id + '" type="button">استرجاع</button></div>';
+      }).join('') + '</div>';
+  }
   h += '<div class="card"><h3>ذكر جديد</h3><label for="ni-t">النص</label><textarea id="ni-t"></textarea><label for="ni-c">العدد</label><input id="ni-c" type="number" min="1" value="1"><label for="ni-r">المصدر</label><textarea id="ni-r" style="min-height:60px"></textarea><p><button class="b" data-act="it-add" type="button">إضافة الذكر</button></p></div>';
   shell(h);
   var sb = document.getElementById('itemSearch');
@@ -4361,7 +4371,9 @@ function kidsRender(){
       '<div class="grow"><label>المعنى السهل (اختيارى)</label><input data-kif="meaning" value="' + esc(it.meaning || '') + '"></div></div>' +
       '<div class="row"><div class="grow"><label>مصدر الحديث (المصدر)</label><input data-kif="src" value="' + esc((((it.sources || [])[0] || {}).display) || '') + '" placeholder="متفق عليه"></div>' +
       '<div class="grow" style="max-width:180px"><label>الدرجة</label><input data-kif="grade" value="' + esc((((it.sources || [])[0] || {}).grade) || '') + '" placeholder="صحيح"></div></div>' +
-      '<p style="margin:6px 0 0"><button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
+      '<p style="margin:6px 0 0"><button class="b sec sm" type="button" data-act="kids-item-up" data-i="' + j + '"' + (j === 0 ? ' disabled' : '') + '>▲ فوق</button> ' +
+      '<button class="b sec sm" type="button" data-act="kids-item-down" data-i="' + j + '"' + (j === items.length - 1 ? ' disabled' : '') + '>▼ تحت</button> ' +
+      '<button class="b bad sm" type="button" data-act="kids-del-item" data-i="' + j + '">حذف العنصر</button></p></div>';
   });
   h += '<div style="margin-top:14px"><b>معاينة</b></div><div class="card" style="padding:12px;background:var(--subcard)">' +
     '<div style="font-weight:800;font-size:16px;margin-bottom:6px">' + esc(s.title || 'قسم') + '</div>' +
@@ -5523,6 +5535,16 @@ document.addEventListener('click', function(ev){
     s5.items.splice(Number(t.dataset.i) || 0, 1);
     return kidsRender();
   }
+  if (a === 'kids-item-up' || a === 'kids-item-down') {
+    kidsCollect();
+    var k6 = kidsLoad(), s6 = k6.sections[k6.sel];
+    if (!s6 || !s6.items) return;
+    var j6 = Number(t.dataset.i) || 0;
+    var to6 = a === 'kids-item-up' ? j6 - 1 : j6 + 1;
+    if (to6 < 0 || to6 >= s6.items.length) return;
+    var tmp6 = s6.items[j6]; s6.items[j6] = s6.items[to6]; s6.items[to6] = tmp6;
+    return kidsRender();
+  }
   if (a === 'kids-save') { try { return kidsSave(); } catch (e) { toast(e.message || 'حصل خطأ', true); return; } }
   if (a === 'lib-up' || a === 'lib-down') {
     libRowsSync();
@@ -6359,7 +6381,13 @@ document.addEventListener('click', function(ev){
     if (!text || !(cnt >= 1 && cnt <= 10000)) { toast('النص مطلوب والعدد من ١ لـ ١٠٠٠٠', true); return; }
     return guard(rest('PATCH','adhkar_items?id=eq.' + id, { text: text, count: cnt, ref: box.querySelector('[data-f=ref]').value.trim(), active: box.querySelector('[data-f=active]').checked })).then(function(){ toast('تم الحفظ'); return adhkarAutoPublish(); }).then(loadAdhkar);
   }
-  if (a === 'it-del') { if (!window.confirm('حذف الذكر؟')) return; return guard(rest('DELETE','adhkar_items?id=eq.' + id)).then(adhkarAutoPublish).then(loadAdhkar); }
+  if (a === 'it-del') {
+    if (!window.confirm('حذف الذكر من التطبيق؟\n\nالنص مش هيتمسح — الذكر بس مش هيظهر، وتقدر ترجّعه من «مخفية أو محذوفة».')) return;
+    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: false })).then(adhkarAutoPublish).then(loadAdhkar);
+  }
+  if (a === 'it-restore') {
+    return guard(rest('PATCH','adhkar_items?id=eq.' + encodeURIComponent(id), { active: true })).then(adhkarAutoPublish).then(loadAdhkar);
+  }
   if (a === 'it-up' || a === 'it-down') {
     var list = S.items.filter(function(x){ return x.category_id === S.openCat; })
       .slice().sort(function(x, y){ return (x.sort || 0) - (y.sort || 0); });
