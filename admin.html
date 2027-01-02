@@ -3209,9 +3209,9 @@ var WALL_DEFAULTS = [
   ['nat-06-river.webp','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً','سورة البقرة ٢٠١'],
   ['nat-07-forest.webp','وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ','سورة الطلاق ٣'],
   ['nat-08-lake.webp','وَالَّذِينَ يَقُولُونَ رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ','سورة الفرقان ٧٤'],
-  ['nat-09-dunes.webp','فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ','سورة الرحمن ١٣'],
-  ['nat-10-waterfall.webp','وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ','سورة آل عمران ١٣٩'],
-  ['nat-11-olive.webp','وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ','سورة البقرة ١٨٦']
+  ['nat-09-dunes-2.webp','فَبِأَىِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ','سورة الرحمن ١٣'],
+  ['nat-10-waterfall-2.webp','وَلَا تَهِنُوا۟ وَلَا تَحْزَنُوا۟ وَأَنتُمُ ٱلْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ','سورة آل عمران ١٣٩'],
+  ['nat-11-olive-2.webp','وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ','سورة البقرة ١٨٦']
 ];
 function wallDefaultsDoc(){
   return { version: 1, items: WALL_DEFAULTS.map(function(w, i){
@@ -3228,6 +3228,16 @@ function loadWalls(){
     try { doc = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { doc = null; }
     // بنرجع للقايمة المدمجة بس لو المستند مش موجود خالص — لو موجود وفاضى يبقى ده قرار اللوحة
     if (!doc || !Array.isArray(doc.items)) doc = wallDefaultsDoc();
+    // الصور التلاتة دى اتعملت من جديد (خط أكبر ومسافة أوضح) — بنحوّل المستند المحفوظ
+    // للأسماء الجديدة عشان الكاش المبنى على الرابط ما يوريهوش القديمة.
+    (doc.items || []).forEach(function(it){
+      if (!it || !it.image) return;
+      var fixed = String(it.image)
+        .replace('nat-09-dunes.webp', 'nat-09-dunes-2.webp')
+        .replace('nat-10-waterfall.webp', 'nat-10-waterfall-2.webp')
+        .replace('nat-11-olive.webp', 'nat-11-olive-2.webp');
+      if (fixed !== it.image) it.image = fixed;
+    });
     S.walls = doc;
     S.wallsLoading = false;
     if (S.nav === 'nav-wallpapers' || (document.getElementById('cfgsec-wallpapers'))) renderConfig();
